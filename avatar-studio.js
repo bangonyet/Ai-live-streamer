@@ -119,6 +119,23 @@
       });
     }
 
+     async _toDataUrl(src, maxSide = 768) {
+      return new Promise(resolve => {
+        const img = new Image();
+        img.crossOrigin = 'anonymous';
+        img.onload = () => {
+          const scale = Math.min(1, maxSide / Math.max(img.width, img.height));
+          const c = document.createElement('canvas');
+          c.width = Math.round(img.width * scale);
+          c.height = Math.round(img.height * scale);
+          c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+          resolve(c.toDataURL('image/jpeg', 0.88));
+        };
+        img.onerror = () => resolve(src);
+        img.src = src;
+      });
+    }
+
     async _runAIFaceSwap() {
       if (!this.faceDataUrl || !this.baseImg || this.isSwapping) return;
 
@@ -129,6 +146,46 @@
         if (sub) sub.innerText = '✅ Wajah Host Menyatu (Mode Instan)';
         return;
       }
+
+      this.isSwapping = true;
+      const sub = document.getElementById('studioSubCaption');
+      if (sub) sub.innerText = '⏳ AI sedang menyatukan wajah ke studio...';
+
+      let success = false;
+      try {
+        const sourceImage = await this._toDataUrl(this.faceDataUrl, 640);
+        const targetImage = await this._toDataUrl(this.baseImg.src, 896);
+
+        const resp = await fetch('/api/faceswap', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ sourceImage, targetImage })
+        });
+
+        const data = await resp.json();
+        if (data && data.ok && data.url) {
+          const outImg = new Image();
+          outImg.crossOrigin = 'anonymous';
+          await new Promise((ok, err) => {
+            outImg.onload = ok;
+            outImg.onerror = err;
+            outImg.src = data.url;
+          });
+          this.swappedImg = outImg;
+          this.swapCache.set(cacheKey, outImg);
+          if (sub) sub.innerText = '✅ Wajah Realistis Berhasil Menyatu!';
+          success = true;
+        }
+      } catch (err) {
+        console.error('API faceswap error:', err);
+      }
+
+      if (!success && sub) {
+        sub.innerText = '⚠️ Server AI gratis antre penuh, coba lagi sebentar';
+      }
+      this.isSwapping = false;
+    }
+
 
       this.isSwapping = true;
       const sub = document.getElementById('studioSubCaption');
