@@ -1,6 +1,6 @@
 (function(global) {
   'use strict';
-    const BG_MAP = { EDUKASI: 'studio-edukasi.jpg?v=2', HIBURAN: 'studio-hiburan.jpeg?v=2', JUALAN: 'studio-jualan.jpeg?v=2' };
+    const BG_MAP = { EDUKASI: 'Studio-education.jpg?v=2', HIBURAN: 'Studio-hiburan musik.jpeg?v=2', JUALAN: 'studio-jualan.jpeg?v=2' };
 
   const HF_SPACES = ['Dentro/face-swap', 'tonyassi/face-swap'];
 
