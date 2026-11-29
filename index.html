@@ -123,6 +123,16 @@
       </div>
     </div>
   </div>
+   <div class="card" style="padding:10px;margin-bottom:10px;text-align:left;border-color:#38bdf8;cursor:default;">
+    <div style="font-size:11.5px;font-weight:bold;color:#38bdf8;margin-bottom:6px;">🔑 Kunci API Gratis Anda (BYOK • Hemat 1x Pakai)</div>
+    <input type="password" id="byokKeyIn" placeholder="Tempel Gemini API Key (AIza...) / Token HF (hf_...)" style="text-align:left;font-size:11px;padding:9px;margin-bottom:6px;">
+    <input type="text" id="hfRouterUrlIn" placeholder="Opsional jika pakai hf_: URL https://router.huggingface.co/..." style="text-align:left;font-size:10px;padding:7px;margin-bottom:8px;">
+    <div style="display:grid;grid-template-columns:2fr 1fr;gap:6px;">
+      <button type="button" id="btnGenStudio" class="btn btn-green" style="margin:0;padding:9px;font-size:11.5px;" onclick="runStudioGenerate(false)">✨ Buat Foto Studio AI</button>
+      <button type="button" class="btn" style="margin:0;padding:9px;font-size:11px;border-color:#fbbf24;color:#fbbf24;" onclick="runStudioGenerate(true)">🔄 Ulang</button>
+    </div>
+    <div id="avatarApiError" style="display:none;"></div>
+   </div>
   <div style="display:grid; grid-template-columns:repeat(3,1fr); gap:6px; margin-bottom:10px;">
     <button type="button" class="s3-tab sel" onclick="switchS3Tab(this, 'tabS3Rig')" style="padding:8px 4px; border-radius:8px; border:1px solid #2dd4bf; background:rgba(45,212,191,0.2); color:#fff; font-size:10.5px; font-weight:bold; cursor:pointer;">🧍 1. Tubuh/Kostum</button>
     <button type="button" class="s3-tab" onclick="switchS3Tab(this, 'tabS3Cam')" style="padding:8px 4px; border-radius:8px; border:1px solid #334155; background:rgba(15,23,42,0.8); color:#94a3b8; font-size:10.5px; font-weight:bold; cursor:pointer;">🎥 2. Kamera/Putar</button>
@@ -488,6 +498,7 @@ async function startFaceScan() {
           sn.getContext('2d').drawImage(vid, 0, 0, sn.width, sn.height);
           const snapUrl = sn.toDataURL('image/jpeg', 0.92);
           const fBox = det[0].box;
+         window.savedAvatarFile = null;
           window.savedAvatarData = { src: snapUrl, box: fBox, w: sn.width, h: sn.height };
           if (typeof window.setAvatarPhoto === 'function') window.setAvatarPhoto(snapUrl, fBox, sn.width, sn.height);
           if (camStream) camStream.getTracks().forEach(t => t.stop());
@@ -529,6 +540,7 @@ async function verifyUpload(inp) {
     const det = await faceapi.detectAllFaces(im, new faceapi.TinyFaceDetectorOptions({ inputSize: 320, scoreThreshold: 0.3 }));
     if (det.length === 1) {
       const fBox = det[0].box;
+     window.savedAvatarFile = inp.files[0];
       window.savedAvatarData = { src: im.src, box: fBox, w: im.naturalWidth, h: im.naturalHeight };
       if (typeof window.setAvatarPhoto === 'function') window.setAvatarPhoto(im.src, fBox, im.naturalWidth, im.naturalHeight);
       clearInterval(scanInterval);
@@ -1131,6 +1143,8 @@ window.addEventListener('DOMContentLoaded', async () => {
     window.updateAvatarRig();
     const customAud = document.getElementById('userCustomAudio');
     if (customAud) window.AvatarStudio.bindAudioElement(customAud);
+    const keyIn = document.getElementById('byokKeyIn');
+    if (keyIn) keyIn.value = window.AvatarStudio.getSavedKey();
     if (window.savedAvatarData && window.savedAvatarData.src) {
       window.AvatarStudio.setFaceImage(window.savedAvatarData.src, window.savedAvatarData.box);
     }
@@ -1138,6 +1152,31 @@ window.addEventListener('DOMContentLoaded', async () => {
   const firstNiche = document.querySelector('.niche-btn.sel');
   if (firstNiche) window.selectNiche(firstNiche, 'EDUKASI');
 });
+
+window.runStudioGenerate = async function (forceRegen) {
+  const btn = document.getElementById('btnGenStudio');
+  const errBox = document.getElementById('avatarApiError');
+  const keyVal = document.getElementById('byokKeyIn')?.value || '';
+  const hfUrl = document.getElementById('hfRouterUrlIn')?.value || '';
+  const niche = (window.data && window.data.niche) || 'EDUKASI';
+  const style = (window.data && window.data.style) || 'Mentor Edukasi';
+  const prompt = `Keep the exact same person face and identity from input photo. Realistic live streamer portrait sitting in modern ${niche} studio (${style}), desk with podcast microphone, soft RGB LED studio lighting, sharp 8k photo`;
+  if (btn) { btn.disabled = true; btn.innerText = '⏳ Memproses AI...'; }
+  try {
+    await window.AvatarStudio.generateStudioAvatar({
+      file: window.savedAvatarFile || (window.savedAvatarData && window.savedAvatarData.src),
+      userKey: keyVal,
+      hfUrl: hfUrl,
+      nichePrompt: prompt,
+      errorBoxEl: errBox,
+      forceRegenerate: Boolean(forceRegen)
+    });
+  } catch (e) {
+    console.warn('Studio API error:', e.message);
+  } finally {
+    if (btn) { btn.disabled = false; btn.innerText = '✨ Buat Foto Studio AI'; }
+  }
+};
 
 window.setAvatarPhoto = function (src, box) {
   if (window.AvatarStudio && src) {
