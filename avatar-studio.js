@@ -45,14 +45,16 @@
       const sub = document.getElementById('studioSubCaption');
       if (sub) sub.innerText = '⏳ AI sedang menyatukan wajah ke studio...';
       try {
-        const { Client } = await import('https://jsdelivr.net');
+      const { Client } = await import("https://jsdelivr.net");
+
         const srcBlob = await this._toBlob(this.faceDataUrl);
         const dstBlob = await this._toBlob(this.baseImg.src);
         for (const space of HF_SPACES) {
           try {
             const app = await Client.connect(space);
             const res = await app.predict('/predict', [srcBlob, dstBlob]);
-            const outUrl = res?.data?.[0]?.url || res?.data?.[0];
+      const outUrl = res?.data?.[0]?.url || res?.data?.[0];
+
             if (outUrl) {
                           const outImg = new Image();
 
