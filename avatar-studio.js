@@ -7,36 +7,6 @@
     JUALAN: 'studio-jualan.jpeg?v=2'
   };
 
-  const GRADIO_CDN = 'https://' + 'cdn.jsdelivr.net/npm/@gradio/client@1.6.0/dist/index.min.js';
-
-  const FREE_HF_SPACES = [
-    {
-      name: 'Dentro/face-swap',
-      endpoint: '/predict',
-      buildArgs: function(src, dst) { return [src, 1, dst, 1]; }
-    },
-    {
-      name: 'InsightWhispersAI/FaceSwap',
-      endpoint: '/predict',
-      buildArgs: function(src, dst) { return [src, dst, 0.5, true]; }
-    },
-    {
-      name: 'BLACKHOOL/Roop-face-swap',
-      endpoint: '/predict',
-      buildArgs: function(src, dst) { return [src, dst, true]; }
-    },
-    {
-      name: 'felixrosberg/face-swap',
-      endpoint: '/predict',
-      buildArgs: function(src, dst) { return [src, dst, true]; }
-    },
-    {
-      name: 'tonyassi/face-swap',
-      endpoint: '/predict',
-      buildArgs: function(src, dst) { return [src, dst]; }
-    }
-  ];
-
   class AIFaceSwapStudio {
     constructor() {
       this.canvas = null;
@@ -89,54 +59,24 @@
       });
     }
 
+    _loadImg(src) {
+      return new Promise((res, rej) => {
+        const img = new Image();
+        img.crossOrigin = 'anonymous';
+        img.onload = () => res(img);
+        img.onerror = rej;
+        img.src = src;
+      });
+    }
+
     async setFaceImage(src) {
       if (!src) return false;
       if (this.faceDataUrl === src && this.swappedImg) return true;
       this.faceDataUrl = src;
-      await this._runAIFaceSwap();
+      await this._runLocalSeamlessSwap();
       return true;
     }
-    async _toBlob(src) {
-      if (!src) return null;
-      const r = await fetch(src);
-      return await r.blob();
-    }
-
-    async _resizeImageBlob(src, maxSide = 768) {
-      return new Promise(resolve => {
-        const img = new Image();
-        img.crossOrigin = 'anonymous';
-        img.onload = () => {
-          const scale = Math.min(1, maxSide / Math.max(img.width, img.height));
-          const c = document.createElement('canvas');
-          c.width = Math.round(img.width * scale);
-          c.height = Math.round(img.height * scale);
-          c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
-          c.toBlob(blob => resolve(blob), 'image/jpeg', 0.9);
-        };
-        img.onerror = async () => resolve(await this._toBlob(src));
-        img.src = src;
-      });
-    }
-
-     async _toDataUrl(src, maxSide = 768) {
-      return new Promise(resolve => {
-        const img = new Image();
-        img.crossOrigin = 'anonymous';
-        img.onload = () => {
-          const scale = Math.min(1, maxSide / Math.max(img.width, img.height));
-          const c = document.createElement('canvas');
-          c.width = Math.round(img.width * scale);
-          c.height = Math.round(img.height * scale);
-          c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
-          resolve(c.toDataURL('image/jpeg', 0.88));
-        };
-        img.onerror = () => resolve(src);
-        img.src = src;
-      });
-    }
-
-    async _runAIFaceSwap() {
+    async _runLocalSeamlessSwap() {
       if (!this.faceDataUrl || !this.baseImg || this.isSwapping) return;
 
       const cacheKey = this.faceDataUrl.slice(0, 60) + '_' + this.baseImg.src;
@@ -149,45 +89,89 @@
 
       this.isSwapping = true;
       const sub = document.getElementById('studioSubCaption');
-      if (sub) sub.innerText = '⏳ AI sedang menyatukan wajah ke studio...';
+      if (sub) sub.innerText = '⏳ Menyatukan wajah ke studio...';
 
-      let success = false;
       try {
-        const sourceImage = await this._toDataUrl(this.faceDataUrl, 640);
-        const targetImage = await this._toDataUrl(this.baseImg.src, 896);
+        const srcImg = await this._loadImg(this.faceDataUrl);
+        const dstImg = this.baseImg;
 
-        const resp = await fetch('/api/faceswap', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ sourceImage, targetImage })
-        });
+        const outCanvas = document.createElement('canvas');
+        outCanvas.width = dstImg.width;
+        outCanvas.height = dstImg.height;
+        const octx = outCanvas.getContext('2d');
+        octx.drawImage(dstImg, 0, 0);
 
-        const data = await resp.json();
-        if (data && data.ok && data.url) {
-          const outImg = new Image();
-          outImg.crossOrigin = 'anonymous';
-          await new Promise((ok, err) => {
-            outImg.onload = ok;
-            outImg.onerror = err;
-            outImg.src = data.url;
-          });
-          this.swappedImg = outImg;
-          this.swapCache.set(cacheKey, outImg);
-          if (sub) sub.innerText = '✅ Wajah Realistis Berhasil Menyatu!';
-          success = true;
+        let srcBox = { x: srcImg.width * 0.25, y: srcImg.height * 0.12, w: srcImg.width * 0.5, h: srcImg.height * 0.45 };
+        let dstBox = { x: dstImg.width * 0.36, y: dstImg.height * 0.21, w: dstImg.width * 0.28, h: dstImg.height * 0.22 };
+        let angle = 0;
+
+        if (global.faceapi && global.faceapi.nets && global.faceapi.nets.tinyFaceDetector.params) {
+          const opts = new global.faceapi.TinyFaceDetectorOptions({ inputSize: 320, scoreThreshold: 0.3 });
+          const srcDet = await global.faceapi.detectSingleFace(srcImg, opts).withFaceLandmarks();
+          const dstDet = await global.faceapi.detectSingleFace(dstImg, opts).withFaceLandmarks();
+
+          if (srcDet) {
+            const b = srcDet.detection.box;
+            srcBox = { x: b.x, y: b.y, w: b.width, h: b.height };
+          }
+          if (dstDet) {
+            const b = dstDet.detection.box;
+            dstBox = { x: b.x, y: b.y, w: b.width, h: b.height };
+            const leftEye = dstDet.landmarks.getLeftEye();
+            const rightEye = dstDet.landmarks.getRightEye();
+            angle = Math.atan2(rightEye[0].y - leftEye[0].y, rightEye[0].x - leftEye[0].x);
+          }
         }
-      } catch (err) {
-        console.error('API faceswap error:', err);
-      }
 
-      if (!success && sub) {
-        sub.innerText = '⚠️ Server AI gratis antre penuh, coba lagi sebentar';
+        const faceCanvas = document.createElement('canvas');
+        const fw = Math.round(dstBox.w * 1.18);
+        const fh = Math.round(dstBox.h * 1.22);
+        faceCanvas.width = fw;
+        faceCanvas.height = fh;
+        const fctx = faceCanvas.getContext('2d');
+
+        fctx.save();
+        fctx.beginPath();
+        fctx.ellipse(fw / 2, fh * 0.48, fw * 0.42, fh * 0.46, 0, 0, Math.PI * 2);
+        fctx.closePath();
+        fctx.clip();
+
+        fctx.filter = 'contrast(0.95) brightness(0.94) saturate(0.92)';
+        fctx.drawImage(
+          srcImg,
+          srcBox.x - srcBox.w * 0.08,
+          srcBox.y - srcBox.h * 0.05,
+          srcBox.w * 1.16,
+          srcBox.h * 1.15,
+          0, 0, fw, fh
+        );
+        fctx.restore();
+
+        fctx.globalCompositeOperation = 'destination-in';
+        const grad = fctx.createRadialGradient(fw / 2, fh * 0.48, fw * 0.22, fw / 2, fh * 0.48, fw * 0.46);
+        grad.addColorStop(0, 'rgba(0,0,0,1)');
+        grad.addColorStop(0.72, 'rgba(0,0,0,0.92)');
+        grad.addColorStop(1, 'rgba(0,0,0,0)');
+        fctx.fillStyle = grad;
+        fctx.fillRect(0, 0, fw, fh);
+
+        octx.save();
+        octx.translate(dstBox.x + dstBox.w / 2, dstBox.y + dstBox.h * 0.48);
+        octx.rotate(angle);
+        octx.drawImage(faceCanvas, -fw / 2, -fh / 2);
+        octx.restore();
+
+        const finalImg = await this._loadImg(outCanvas.toDataURL('image/jpeg', 0.92));
+        this.swappedImg = finalImg;
+        this.swapCache.set(cacheKey, finalImg);
+        if (sub) sub.innerText = '✅ Wajah Host Berhasil Menyatu!';
+      } catch (err) {
+        console.error('Local blend error:', err);
+        if (sub) sub.innerText = '⚠️ Gagal memproses gambar, coba unggah ulang';
       }
       this.isSwapping = false;
     }
 
-
-    
     _render() {
       if (!this.ctx || !this.canvas) return;
       const ctx = this.ctx;
@@ -222,28 +206,11 @@
           ctx.scale(-1, 1);
           const dxMirror = (W - nw) / 2;
           ctx.drawImage(activeImg, dxMirror, dy, nw, nh);
-          if (this.energy > 0.05) {
-            ctx.globalAlpha = 0.25;
-            ctx.drawImage(activeImg, dxMirror, dy + this.energy * 3.5, nw, nh);
-          }
         } else {
           const dx = (W - nw) / 2 + offsetX;
           ctx.drawImage(activeImg, dx, dy, nw, nh);
-          if (this.energy > 0.05) {
-            ctx.globalAlpha = 0.25;
-            ctx.drawImage(activeImg, dx, dy + this.energy * 3.5, nw, nh);
-          }
         }
         ctx.restore();
-      }
-
-      if (this.isSwapping) {
-        ctx.fillStyle = 'rgba(6,9,19,0.65)';
-        ctx.fillRect(0, 0, W, H);
-        ctx.fillStyle = '#38bdf8';
-        ctx.font = 'bold 18px sans-serif';
-        ctx.textAlign = 'center';
-        ctx.fillText('⏳ AI Menyatukan Wajah...', W / 2, H / 2);
       }
     }
 
@@ -253,7 +220,7 @@
       this.niche = nextNiche;
       this.swappedImg = null;
       await this._loadBaseTemplate(BG_MAP[this.niche]);
-      if (this.faceDataUrl) await this._runAIFaceSwap();
+      if (this.faceDataUrl) await this._runLocalSeamlessSwap();
     }
 
     applyNichePreset(n) {
@@ -284,7 +251,7 @@
       const u = f instanceof Blob ? URL.createObjectURL(f) : f;
       this.swappedImg = null;
       await this._loadBaseTemplate(u);
-      if (this.faceDataUrl) await this._runAIFaceSwap();
+      if (this.faceDataUrl) await this._runLocalSeamlessSwap();
       return { ok: true, hideFurniture: true };
     }
   }
