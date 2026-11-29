@@ -24,20 +24,19 @@ export default async function handler(req, res) {
 
   try {
     if (cleanKey.startsWith('hf_')) {
-      const hfRes = await fetch(
-        'https://huggingface.co',
-        {
-          method: 'POST',
-          headers: {
-            Authorization: `Bearer ${cleanKey}`,
-            'Content-Type': 'application/json'
-          },
-          body: JSON.stringify({
-            inputs: base64Data,
-            parameters: { prompt: prompt }
-          })
-        }
-      );
+      const hfUrl =
+        'https://huggingface.co';
+      const hfRes = await fetch(hfUrl, {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${cleanKey}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          prompt: prompt,
+          image_url: `data:image/jpeg;base64,${base64Data}`
+        })
+      });
 
       if (!hfRes.ok) {
         const rawErr = await hfRes.text();
@@ -48,15 +47,28 @@ export default async function handler(req, res) {
         } catch (e) {}
         return res.status(hfRes.status).json({ error: serverMsg });
       }
+      const hfJson = await hfRes.json();
+      const firstImg = Array.isArray(hfJson.images) ? hfJson.images[0] : null;
+      const outUrl = (firstImg && firstImg.url) || hfJson.url;
 
-      const arrayBuf = await hfRes.arrayBuffer();
-      const outBase64 = Buffer.from(arrayBuf).toString('base64');
+      if (!outUrl) {
+        return res.status(502).json({
+          error: 'Hugging Face tidak mengembalikan URL gambar.'
+        });
+      }
+
+      const imgFetch = await fetch(outUrl);
+      const buf = await imgFetch.arrayBuffer();
+      const b64 = Buffer.from(buf).toString('base64');
       return res.status(200).json({
-        image: `data:image/jpeg;base64,${outBase64}`
+        image: `data:image/jpeg;base64,${b64}`
       });
     }
+
     if (cleanKey.startsWith('AIza')) {
-      const geminiUrl = `https://googleapis.com{cleanKey}`;
+      const baseHost = 'https://googleapis.com';
+      const modelPath = '/v1beta/models/gemini-2.0-flash-exp-image-generation:generateContent';
+      const geminiUrl = `${baseHost}${modelPath}?key=${cleanKey}`;
       const gemRes = await fetch(geminiUrl, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -79,16 +91,18 @@ export default async function handler(req, res) {
           }
         })
       });
-
       const gemData = await gemRes.json();
 
       if (!gemRes.ok) {
         const serverMsg =
-          gemData?.error?.message || JSON.stringify(gemData);
+          (gemData.error && gemData.error.message) || JSON.stringify(gemData);
         return res.status(gemRes.status).json({ error: serverMsg });
       }
 
-      const parts = gemData?.candidates?.[0]?.content?.parts || [];
+      const candidates = gemData.candidates || [];
+      const firstCand = candidates[0] || {};
+      const content = firstCand.content || {};
+      const parts = content.parts || [];
       const imgPart = parts.find((p) => p.inlineData && p.inlineData.data);
 
       if (!imgPart) {
