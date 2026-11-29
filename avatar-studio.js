@@ -1,6 +1,7 @@
 (function(global) {
   'use strict';
-  const BG_MAP = { EDUKASI: 'studio-edukasi.jpg', HIBURAN: 'studio-hiburan.jpeg', JUALAN: 'studio-jualan.jpeg' };
+    const BG_MAP = { EDUKASI: 'studio-edukasi.jpg?v=2', HIBURAN: 'studio-hiburan.jpeg?v=2', JUALAN: 'studio-jualan.jpeg?v=2' };
+
   const HF_SPACES = ['Dentro/face-swap', 'tonyassi/face-swap'];
 
   class AIFaceSwapStudio {
@@ -53,7 +54,8 @@
             const res = await app.predict('/predict', [srcBlob, dstBlob]);
             const outUrl = res?.data?.[0]?.url || res?.data?.[0];
             if (outUrl) {
-              const outImg = new Image(); outImg.crossOrigin = 'anonymous';
+                          const outImg = new Image();
+
               await new Promise((ok, err) => { outImg.onload = ok; outImg.onerror = err; outImg.src = outUrl; });
               this.swappedImg = outImg;
               if (sub) sub.innerText = '✅ Avatar Realistis Siap Live!';
