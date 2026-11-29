@@ -6,7 +6,7 @@
       if (f) f.style.borderColor = '#38bdf8';
       ['boxMateriUmum', 'boxFiturEdukasi'].forEach(id => { const el = document.getElementById(id); if (el) el.style.display = 'block'; });
       ['boxMateriJualan', 'boxFiturHiburan', 'studioEtalaseOverlay', 'studioKaraokeMini'].forEach(id => { const el = document.getElementById(id); if (el) el.style.display = 'none'; });
-      if (typeof global.setStudioBg === 'function') global.setStudioBg('image', 'studio-edukasi.jpg');
+      if (typeof global.setStudioBg === 'function') global.setStudioBg('image', 'Studio-education.jpg');
     },
     loadTxtFile(inp) {
       if (!inp.files || !inp.files[0]) return;
