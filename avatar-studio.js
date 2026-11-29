@@ -2,9 +2,9 @@
   'use strict';
 
   const BG_MAP = {
-    EDUKASI: 'Studio-education.jpg?v=2',
-    HIBURAN: 'Studio-hiburan musik.jpeg?v=2',
-    JUALAN: 'studio-jualan.jpeg?v=2'
+    EDUKASI: 'Studio-education.jpg?v=3',
+    HIBURAN: 'Studio-hiburan musik.jpeg?v=3',
+    JUALAN: 'studio-jualan.jpeg?v=3'
   };
 
   class AIFaceSwapStudio {
@@ -76,6 +76,23 @@
       await this._runLocalSeamlessSwap();
       return true;
     }
+
+    async _detectFaceSafe(img) {
+      try {
+        if (global.faceapi && global.faceapi.nets && global.faceapi.nets.tinyFaceDetector && global.faceapi.nets.tinyFaceDetector.params) {
+          const opts = new global.faceapi.TinyFaceDetectorOptions({ inputSize: 160, scoreThreshold: 0.25 });
+          const det = await Promise.race([
+            global.faceapi.detectSingleFace(img, opts),
+            new Promise(r => setTimeout(() => r(null), 1200))
+          ]);
+          if (det && det.box) {
+            return { x: det.box.x, y: det.box.y, w: det.box.width, h: det.box.height };
+          }
+        }
+      } catch (e) {}
+      return null;
+    }
+
     async _runLocalSeamlessSwap() {
       if (!this.faceDataUrl || !this.baseImg || this.isSwapping) return;
 
@@ -101,31 +118,26 @@
         const octx = outCanvas.getContext('2d');
         octx.drawImage(dstImg, 0, 0);
 
-        let srcBox = { x: srcImg.width * 0.25, y: srcImg.height * 0.12, w: srcImg.width * 0.5, h: srcImg.height * 0.45 };
-        let dstBox = { x: dstImg.width * 0.36, y: dstImg.height * 0.21, w: dstImg.width * 0.28, h: dstImg.height * 0.22 };
-        let angle = 0;
+        const detectedSrc = await this._detectFaceSafe(srcImg);
+        const detectedDst = await this._detectFaceSafe(dstImg);
 
-        if (global.faceapi && global.faceapi.nets && global.faceapi.nets.tinyFaceDetector.params) {
-          const opts = new global.faceapi.TinyFaceDetectorOptions({ inputSize: 320, scoreThreshold: 0.3 });
-          const srcDet = await global.faceapi.detectSingleFace(srcImg, opts).withFaceLandmarks();
-          const dstDet = await global.faceapi.detectSingleFace(dstImg, opts).withFaceLandmarks();
+        const srcBox = detectedSrc || {
+          x: srcImg.width * 0.30,
+          y: srcImg.height * 0.09,
+          w: srcImg.width * 0.40,
+          h: srcImg.height * 0.22
+        };
 
-          if (srcDet) {
-            const b = srcDet.detection.box;
-            srcBox = { x: b.x, y: b.y, w: b.width, h: b.height };
-          }
-          if (dstDet) {
-            const b = dstDet.detection.box;
-            dstBox = { x: b.x, y: b.y, w: b.width, h: b.height };
-            const leftEye = dstDet.landmarks.getLeftEye();
-            const rightEye = dstDet.landmarks.getRightEye();
-            angle = Math.atan2(rightEye[0].y - leftEye[0].y, rightEye[0].x - leftEye[0].x);
-          }
-        }
+        const dstBox = detectedDst || {
+          x: dstImg.width * 0.38,
+          y: dstImg.height * 0.22,
+          w: dstImg.width * 0.24,
+          h: dstImg.height * 0.19
+        };
 
         const faceCanvas = document.createElement('canvas');
-        const fw = Math.round(dstBox.w * 1.18);
-        const fh = Math.round(dstBox.h * 1.22);
+        const fw = Math.round(dstBox.w * 1.15);
+        const fh = Math.round(dstBox.h * 1.20);
         faceCanvas.width = fw;
         faceCanvas.height = fh;
         const fctx = faceCanvas.getContext('2d');
@@ -136,38 +148,38 @@
         fctx.closePath();
         fctx.clip();
 
-        fctx.filter = 'contrast(0.95) brightness(0.94) saturate(0.92)';
+        fctx.filter = 'contrast(0.96) brightness(0.94) saturate(0.92)';
         fctx.drawImage(
           srcImg,
-          srcBox.x - srcBox.w * 0.08,
-          srcBox.y - srcBox.h * 0.05,
-          srcBox.w * 1.16,
-          srcBox.h * 1.15,
+          srcBox.x - srcBox.w * 0.06,
+          srcBox.y - srcBox.h * 0.04,
+          srcBox.w * 1.12,
+          srcBox.h * 1.12,
           0, 0, fw, fh
         );
         fctx.restore();
 
         fctx.globalCompositeOperation = 'destination-in';
-        const grad = fctx.createRadialGradient(fw / 2, fh * 0.48, fw * 0.22, fw / 2, fh * 0.48, fw * 0.46);
+        const grad = fctx.createRadialGradient(fw / 2, fh * 0.48, fw * 0.22, fw / 2, fh * 0.48, fw * 0.45);
         grad.addColorStop(0, 'rgba(0,0,0,1)');
-        grad.addColorStop(0.72, 'rgba(0,0,0,0.92)');
+        grad.addColorStop(0.75, 'rgba(0,0,0,0.92)');
         grad.addColorStop(1, 'rgba(0,0,0,0)');
         fctx.fillStyle = grad;
         fctx.fillRect(0, 0, fw, fh);
 
-        octx.save();
-        octx.translate(dstBox.x + dstBox.w / 2, dstBox.y + dstBox.h * 0.48);
-        octx.rotate(angle);
-        octx.drawImage(faceCanvas, -fw / 2, -fh / 2);
-        octx.restore();
+        octx.drawImage(
+          faceCanvas,
+          dstBox.x + dstBox.w / 2 - fw / 2,
+          dstBox.y + dstBox.h * 0.48 - fh / 2
+        );
 
         const finalImg = await this._loadImg(outCanvas.toDataURL('image/jpeg', 0.92));
         this.swappedImg = finalImg;
         this.swapCache.set(cacheKey, finalImg);
         if (sub) sub.innerText = '✅ Wajah Host Berhasil Menyatu!';
       } catch (err) {
-        console.error('Local blend error:', err);
-        if (sub) sub.innerText = '⚠️ Gagal memproses gambar, coba unggah ulang';
+        console.error('Swap error:', err);
+        if (sub) sub.innerText = '⚠️ Gagal memuat gambar';
       }
       this.isSwapping = false;
     }
