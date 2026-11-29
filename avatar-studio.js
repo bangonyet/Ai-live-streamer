@@ -187,54 +187,7 @@
     }
 
 
-      this.isSwapping = true;
-      const sub = document.getElementById('studioSubCaption');
-      if (sub) sub.innerText = '⏳ AI sedang menyatukan wajah ke studio...';
-
-      let success = false;
-      try {
-        const mod = await import(GRADIO_CDN);
-        const Client = mod.Client;
-        const srcBlob = await this._resizeImageBlob(this.faceDataUrl, 640);
-        const dstBlob = await this._resizeImageBlob(this.baseImg.src, 896);
-
-        for (let i = 0; i < FREE_HF_SPACES.length; i++) {
-          const space = FREE_HF_SPACES[i];
-          try {
-            if (sub) sub.innerText = '⏳ Mencoba Server AI Gratis (' + (i + 1) + '/' + FREE_HF_SPACES.length + ')...';
-            const app = await Client.connect(space.name);
-            const args = space.buildArgs(srcBlob, dstBlob);
-            const res = await app.predict(space.endpoint, args);
-            const firstItem = (res && Array.isArray(res.data)) ? res.data.at(0) : null;
-            const outUrl = (firstItem && firstItem.url) ? firstItem.url : (typeof firstItem === 'string' ? firstItem : null);
-
-            if (outUrl) {
-              const outImg = new Image();
-              outImg.crossOrigin = 'anonymous';
-              await new Promise((ok, err) => {
-                outImg.onload = ok;
-                outImg.onerror = err;
-                outImg.src = outUrl;
-              });
-              this.swappedImg = outImg;
-              this.swapCache.set(cacheKey, outImg);
-              if (sub) sub.innerText = '✅ Wajah Realistis Berhasil Menyatu!';
-              success = true;
-              break;
-            }
-          } catch (e) {
-            console.warn('Server ' + space.name + ' penuh/gagal, lanjut cadangan:', e);
-          }
-        }
-      } catch (err) {
-        console.error('Gradio client error:', err);
-      }
-
-      if (!success && sub) {
-        sub.innerText = '⚠️ Semua server AI gratis sedang antre penuh, coba klik ulang sebentar lagi';
-      }
-      this.isSwapping = false;
-    }
+    
     _render() {
       if (!this.ctx || !this.canvas) return;
       const ctx = this.ctx;
