@@ -170,13 +170,12 @@
         <button type="button" id="btnCamMedium" onclick="setCameraAngle('medium')" style="padding:8px 4px; border-radius:8px; border:1.5px solid #34d399; background:rgba(52,211,153,0.2); color:#fff; font-size:10.5px; font-weight:bold; cursor:pointer;">🪑 Medium</button>
         <button type="button" id="btnCamWide" onclick="setCameraAngle('wide')" style="padding:8px 4px; border-radius:8px; border:1px solid #334155; background:#0f172a; color:#cbd5e1; font-size:10.5px; font-weight:bold; cursor:pointer;">🧍 Wide (Kaki)</button>
       </div>
-
-      <div style="font-size:12px; font-weight:bold; color:#fbbf24; margin-bottom:4px;">🔄 Putar Arah Kursi, Badan & Meja (2.5D)</div>
-      <input type="range" id="rngYawAngle" min="-35" max="35" value="0" oninput="updateAvatarRig()" style="width:100%; accent-color:#fbbf24; margin-bottom:4px;">
-      <div style="display:flex; justify-content:space-between; font-size:10px; color:#94a3b8; margin-bottom:10px;">
-        <span>↖️ Kiri (-35°)</span><span>Depan (0°)</span><span>Kanan (+35°) ↗️</span>
+      <div style="font-size:12px; font-weight:bold; color:#fbbf24; margin-bottom:6px;">🪞 Arah Posisi Host & Studio (Mirror Instan)</div>
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px; margin-bottom:10px;">
+        <button type="button" id="btnMirrorRight" onclick="setStudioMirror(false)" style="padding:8px 4px; border-radius:8px; border:1.5px solid #fbbf24; background:rgba(251,191,36,0.2); color:#fff; font-size:10.5px; font-weight:bold; cursor:pointer;">➡️ Hadap Kanan (Normal)</button>
+        <button type="button" id="btnMirrorLeft" onclick="setStudioMirror(true)" style="padding:8px 4px; border-radius:8px; border:1px solid #334155; background:#0f172a; color:#cbd5e1; font-size:10.5px; font-weight:bold; cursor:pointer;">⬅️ Hadap Kiri (Mirror)</button>
       </div>
-
+    
       <div style="font-size:12px; font-weight:bold; color:#38bdf8; margin-bottom:4px;">🎙️ Sesuaikan Arah / Posisi Mic</div>
       <input type="range" id="rngMicAngle" min="-60" max="60" value="-25" oninput="updateAvatarRig()" style="width:100%; accent-color:#38bdf8; margin-bottom:4px;">
       <div style="display:flex; justify-content:space-between; font-size:10px; color:#94a3b8; margin-bottom:10px;">
@@ -1206,10 +1205,27 @@ window.resetAvatarRig = function () {
   if (document.getElementById('rngBodyScale')) document.getElementById('rngBodyScale').value = 100;
   if (document.getElementById('rngArmPose')) document.getElementById('rngArmPose').value = 0;
   if (document.getElementById('rngLegSpread')) document.getElementById('rngLegSpread').value = 0;
+ if (window.setStudioMirror) window.setStudioMirror(false);
   if (document.getElementById('rngYawAngle')) document.getElementById('rngYawAngle').value = 0;
   if (document.getElementById('rngMicAngle')) document.getElementById('rngMicAngle').value = -25;
   window.setCameraAngle('medium');
   window.updateAvatarRig();
+};
+window.setStudioMirror = function (isLeft) {
+  const bR = document.getElementById('btnMirrorRight');
+  const bL = document.getElementById('btnMirrorLeft');
+  if (bR && bL) {
+    bR.style.borderColor = !isLeft ? '#fbbf24' : '#334155';
+    bR.style.background = !isLeft ? 'rgba(251,191,36,0.2)' : '#0f172a';
+    bR.style.color = !isLeft ? '#fff' : '#cbd5e1';
+
+    bL.style.borderColor = isLeft ? '#fbbf24' : '#334155';
+    bL.style.background = isLeft ? 'rgba(251,191,36,0.2)' : '#0f172a';
+    bL.style.color = isLeft ? '#fff' : '#cbd5e1';
+  }
+  if (window.AvatarStudio && window.AvatarStudio.setMirror) {
+    window.AvatarStudio.setMirror(isLeft);
+  }
 };
 
 function renderStyleCardsForNiche(niche) {
