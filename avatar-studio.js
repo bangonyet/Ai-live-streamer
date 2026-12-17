@@ -7,19 +7,10 @@ const AvatarStudio = (() => {
   const CACHE_KEY = 'studio_main';
 
   const state = {
-    frameEl: null,
-    imgEl: null,
-    faceSrc: '',
-    aiSrc: '',
-    mirror: false,
-    scale: 1,
-    posX: 0,
-    posY: 0,
-    ratio: '9:16',
-    niche: 'EDUKASI',
-    style: 'Mentor Edukasi',
-    outfit: 'natural',
-    speaking: false
+    frameEl: null, imgEl: null, faceSrc: '', aiSrc: '',
+    mirror: false, scale: 1, posX: 0, posY: 0,
+    ratio: '9:16', niche: 'EDUKASI',
+    style: 'Mentor Edukasi', outfit: 'natural', speaking: false
   };
 
   function getSavedKey() { return localStorage.getItem(KEY_STORAGE) || ''; }
@@ -33,21 +24,19 @@ const AvatarStudio = (() => {
       const req = indexedDB.open(DB_NAME, 1);
       req.onupgradeneeded = (e) => {
         const db = e.target.result;
-        if (!db.objectStoreNames.contains(STORE_NAME)) {
-          db.createObjectStore(STORE_NAME);
-        }
+        if (!db.objectStoreNames.contains(STORE_NAME)) db.createObjectStore(STORE_NAME);
       };
       req.onsuccess = (e) => resolve(e.target.result);
       req.onerror = () => reject(req.error || new Error('IDB error'));
     });
   }
-
   async function saveCacheDb(val) {
     state.aiSrc = val || '';
     try { localStorage.removeItem(OLD_LS_CACHE); } catch (e) {}
     try {
       const db = await openDb();
-      await new Promise((res, rej) => {const tx = db.transaction(STORE_NAME, 'readwrite');
+      await new Promise((res, rej) => {
+        const tx = db.transaction(STORE_NAME, 'readwrite');
         tx.objectStore(STORE_NAME).put(val, CACHE_KEY);
         tx.oncomplete = () => res();
         tx.onerror = () => rej(tx.error);
@@ -82,8 +71,7 @@ const AvatarStudio = (() => {
         tx.onerror = () => res();
       });
     } catch (e) {}
-  }
-
+}
   function buildStudioPrompt(opts) {
     const cfg = (typeof opts === 'string') ? { username: opts } : (opts || {});
     const niche = cfg.niche || state.niche || 'EDUKASI';
@@ -124,6 +112,22 @@ const AvatarStudio = (() => {
     if (!el) return;
     el.style.display = 'none';
     el.textContent = '';
+      }
+  function ensureFrame() {
+    if (!state.frameEl || !document.body.contains(state.frameEl)) {
+      state.frameEl = document.getElementById('studioFrame');
+    }
+    if (state.frameEl && (!state.imgEl || !state.frameEl.contains(state.imgEl))) {
+      let img = document.getElementById('studioAvatarImg');
+      if (!img) {
+        img = document.createElement('img');
+        img.id = 'studioAvatarImg';
+        img.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:1;display:none;transition:transform 0.2s;';
+        state.frameEl.insertBefore(img, state.frameEl.firstChild);
+      }
+      state.imgEl = img;
+    }
+    return state.frameEl;
   }
 
   function applyImgCss() {
@@ -133,6 +137,7 @@ const AvatarStudio = (() => {
   }
 
   function setDisplayImage(src) {
+    ensureFrame();
     if (!state.imgEl) return;
     if (src) {
       state.imgEl.src = src;
@@ -147,16 +152,21 @@ const AvatarStudio = (() => {
     return new Promise((resolve, reject) => {
       const loadImg = (src) => {
         const img = new Image();
-        img.crossOrigin = 'anonymous';
+        if (typeof src === 'string' && src.indexOf('http') === 0) {
+          img.crossOrigin = 'anonymous';
+        }
         img.onload = () => {
-          let w = img.width, h = img.height;
+          let w = img.naturalWidth || img.width;
+          let h = img.naturalHeight || img.height;
+          if (!w || !h) return reject(new Error('Dimensi foto tidak valid.'));
           if (w > dim || h > dim) {
             if (w > h) { h = Math.round((h * dim) / w); w = dim; }
             else { w = Math.round((w * dim) / h); h = dim; }
           }
           const c = document.createElement('canvas');
           c.width = w; c.height = h;
-          c.getContext('2d').drawImage(img, 0, 0, w, h);
+          const ctx = c.getContext('2d');
+          ctx.drawImage(img, 0, 0, w, h);
           resolve(c.toDataURL('image/' + 'jpeg', 0.85));
         };
         img.onerror = () => reject(new Error('Gagal membaca foto wajah.'));
@@ -169,7 +179,6 @@ const AvatarStudio = (() => {
       r.readAsDataURL(input);
     });
   }
-
   async function generateStudioAvatar(opts) {
     const cfg = opts || {};
     const errEl = cfg.errorBoxEl;
@@ -194,7 +203,7 @@ const AvatarStudio = (() => {
       throw new Error(m);
     }
     const base64Photo = await resizeToBase64(srcInput, 768);
-    const prompt = cfg.customPrompt || buildStudioPrompt({
+    const prompt = cfg.customPrompt || cfg.nichePrompt || buildStudioPrompt({
       username: cfg.username,
       niche: cfg.niche || state.niche,
       outfit: cfg.outfit || state.outfit,
@@ -223,23 +232,15 @@ const AvatarStudio = (() => {
     setDisplayImage(data.image);
     return data.image;
   }
-
   async function init(sel) {
     const cvs = sel ? document.querySelector(sel) : null;
     if (cvs) cvs.remove();
-    state.frameEl = document.getElementById('studioFrame');
-    let img = document.getElementById('studioAvatarImg');
-    if (!img && state.frameEl) {
-      img = document.createElement('img');
-      img.id = 'studioAvatarImg';
-      img.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:1;display:none;transition:transform 0.2s;';
-      state.frameEl.insertBefore(img, state.frameEl.firstChild);
-    }
-    state.imgEl = img;
+    ensureFrame();
     const cached = await getCachedAvatar();
     if (cached) setDisplayImage(cached);
     else if (state.faceSrc) setDisplayImage(state.faceSrc);
   }
+
   async function setFaceImage(src) {
     state.faceSrc = src || '';
     if (!src) return;
@@ -266,24 +267,36 @@ const AvatarStudio = (() => {
 
   function setAspectRatio(ratio) {
     state.ratio = (ratio === '16:9') ? '16:9' : '9:16';
-    if (!state.frameEl) return;
+    const frame = ensureFrame();
+    if (!frame) return;
     if (state.ratio === '16:9') {
-      state.frameEl.style.width = '100%';
-      state.frameEl.style.maxWidth = '310px';
-      state.frameEl.style.aspectRatio = '16/9';
+      frame.style.width = '100%';
+      frame.style.maxWidth = '310px';
+      frame.style.aspectRatio = '16/9';
     } else {
-      state.frameEl.style.width = '176px';
-      state.frameEl.style.maxWidth = '';
-      state.frameEl.style.aspectRatio = '9/16';
+      frame.style.width = '176px';
+      frame.style.maxWidth = '';
+      frame.style.aspectRatio = '9/16';
     }
   }
   function setBackground(type, val) {
-    if (!state.frameEl) return;
-    if (type === 'grad') state.frameEl.style.backgroundImage = val;
-    else if (val) {
-      state.frameEl.style.backgroundImage = 'url(' + val + ')';
-      state.frameEl.style.backgroundSize = 'cover';
-      state.frameEl.style.backgroundPosition = 'center';
+    const frame = ensureFrame();
+    if (!frame) return;
+    let bgVal = val;
+    let bgType = type;
+    if (arguments.length === 1) {
+      bgVal = type;
+      bgType = (typeof type === 'string' && type.indexOf('gradient') !== -1) ? 'grad' : 'image';
+    }
+    if (!bgVal) {
+      frame.style.backgroundImage = '';
+      return;
+    }
+    if (bgType === 'grad') frame.style.backgroundImage = bgVal;
+    else {
+      frame.style.backgroundImage = 'url(' + bgVal + ')';
+      frame.style.backgroundSize = 'cover';
+      frame.style.backgroundPosition = 'center';
     }
   }
 
@@ -297,14 +310,15 @@ const AvatarStudio = (() => {
 
   function startSpeaking() {
     state.speaking = true;
-    if (state.frameEl) state.frameEl.style.boxShadow = '0 0 18px rgba(52,211,153,0.75)';
+    const frame = ensureFrame();
+    if (frame) frame.style.boxShadow = '0 0 18px rgba(52,211,153,0.75)';
   }
 
   function stopSpeaking() {
     state.speaking = false;
-    if (state.frameEl) state.frameEl.style.boxShadow = 'none';
+    const frame = ensureFrame();
+    if (frame) frame.style.boxShadow = 'none';
   }
-
   return {
     getSavedKey, saveKey, getSavedHfUrl, saveHfUrl,
     getCachedAvatar, clearCachedAvatar, buildStudioPrompt,
