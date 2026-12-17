@@ -15,7 +15,7 @@ export default async function handler(req, res) {
   }
   const cleanKey = userKey.trim();
   const base64Data = imageBase64.replace(/^data:image\/\w+;base64,/, '');
-  const hfPrefix = 'https://' + 'router.huggingface.co/';
+  const hfPrefix = 'https://' + 'router.' + 'huggingface.co/';
 
   try {
     if (cleanKey.startsWith('hf_')) {
@@ -32,9 +32,7 @@ export default async function handler(req, res) {
         },
         body: JSON.stringify({
           prompt: prompt,
-          image_url: 'data:image/jpeg;base64,' + base64Data,
-          width: 768,
-          height: 1344
+          image_url: 'data:image/jpeg;base64,' + base64Data
         })
       });
       if (!hfRes.ok) {
@@ -59,7 +57,7 @@ export default async function handler(req, res) {
       });
     }
     if (cleanKey.startsWith('AIza')) {
-      const gemHost = 'https://' + 'https://googleapis.com';
+      const gemHost = 'https://' + 'generativelanguage.' + 'googleapis.com';
       const gemPath = '/v1beta/models/gemini-2.5-flash-image:generateContent';
       const gemRes = await fetch(gemHost + gemPath + '?key=' + cleanKey, {
         method: 'POST',
@@ -72,8 +70,7 @@ export default async function handler(req, res) {
             ]
           }],
           generationConfig: {
-            responseModalities: ['TEXT', 'IMAGE'],
-            imageConfig: { aspectRatio: '9:16' }
+            responseModalities: ['TEXT', 'IMAGE']
           }
         })
       });
