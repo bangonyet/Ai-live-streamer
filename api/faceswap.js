@@ -15,23 +15,24 @@ export default async function handler(req, res) {
   }
   const cleanKey = userKey.trim();
   const base64Data = imageBase64.replace(/^data:image\/\w+;base64,/, '');
+  const hfPrefix = 'https://' + 'router.huggingface.co/';
 
   try {
     if (cleanKey.startsWith('hf_')) {
-      if (!hfUrl || !hfUrl.startsWith('https://huggingface.co')) {
+      if (!hfUrl || !hfUrl.trim().startsWith(hfPrefix)) {
         return res.status(400).json({
-          error: 'HF Free butuh URL aktif https://huggingface.co... atau gunakan Gemini API Key (AIza...).'
+          error: 'HF Free butuh URL aktif ' + hfPrefix + '... atau gunakan Gemini API Key (AIza...).'
         });
       }
       const hfRes = await fetch(hfUrl.trim(), {
         method: 'POST',
         headers: {
-          Authorization: `Bearer ${cleanKey}`,
+          Authorization: 'Bearer ' + cleanKey,
           'Content-Type': 'application/json'
         },
         body: JSON.stringify({
           prompt: prompt,
-          image_url: `data:image/jpeg;base64,${base64Data}`,
+          image_url: 'data:image/jpeg;base64,' + base64Data,
           width: 768,
           height: 1344
         })
@@ -44,7 +45,7 @@ export default async function handler(req, res) {
       if (ct.includes('image/')) {
         const buf = await hfRes.arrayBuffer();
         const b64 = Buffer.from(buf).toString('base64');
-        return res.status(200).json({ image: `data:${ct};base64,${b64}` });
+        return res.status(200).json({ image: 'data:' + ct + ';base64,' + b64 });
       }
       const hfJson = await hfRes.json();
       const outUrl = hfJson?.images?.[0]?.url || hfJson?.url;
@@ -54,13 +55,13 @@ export default async function handler(req, res) {
       const imgFetch = await fetch(outUrl);
       const buf = await imgFetch.arrayBuffer();
       return res.status(200).json({
-        image: `data:image/jpeg;base64,${Buffer.from(buf).toString('base64')}`
+        image: 'data:image/jpeg;base64,' + Buffer.from(buf).toString('base64')
       });
     }
-if (cleanKey.startsWith('AIza')) {
-      const host = 'https://googleapis.com';
-      const path = '/v1beta/models/gemini-2.5-flash-image:generateContent';
-      const gemRes = await fetch(`${host}${path}?key=${cleanKey}`, {
+    if (cleanKey.startsWith('AIza')) {
+      const gemHost = 'https://' + 'https://googleapis.com';
+      const gemPath = '/v1beta/models/gemini-2.5-flash-image:generateContent';
+      const gemRes = await fetch(gemHost + gemPath + '?key=' + cleanKey, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -78,7 +79,7 @@ if (cleanKey.startsWith('AIza')) {
       });
       const gemData = await gemRes.json().catch(() => ({}));
       if (!gemRes.ok) {
-        const msg = gemData?.error?.message || `HTTP ${gemRes.status}`;
+        const msg = gemData?.error?.message || ('HTTP ' + gemRes.status);
         return res.status(gemRes.status).json({ error: msg });
       }
       const parts = gemData?.candidates?.[0]?.content?.parts || [];
@@ -91,7 +92,7 @@ if (cleanKey.startsWith('AIza')) {
       }
       const mime = imgPart.inlineData.mimeType || 'image/jpeg';
       return res.status(200).json({
-        image: `data:${mime};base64,${imgPart.inlineData.data}`
+        image: 'data:' + mime + ';base64,' + imgPart.inlineData.data
       });
     }
     return res.status(400).json({
