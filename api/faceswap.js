@@ -18,9 +18,9 @@ export default async function handler(req, res) {
 
   try {
     if (cleanKey.startsWith('hf_')) {
-      if (!hfUrl || !hfUrl.startsWith('https://router.huggingface.co/')) {
+      if (!hfUrl || !hfUrl.startsWith('https://huggingface.co')) {
         return res.status(400).json({
-          error: 'HF Free butuh URL aktif https://router.huggingface.co/... atau gunakan Gemini API Key (AIza...).'
+          error: 'HF Free butuh URL aktif https://huggingface.co... atau gunakan Gemini API Key (AIza...).'
         });
       }
       const hfRes = await fetch(hfUrl.trim(), {
@@ -31,7 +31,9 @@ export default async function handler(req, res) {
         },
         body: JSON.stringify({
           prompt: prompt,
-          image_url: `data:image/jpeg;base64,${base64Data}`
+          image_url: `data:image/jpeg;base64,${base64Data}`,
+          width: 768,
+          height: 1344
         })
       });
       if (!hfRes.ok) {
@@ -54,8 +56,9 @@ export default async function handler(req, res) {
       return res.status(200).json({
         image: `data:image/jpeg;base64,${Buffer.from(buf).toString('base64')}`
       });
-    }if (cleanKey.startsWith('AIza')) {
-      const host = 'https://generativelanguage.googleapis.com';
+    }
+if (cleanKey.startsWith('AIza')) {
+      const host = 'https://googleapis.com';
       const path = '/v1beta/models/gemini-2.5-flash-image:generateContent';
       const gemRes = await fetch(`${host}${path}?key=${cleanKey}`, {
         method: 'POST',
@@ -67,7 +70,10 @@ export default async function handler(req, res) {
               { inlineData: { mimeType: 'image/jpeg', data: base64Data } }
             ]
           }],
-          generationConfig: { responseModalities: ['TEXT', 'IMAGE'] }
+          generationConfig: {
+            responseModalities: ['TEXT', 'IMAGE'],
+            imageConfig: { aspectRatio: '9:16' }
+          }
         })
       });
       const gemData = await gemRes.json().catch(() => ({}));
@@ -94,4 +100,4 @@ export default async function handler(req, res) {
   } catch (err) {
     return res.status(500).json({ error: err.message || 'Server error' });
   }
-      }
+}
