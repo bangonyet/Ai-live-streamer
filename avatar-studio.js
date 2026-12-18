@@ -244,3 +244,106 @@ const AvatarStudio = (() => {
     return data.image;
   }
 
+  async function init(sel) {
+    const cvs = sel ? document.querySelector(sel) : null;
+    if (cvs) cvs.remove();
+    ensureFrame();
+    const cached = await getCachedAvatar();
+    if (cached) setDisplayImage(cached);
+    else if (state.faceSrc) setDisplayImage(state.faceSrc);
+  }
+
+  async function setFaceImage(src) {
+    state.faceSrc = src || '';
+    if (!src) return;
+    const cached = await getCachedAvatar();
+    if (!cached) setDisplayImage(src);
+  }
+
+  async function useOriginalPhoto() {
+    await clearCachedAvatar();
+    if (state.faceSrc) setDisplayImage(state.faceSrc);
+    return state.faceSrc;
+  }
+
+  function uploadCustomStudioPhoto(file) {
+    return new Promise((resolve, reject) => {
+      if (!file) return reject(new Error('File kosong'));
+      resizeToBase64(file, 1080).then(async (b64) => {
+        await saveCacheDb(b64);
+        setDisplayImage(b64);
+        resolve(b64);
+      }).catch(reject);
+    });
+  }
+
+  function setAspectRatio(ratio) {
+    state.ratio = (ratio === '16:9') ? '16:9' : '9:16';
+    const frame = ensureFrame();
+    if (!frame) return;
+    if (state.ratio === '16:9') {
+      frame.style.width = '100%';
+      frame.style.maxWidth = '310px';
+      frame.style.aspectRatio = '16/9';
+    } else {
+      frame.style.width = '176px';
+      frame.style.maxWidth = '';
+      frame.style.aspectRatio = '9/16';
+    }
+  }
+  function setBackground(type, val) {
+    const frame = ensureFrame();
+    if (!frame) return;
+    let bgVal = val, bgType = type;
+    if (arguments.length === 1) {
+      bgVal = type;
+      bgType = (typeof type === 'string' && type.indexOf('gradient') !== -1) ? 'grad' : 'image';
+    }
+    if (!bgVal) { frame.style.backgroundImage = ''; return; }
+    if (bgType === 'grad') frame.style.backgroundImage = bgVal;
+    else {
+      frame.style.backgroundImage = 'url(' + bgVal + ')';
+      frame.style.backgroundSize = 'cover';
+      frame.style.backgroundPosition = 'center';
+    }
+  }
+
+  function bindAudioElement(el) {
+    if (!el || el.dataset.avBound) return;
+    el.dataset.avBound = '1';
+    el.addEventListener('play', () => startSpeaking());
+    el.addEventListener('pause', () => stopSpeaking());
+    el.addEventListener('ended', () => stopSpeaking());
+  }
+
+  function startSpeaking() {
+    state.speaking = true;
+    const frame = ensureFrame();
+    if (frame) frame.style.boxShadow = '0 0 18px rgba(52,211,153,0.75)';
+  }
+
+  function stopSpeaking() {
+    state.speaking = false;
+    const frame = ensureFrame();
+    if (frame) frame.style.boxShadow = 'none';
+  }
+
+  return {
+    getSavedKey, saveKey, getCachedAvatar, clearCachedAvatar,
+    buildStudioPrompt, generateStudioAvatar, init, setFaceImage,
+    useOriginalPhoto, uploadCustomStudioPhoto, setAspectRatio,
+    setBackground, bindAudioElement, startSpeaking, stopSpeaking,
+    setNiche: (n) => { state.niche = n || 'EDUKASI'; },
+    setHostStyle: (s) => { state.style = s || 'Mentor Edukasi'; },
+    setOutfit: (o) => { state.outfit = o || 'natural'; },
+    setMirror: (isLeft) => { state.mirror = Boolean(isLeft); applyImgCss(); },
+    setTransform: (t) => {
+      const cfg = t || {};
+      if (typeof cfg.posX === 'number') state.posX = cfg.posX;
+      if (typeof cfg.posY === 'number') state.posY = cfg.posY;
+      if (typeof cfg.scale === 'number') state.scale = cfg.scale;
+      applyImgCss();
+    }
+  };
+})();
+window.AvatarStudio = AvatarStudio;
