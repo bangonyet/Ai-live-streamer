@@ -90,43 +90,42 @@
   
 <div id="s3" class="slide">
   <h2>3. Studio Avatar AI</h2>
-  <p class="sub">Generate foto studio AI dari wajah Anda & atur gaya host</p>
+  <p class="sub">Generate foto studio AI dengan neon username Anda & atur karakter host</p>
 
-  <div id="s3AvatarPreviewSlot" style="display:flex; justify-content:center; margin-bottom:10px;">
-    <div id="studioFrame" style="position:relative; width:176px; aspect-ratio:9/16; border-radius:12px; overflow:hidden; border:2px solid #38bdf8; background-color:#0f172a; flex-shrink:0; display:flex; flex-direction:column; justify-content:space-between;">
-      <div style="display:flex; justify-content:space-between; align-items:center; padding:6px; z-index:3;">
-        <span style="background:#ef4444; color:#fff; font-size:8px; font-weight:bold; padding:2px 5px; border-radius:4px;">● LIVE</span>
-        <span id="studioNicheBadge" style="background:rgba(15,23,42,0.8); color:#38bdf8; font-size:8px; font-weight:bold; padding:2px 5px; border-radius:4px;">EDUKASI</span>
+  <div id="s3AvatarPreviewSlot" style="display:flex;justify-content:center;margin-bottom:12px;">
+    <div id="studioFrame" style="position:relative;width:176px;aspect-ratio:9/16;border-radius:14px;overflow:hidden;border:2px solid #38bdf8;background-color:#0f172a;flex-shrink:0;display:flex;flex-direction:column;justify-content:space-between;">
+      <div style="display:flex;justify-content:space-between;align-items:center;padding:6px;z-index:3;">
+        <span style="background:#ef4444;color:#fff;font-size:8px;font-weight:bold;padding:2px 5px;border-radius:4px;">● LIVE</span>
+        <span id="studioNicheBadge" style="background:rgba(15,23,42,0.85);color:#38bdf8;font-size:8px;font-weight:bold;padding:2px 5px;border-radius:4px;">EDUKASI</span>
       </div>
-      <div style="position:relative; z-index:3; margin-top:auto; display:flex; flex-direction:column; gap:3px;">
-        <div id="studioQnaOverlay" style="display:none; margin:0 6px; background:rgba(15,23,42,0.94); border:1px solid #38bdf8; border-radius:7px; padding:4px 6px; text-align:left;">
-          <div id="qnaAskUser" style="font-size:7px; font-weight:bold; color:#38bdf8;">💬 Q&A Penonton</div>
-          <div id="qnaAskText" style="font-size:8px; color:#fff; line-height:1.2; max-height:22px; overflow:hidden;">Pertanyaan penonton</div>
+      <div style="position:relative;z-index:3;margin-top:auto;display:flex;flex-direction:column;gap:3px;">
+        <div id="studioQnaOverlay" style="display:none;margin:0 6px;background:rgba(15,23,42,0.94);border:1px solid #38bdf8;border-radius:7px;padding:4px 6px;text-align:left;">
+          <div id="qnaAskUser" style="font-size:7px;font-weight:bold;color:#38bdf8;">💬 Q&A Penonton</div>
+          <div id="qnaAskText" style="font-size:8px;color:#fff;line-height:1.2;max-height:22px;overflow:hidden;">Pertanyaan penonton</div>
         </div>
-        <div id="studioEtalaseOverlay" style="display:none; margin:0 6px; background:rgba(15,23,42,0.94); border:1px solid #fbbf24; border-radius:7px; padding:4px 6px; text-align:left;">
-          <div style="display:flex; gap:5px; align-items:center;">
-            <img id="etalaseProdImg" src="" style="display:none; width:24px; height:24px; object-fit:cover; border-radius:4px; border:1px solid #fbbf24; flex-shrink:0;">
-            <div style="min-width:0; flex:1;">
-              <div id="etalaseBadgeTxt" style="font-size:7px; font-weight:bold; color:#fbbf24;">👇 Cek Keranjang • Etalase No. 1</div>
-              <div id="etalaseTitleTxt" style="font-size:8.5px; font-weight:bold; color:#fff; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">Nama Produk</div>
+        <div id="studioEtalaseOverlay" style="display:none;margin:0 6px;background:rgba(15,23,42,0.94);border:1px solid #fbbf24;border-radius:7px;padding:4px 6px;text-align:left;">
+          <div style="display:flex;gap:5px;align-items:center;">
+            <img id="etalaseProdImg" src="" style="display:none;width:24px;height:24px;object-fit:cover;border-radius:4px;border:1px solid #fbbf24;flex-shrink:0;">
+            <div style="min-width:0;flex:1;">
+              <div id="etalaseBadgeTxt" style="font-size:7px;font-weight:bold;color:#fbbf24;">👇 Cek Keranjang • Etalase No. 1</div>
+              <div id="etalaseTitleTxt" style="font-size:8.5px;font-weight:bold;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Nama Produk</div>
             </div>
           </div>
         </div>
-        <div id="studioKaraokeMini" style="display:none; margin:0 6px; background:rgba(24,24,27,0.94); border:1px solid #e879f9; border-radius:6px; padding:3px 5px; text-align:left;">
-          <div style="display:flex; justify-content:space-between; align-items:center; font-size:7px; color:#f0abfc; font-weight:bold; margin-bottom:1px;"><span>🎤 KARAOKE</span><span style="color:#34d399;">● ON</span></div>
-          <div id="karaokeEqBar" style="height:14px; border-radius:3px; background:linear-gradient(90deg,#701a75,#3b0764); display:flex; align-items:center; overflow:hidden; padding:0 3px;"><marquee id="karaokeLyricScroll" scrollamount="3" style="font-size:7.5px; color:#fde047; font-weight:bold;">♪ Musik Karaoke Diputar... ♪</marquee></div>
+        <div id="studioKaraokeMini" style="display:none;margin:0 6px;background:rgba(24,24,27,0.94);border:1px solid #e879f9;border-radius:6px;padding:3px 5px;text-align:left;">
+          <div style="display:flex;justify-content:space-between;align-items:center;font-size:7px;color:#f0abfc;font-weight:bold;margin-bottom:1px;"><span>🎤 KARAOKE</span><span style="color:#34d399;">● ON</span></div>
+          <div id="karaokeEqBar" style="height:14px;border-radius:3px;background:linear-gradient(90deg,#701a75,#3b0764);display:flex;align-items:center;overflow:hidden;padding:0 3px;"><marquee id="karaokeLyricScroll" scrollamount="3" style="font-size:7.5px;color:#fde047;font-weight:bold;">♪ Musik Karaoke Diputar... ♪</marquee></div>
         </div>
       </div>
-      <div style="position:relative; z-index:3; padding:6px; background:linear-gradient(0deg, rgba(0,0,0,0.92) 0%, transparent 100%); text-align:left;">
-        <div id="studioCaption" style="font-size:9px; font-weight:bold; color:#f8fafc; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">Mode: Mentor Edukasi</div>
-        <div id="studioSubCaption" style="font-size:8px; color:#94a3b8; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">Avatar AI siap diatur...</div>
+      <div style="position:relative;z-index:3;padding:6px;background:linear-gradient(0deg,rgba(0,0,0,0.92) 0%,transparent 100%);text-align:left;">
+        <div id="studioCaption" style="font-size:9px;font-weight:bold;color:#f8fafc;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Mode: Mentor Edukasi</div>
+        <div id="studioSubCaption" style="font-size:8px;color:#94a3b8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Avatar AI siap diatur...</div>
       </div>
     </div>
   </div>
-  <div class="card" style="padding:10px;margin-bottom:10px;text-align:left;border-color:#38bdf8;cursor:default;">
-    <div style="font-size:11.5px;font-weight:bold;color:#38bdf8;margin-bottom:6px;">🔑 Kunci API Gratis Anda (BYOK • Hemat Cache)</div>
-    <input type="password" id="byokKeyIn" placeholder="Tempel Gemini API Key (AIza...) / Token HF (hf_...)" style="text-align:left;font-size:11px;padding:9px;margin-bottom:6px;">
-    <input type="text" id="hfRouterUrlIn" placeholder="Opsional jika pakai hf_: URL router huggingface..." style="text-align:left;font-size:10px;padding:7px;margin-bottom:8px;">
+  <div class="card" style="padding:12px;margin-bottom:10px;text-align:left;border-color:#38bdf8;cursor:default;">
+    <div style="font-size:12px;font-weight:bold;color:#38bdf8;margin-bottom:6px;">🔑 Kunci API Gemini Gratis (BYOK • Hemat Cache)</div>
+    <input type="password" id="byokKeyIn" placeholder="Tempel Gemini API Key Anda (AIza...)" style="text-align:left;font-size:11.5px;padding:10px;margin-bottom:8px;">
     <div style="display:grid;grid-template-columns:2fr 1fr;gap:6px;margin-bottom:6px;">
       <button type="button" id="btnGenStudio" class="btn btn-green" style="margin:0;padding:9px;font-size:11.5px;" onclick="runStudioGenerate(false)">✨ Buat Foto Studio AI</button>
       <button type="button" class="btn" style="margin:0;padding:9px;font-size:11px;border-color:#fbbf24;color:#fbbf24;" onclick="runStudioGenerate(true)">🔄 Ulang</button>
@@ -138,167 +137,169 @@
     <div id="avatarApiError" style="display:none;"></div>
   </div>
 
-  <div class="card" style="padding:12px; margin-bottom:10px; cursor:default; text-align:left;">
-    <div style="font-size:12px; font-weight:bold; color:#38bdf8; margin-bottom:6px;">🎯 1. Niche Live & Pakaian (Prompt AI)</div>
-    <div style="display:grid; grid-template-columns:repeat(3,1fr); gap:6px; margin-bottom:10px;">
-      <div class="card niche-btn sel" onclick="selectNiche(this, 'EDUKASI')" style="padding:8px 4px; text-align:center;"><div style="font-size:16px;">🎓</div><div style="font-size:10.5px; font-weight:bold;">EDUKASI</div></div>
-      <div class="card niche-btn" onclick="selectNiche(this, 'HIBURAN')" style="padding:8px 4px; text-align:center;"><div style="font-size:16px;">🎭</div><div style="font-size:10.5px; font-weight:bold;">HIBURAN</div></div>
-      <div class="card niche-btn" onclick="selectNiche(this, 'JUALAN')" style="padding:8px 4px; text-align:center;"><div style="font-size:16px;">🛍️</div><div style="font-size:10.5px; font-weight:bold;">JUALAN</div></div>
+  <div class="card" style="padding:12px;margin-bottom:10px;cursor:default;text-align:left;">
+    <div style="font-size:12px;font-weight:bold;color:#38bdf8;margin-bottom:6px;">🎯 1. Niche Live & Outfit Studio</div>
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:10px;">
+      <div class="card niche-btn sel" onclick="selectNiche(this,'EDUKASI')" style="padding:8px 4px;text-align:center;"><div style="font-size:16px;">🎓</div><div style="font-size:10.5px;font-weight:bold;">EDUKASI</div></div>
+      <div class="card niche-btn" onclick="selectNiche(this,'HIBURAN')" style="padding:8px 4px;text-align:center;"><div style="font-size:16px;">🎭</div><div style="font-size:10.5px;font-weight:bold;">HIBURAN</div></div>
+      <div class="card niche-btn" onclick="selectNiche(this,'JUALAN')" style="padding:8px 4px;text-align:center;"><div style="font-size:16px;">🛍️</div><div style="font-size:10.5px;font-weight:bold;">JUALAN</div></div>
     </div>
-    <div style="font-size:11px; font-weight:bold; color:#fbbf24; margin-bottom:5px;">👔 Pilih Outfit Generator AI:</div>
-    <div style="display:grid; grid-template-columns:repeat(4,1fr); gap:5px;">
-      <button type="button" class="outfit-btn" onclick="pickAiOutfit(this,'natural')" style="padding:6px 2px; border-radius:6px; border:1.5px solid #38bdf8; background:rgba(56,189,248,0.2); color:#fff; font-size:10px; cursor:pointer;">Casual</button>
-      <button type="button" class="outfit-btn" onclick="pickAiOutfit(this,'kemeja')" style="padding:6px 2px; border-radius:6px; border:1px solid #475569; background:#0f172a; color:#cbd5e1; font-size:10px; cursor:pointer;">👔 Kemeja</button>
-      <button type="button" class="outfit-btn" onclick="pickAiOutfit(this,'hoodie')" style="padding:6px 2px; border-radius:6px; border:1px solid #475569; background:#0f172a; color:#cbd5e1; font-size:10px; cursor:pointer;">🧥 Hoodie</button>
-      <button type="button" class="outfit-btn" onclick="pickAiOutfit(this,'jas')" style="padding:6px 2px; border-radius:6px; border:1px solid #475569; background:#0f172a; color:#cbd5e1; font-size:10px; cursor:pointer;">🤵 Jas</button>
+    <div style="font-size:11px;font-weight:bold;color:#fbbf24;margin-bottom:5px;">👔 Pilih Pakaian Host AI:</div>
+    <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:5px;">
+      <button type="button" class="outfit-btn" onclick="pickAiOutfit(this,'natural')" style="padding:6px 2px;border-radius:6px;border:1.5px solid #38bdf8;background:rgba(56,189,248,0.2);color:#fff;font-size:10px;cursor:pointer;">Casual</button>
+      <button type="button" class="outfit-btn" onclick="pickAiOutfit(this,'kemeja')" style="padding:6px 2px;border-radius:6px;border:1px solid #475569;background:#0f172a;color:#cbd5e1;font-size:10px;cursor:pointer;">👔 Kemeja</button>
+      <button type="button" class="outfit-btn" onclick="pickAiOutfit(this,'hoodie')" style="padding:6px 2px;border-radius:6px;border:1px solid #475569;background:#0f172a;color:#cbd5e1;font-size:10px;cursor:pointer;">🧥 Hoodie</button>
+      <button type="button" class="outfit-btn" onclick="pickAiOutfit(this,'jas')" style="padding:6px 2px;border-radius:6px;border:1px solid #475569;background:#0f172a;color:#cbd5e1;font-size:10px;cursor:pointer;">🤵 Jas</button>
     </div>
   </div>
-  <div class="card" style="padding:12px; margin-bottom:10px; cursor:default; text-align:left;">
-    <div style="font-size:12px; font-weight:bold; color:#34d399; margin-bottom:6px;">🎭 2. Gaya Pembawa Acara (<span id="s3StyleNicheLbl">EDUKASI</span>)</div>
-    <div id="s3StyleGrid" style="display:grid; grid-template-columns:repeat(3,1fr); gap:6px; margin-bottom:10px;"></div>
+  <div class="card" style="padding:12px;margin-bottom:10px;cursor:default;text-align:left;">
+    <div style="font-size:12px;font-weight:bold;color:#34d399;margin-bottom:6px;">🎭 2. Gaya Pembawa Acara (<span id="s3StyleNicheLbl">EDUKASI</span>)</div>
+    <div id="s3StyleGrid" style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:10px;"></div>
 
-    <div style="font-size:12px; font-weight:bold; color:#c084fc; margin-bottom:6px;">🗣️ 3. Karakter Suara Host</div>
-    <div style="display:grid; grid-template-columns:repeat(3,1fr); gap:6px; margin-bottom:6px;">
-      <button type="button" id="btnVoiceFemale" onclick="selectVoiceMode('female',this)" style="padding:8px 4px; border-radius:8px; border:1.5px solid #c084fc; background:rgba(192,132,252,0.25); color:#fff; font-size:11px; font-weight:bold; cursor:pointer;">👩 AI Wanita</button>
-      <button type="button" id="btnVoiceMale" onclick="selectVoiceMode('male',this)" style="padding:8px 4px; border-radius:8px; border:1px solid #334155; background:rgba(15,23,42,0.85); color:#cbd5e1; font-size:11px; font-weight:bold; cursor:pointer;">👨 AI Pria</button>
-      <button type="button" id="btnVoiceCustom" onclick="selectVoiceMode('custom',this)" style="padding:8px 4px; border-radius:8px; border:1px solid #334155; background:rgba(15,23,42,0.85); color:#cbd5e1; font-size:11px; font-weight:bold; cursor:pointer;">🎙️ Suara Asli</button>
+    <div style="font-size:12px;font-weight:bold;color:#c084fc;margin-bottom:6px;">🗣️ 3. Karakter Suara Host</div>
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:6px;">
+      <button type="button" id="btnVoiceFemale" onclick="selectVoiceMode('female',this)" style="padding:8px 4px;border-radius:8px;border:1.5px solid #c084fc;background:rgba(192,132,252,0.25);color:#fff;font-size:11px;font-weight:bold;cursor:pointer;">👩 AI Wanita</button>
+      <button type="button" id="btnVoiceMale" onclick="selectVoiceMode('male',this)" style="padding:8px 4px;border-radius:8px;border:1px solid #334155;background:rgba(15,23,42,0.85);color:#cbd5e1;font-size:11px;font-weight:bold;cursor:pointer;">👨 AI Pria</button>
+      <button type="button" id="btnVoiceCustom" onclick="selectVoiceMode('custom',this)" style="padding:8px 4px;border-radius:8px;border:1px solid #334155;background:rgba(15,23,42,0.85);color:#cbd5e1;font-size:11px;font-weight:bold;cursor:pointer;">🎙️ Suara Asli</button>
     </div>
-    <div id="voiceStatusTxt" style="font-size:11px; color:#34d399;">● Aktif: Suara AI Wanita</div>
-    <div id="customVoiceBox" style="display:none; background:rgba(15,23,42,0.9); border:1px solid #10b981; border-radius:10px; padding:10px; margin-top:8px;">
-      <div style="font-size:11.5px; font-weight:bold; color:#34d399; margin-bottom:4px;">🎙️ Rekam Contoh Suara Asli Anda</div>
-      <div style="display:flex; gap:6px; margin-bottom:8px;">
-        <button type="button" id="btnRecStart" onclick="startUserVoiceRec()" style="flex:1; padding:8px; border-radius:8px; border:none; background:#ef4444; color:#fff; font-size:11px; font-weight:bold; cursor:pointer;">🔴 Mulai Rekam</button>
-        <button type="button" id="btnRecStop" onclick="stopUserVoiceRec()" disabled style="flex:1; padding:8px; border-radius:8px; border:1px solid #475569; background:#1e293b; color:#94a3b8; font-size:11px; font-weight:bold; cursor:pointer;">⏹️ Selesai</button>
+    <div id="voiceStatusTxt" style="font-size:11px;color:#34d399;">● Aktif: Suara AI Wanita</div>
+    <div id="customVoiceBox" style="display:none;background:rgba(15,23,42,0.9);border:1px solid #10b981;border-radius:10px;padding:10px;margin-top:8px;">
+      <div style="font-size:11.5px;font-weight:bold;color:#34d399;margin-bottom:4px;">🎙️ Rekam Contoh Suara Asli Anda</div>
+      <div style="display:flex;gap:6px;margin-bottom:8px;">
+        <button type="button" id="btnRecStart" onclick="startUserVoiceRec()" style="flex:1;padding:8px;border-radius:8px;border:none;background:#ef4444;color:#fff;font-size:11px;font-weight:bold;cursor:pointer;">🔴 Mulai Rekam</button>
+        <button type="button" id="btnRecStop" onclick="stopUserVoiceRec()" disabled style="flex:1;padding:8px;border-radius:8px;border:1px solid #475569;background:#1e293b;color:#94a3b8;font-size:11px;font-weight:bold;cursor:pointer;">⏹️ Selesai</button>
       </div>
-      <div id="recTimerTxt" style="font-size:11px; color:#fbbf24; margin-bottom:6px;">Siap merekam via mikrofon HP...</div>
-      <audio id="userCustomAudio" controls style="display:none; width:100%; height:34px;"></audio>
+      <div id="recTimerTxt" style="font-size:11px;color:#fbbf24;margin-bottom:6px;">Siap merekam via mikrofon HP...</div>
+      <audio id="userCustomAudio" controls style="display:none;width:100%;height:34px;"></audio>
     </div>
   </div>
 
   <button type="button" class="btn btn-green" style="margin-top:6px;" onclick="finishSlide3Avatar()">Simpan Avatar & Atur Posisi / Materi →</button>
 </div>
+
 <div id="s4" class="slide">
   <h2>4. Framing, Materi & Audio Live</h2>
-  <p class="sub">Sesuaikan posisi gambar, rasio layar, materi, dan audio</p>
+  <p class="sub">Sesuaikan rasio layar, posisi gambar, naskah materi, dan audio latar</p>
 
-  <div style="position:sticky; top:6px; z-index:20; background:rgba(6,9,19,0.92); padding:8px; border-radius:14px; border:1px solid rgba(45,212,191,0.35); margin-bottom:12px; backdrop-filter:blur(6px);">
-    <div id="s4StudioPreviewSlot" style="display:flex; justify-content:center; align-items:center;"></div>
+  <div style="position:sticky;top:6px;z-index:20;background:rgba(6,9,19,0.92);padding:8px;border-radius:14px;border:1px solid rgba(45,212,191,0.35);margin-bottom:12px;backdrop-filter:blur(6px);">
+    <div id="s4StudioPreviewSlot" style="display:flex;justify-content:center;align-items:center;"></div>
   </div>
 
-  <div style="display:grid; grid-template-columns:repeat(3,1fr); gap:6px; margin-bottom:12px;">
-    <button type="button" class="s4-tab sel" onclick="switchS4Tab(this, 'tabStudio')" style="padding:8px 4px; border-radius:8px; border:1px solid #2dd4bf; background:rgba(45,212,191,0.2); color:#fff; font-size:11px; font-weight:bold; cursor:pointer;">🖼️ 1. Framing</button>
-    <button type="button" class="s4-tab" onclick="switchS4Tab(this, 'tabMateri')" style="padding:8px 4px; border-radius:8px; border:1px solid #334155; background:rgba(15,23,42,0.8); color:#94a3b8; font-size:11px; font-weight:bold; cursor:pointer;">📝 2. Materi</button>
-    <button type="button" class="s4-tab" onclick="switchS4Tab(this, 'tabAudio')" style="padding:8px 4px; border-radius:8px; border:1px solid #334155; background:rgba(15,23,42,0.8); color:#94a3b8; font-size:11px; font-weight:bold; cursor:pointer;">🎵 3. Audio</button>
+  <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:12px;">
+    <button type="button" class="s4-tab sel" onclick="switchS4Tab(this,'tabStudio')" style="padding:8px 4px;border-radius:8px;border:1px solid #2dd4bf;background:rgba(45,212,191,0.2);color:#fff;font-size:11px;font-weight:bold;cursor:pointer;">🖼️ 1. Framing</button>
+    <button type="button" class="s4-tab" onclick="switchS4Tab(this,'tabMateri')" style="padding:8px 4px;border-radius:8px;border:1px solid #334155;background:rgba(15,23,42,0.8);color:#94a3b8;font-size:11px;font-weight:bold;cursor:pointer;">📝 2. Materi</button>
+    <button type="button" class="s4-tab" onclick="switchS4Tab(this,'tabAudio')" style="padding:8px 4px;border-radius:8px;border:1px solid #334155;background:rgba(15,23,42,0.8);color:#94a3b8;font-size:11px;font-weight:bold;cursor:pointer;">🎵 3. Audio</button>
   </div>
 
   <div id="tabStudio" class="s4-panel" style="text-align:left;">
-    <div class="card" style="padding:12px; margin-bottom:10px; cursor:default; text-align:left;">
-      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
-        <span style="font-size:12px; font-weight:bold; color:#38bdf8;">📐 Rasio Layar & Arah Hadap</span>
-        <div style="display:flex; gap:4px;">
-          <button type="button" id="btnRatio916" onclick="setStudioAspectRatio('9:16')" style="font-size:10px; padding:3px 7px; border-radius:5px; border:1px solid #38bdf8; background:rgba(56,189,248,0.25); color:#fff; cursor:pointer;">9:16</button>
-          <button type="button" id="btnRatio169" onclick="setStudioAspectRatio('16:9')" style="font-size:10px; padding:3px 7px; border-radius:5px; border:1px solid #475569; background:#1e293b; color:#94a3b8; cursor:pointer;">16:9</button>
+    <div class="card" style="padding:12px;margin-bottom:10px;cursor:default;text-align:left;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+        <span style="font-size:12px;font-weight:bold;color:#38bdf8;">📐 Rasio Layar & Arah Hadap</span>
+        <div style="display:flex;gap:4px;">
+          <button type="button" id="btnRatio916" onclick="setStudioAspectRatio('9:16')" style="font-size:10px;padding:3px 7px;border-radius:5px;border:1px solid #38bdf8;background:rgba(56,189,248,0.25);color:#fff;cursor:pointer;">9:16</button>
+          <button type="button" id="btnRatio169" onclick="setStudioAspectRatio('16:9')" style="font-size:10px;padding:3px 7px;border-radius:5px;border:1px solid #475569;background:#1e293b;color:#94a3b8;cursor:pointer;">16:9</button>
         </div>
       </div>
-      <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px; margin-bottom:10px;">
-        <button type="button" id="btnMirrorRight" onclick="setStudioMirror(false)" style="padding:7px 4px; border-radius:7px; border:1.5px solid #fbbf24; background:rgba(251,191,36,0.2); color:#fff; font-size:10.5px; font-weight:bold; cursor:pointer;">➡️ Normal</button>
-        <button type="button" id="btnMirrorLeft" onclick="setStudioMirror(true)" style="padding:7px 4px; border-radius:7px; border:1px solid #334155; background:#0f172a; color:#cbd5e1; font-size:10.5px; font-weight:bold; cursor:pointer;">⬅️ Mirror</button>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:10px;">
+        <button type="button" id="btnMirrorRight" onclick="setStudioMirror(false)" style="padding:7px 4px;border-radius:7px;border:1.5px solid #fbbf24;background:rgba(251,191,36,0.2);color:#fff;font-size:10.5px;font-weight:bold;cursor:pointer;">➡️ Normal</button>
+        <button type="button" id="btnMirrorLeft" onclick="setStudioMirror(true)" style="padding:7px 4px;border-radius:7px;border:1px solid #334155;background:#0f172a;color:#cbd5e1;font-size:10.5px;font-weight:bold;cursor:pointer;">⬅️ Mirror</button>
       </div>
-      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
-        <span style="font-size:11.5px; font-weight:bold; color:#34d399;">🔍 Posisi & Zoom Gambar</span>
-        <button type="button" onclick="resetHostTransform()" style="background:#1e293b; border:1px solid #475569; color:#cbd5e1; font-size:10px; padding:3px 7px; border-radius:5px; cursor:pointer;">Reset</button>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+        <span style="font-size:11.5px;font-weight:bold;color:#34d399;">🔍 Posisi & Zoom Gambar</span>
+        <button type="button" onclick="resetHostTransform()" style="background:#1e293b;border:1px solid #475569;color:#cbd5e1;font-size:10px;padding:3px 7px;border-radius:5px;cursor:pointer;">Reset</button>
       </div>
-      <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; font-size:10.5px; margin-bottom:10px;">
-        <div><span>↔️ Geser X</span><input type="range" id="rngHostX" min="-80" max="80" value="0" oninput="updateHostTransform()" style="width:100%; accent-color:#38bdf8;"></div>
-        <div><span>↕️ Geser Y</span><input type="range" id="rngHostY" min="-80" max="80" value="0" oninput="updateHostTransform()" style="width:100%; accent-color:#38bdf8;"></div>
-        <div style="grid-column:span 2;"><span>🔎 Zoom Gambar</span><input type="range" id="rngHostScale" min="80" max="160" value="100" oninput="updateHostTransform()" style="width:100%; accent-color:#34d399;"></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:10.5px;margin-bottom:10px;">
+        <div><span>↔️ Geser X</span><input type="range" id="rngHostX" min="-80" max="80" value="0" oninput="updateHostTransform()" style="width:100%;accent-color:#38bdf8;"></div>
+        <div><span>↕️ Geser Y</span><input type="range" id="rngHostY" min="-80" max="80" value="0" oninput="updateHostTransform()" style="width:100%;accent-color:#38bdf8;"></div>
+        <div style="grid-column:span 2;"><span>🔎 Zoom Gambar</span><input type="range" id="rngHostScale" min="80" max="160" value="100" oninput="updateHostTransform()" style="width:100%;accent-color:#34d399;"></div>
       </div>
-      <label style="display:block; text-align:center; padding:7px; border-radius:8px; border:1px dashed #fbbf24; background:rgba(251,191,36,0.12); color:#fbbf24; font-size:11px; font-weight:bold; cursor:pointer;">
+      <label style="display:block;text-align:center;padding:7px;border-radius:8px;border:1px dashed #fbbf24;background:rgba(251,191,36,0.12);color:#fbbf24;font-size:11px;font-weight:bold;cursor:pointer;">
         🖼️ Upload Background Lapisan Belakang (Opsional)
         <input type="file" accept="image/*" onchange="uploadStudioBg(this)" style="display:none;">
       </label>
     </div>
   </div>
-  <div id="tabMateri" class="s4-panel" style="display:none; text-align:left;">
-    <div class="card" style="padding:12px; margin-bottom:10px; cursor:default; text-align:left;">
-      <div style="font-size:12px; font-weight:bold; color:#fbbf24; margin-bottom:6px;">👋 Monolog Opening Live</div>
-      <textarea id="openingScriptInput" rows="2" oninput="syncLiveMateri()" placeholder="Contoh: Halo semuanya selamat datang di live akun kami! Jangan lupa tap-tap layar dulu ya..." style="width:100%; padding:9px; border-radius:8px; border:1px solid #475569; background:rgba(15,23,42,0.85); color:#fff; font-size:12px;"></textarea>
+  <div id="tabMateri" class="s4-panel" style="display:none;text-align:left;">
+    <div class="card" style="padding:12px;margin-bottom:10px;cursor:default;text-align:left;">
+      <div style="font-size:12px;font-weight:bold;color:#fbbf24;margin-bottom:6px;">👋 Monolog Opening Live</div>
+      <textarea id="openingScriptInput" rows="2" oninput="syncLiveMateri()" placeholder="Contoh: Halo semuanya selamat datang di live akun kami! Jangan lupa tap-tap layar dulu ya..." style="width:100%;padding:9px;border-radius:8px;border:1px solid #475569;background:rgba(15,23,42,0.85);color:#fff;font-size:12px;"></textarea>
     </div>
 
-    <div id="boxFiturEdukasi" class="card" style="padding:12px; margin-bottom:10px; cursor:default; text-align:left; border-color:#38bdf8;">
-      <div style="font-size:12px; font-weight:bold; color:#38bdf8; margin-bottom:6px;">💬 Simulasi Q&A Penonton</div>
-      <div style="display:flex; gap:6px; margin-bottom:6px;">
-        <input type="text" id="qnaUserIn" placeholder="@penonton" value="@belajar_yuk" style="width:34%; text-align:left; font-size:11px; padding:7px; margin-bottom:0;">
-        <input type="text" id="qnaQuestionIn" placeholder="Tulis pertanyaan..." style="flex:1; text-align:left; font-size:11px; padding:7px; margin-bottom:0;">
+    <div id="boxFiturEdukasi" class="card" style="padding:12px;margin-bottom:10px;cursor:default;text-align:left;border-color:#38bdf8;">
+      <div style="font-size:12px;font-weight:bold;color:#38bdf8;margin-bottom:6px;">💬 Simulasi Q&A Penonton</div>
+      <div style="display:flex;gap:6px;margin-bottom:6px;">
+        <input type="text" id="qnaUserIn" placeholder="@penonton" value="@belajar_yuk" style="width:34%;text-align:left;font-size:11px;padding:7px;margin-bottom:0;">
+        <input type="text" id="qnaQuestionIn" placeholder="Tulis pertanyaan..." style="flex:1;text-align:left;font-size:11px;padding:7px;margin-bottom:0;">
       </div>
-      <button type="button" onclick="triggerQnaAnswer()" style="width:100%; padding:8px; border-radius:8px; border:none; background:#0284c7; color:#fff; font-size:11px; font-weight:bold; cursor:pointer;">🎙️ Tampilkan & Jawab Otomatis</button>
+      <button type="button" onclick="triggerQnaAnswer()" style="width:100%;padding:8px;border-radius:8px;border:none;background:#0284c7;color:#fff;font-size:11px;font-weight:bold;cursor:pointer;">🎙️ Tampilkan & Jawab Otomatis</button>
     </div>
 
-    <div id="boxFiturHiburan" class="card" style="display:none; padding:12px; margin-bottom:10px; cursor:default; text-align:left; border-color:#e879f9;">
-      <div style="font-size:12px; font-weight:bold; color:#e879f9; margin-bottom:6px;">🎤 Lirik Lagu Karaoke</div>
-      <textarea id="karaokeLyricsIn" rows="3" oninput="updateKaraokeLyrics()" placeholder="Tempel lirik lagu di sini..." style="width:100%; padding:8px; border-radius:8px; border:1px solid #c084fc; background:rgba(15,23,42,0.85); color:#fff; font-size:11.5px;"></textarea>
+    <div id="boxFiturHiburan" class="card" style="display:none;padding:12px;margin-bottom:10px;cursor:default;text-align:left;border-color:#e879f9;">
+      <div style="font-size:12px;font-weight:bold;color:#e879f9;margin-bottom:6px;">🎤 Lirik Lagu Karaoke</div>
+      <textarea id="karaokeLyricsIn" rows="3" oninput="updateKaraokeLyrics()" placeholder="Tempel lirik lagu di sini..." style="width:100%;padding:8px;border-radius:8px;border:1px solid #c084fc;background:rgba(15,23,42,0.85);color:#fff;font-size:11.5px;"></textarea>
     </div>
 
-    <div id="boxMateriUmum" class="card" style="padding:12px; margin-bottom:10px; cursor:default; text-align:left;">
-      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; gap:6px;">
-        <span id="materiBoxTitle" style="font-size:12px; font-weight:bold; color:#38bdf8;">📚 Materi & Poin Pembahasan</span>
-        <label id="lblUploadTxt" style="font-size:10px; background:#0284c7; color:#fff; padding:4px 8px; border-radius:6px; font-weight:bold; cursor:pointer;">📄 Upload .TXT<input type="file" accept=".txt,text/plain" onchange="if(window.NicheEdukasi)NicheEdukasi.loadTxtFile(this)" style="display:none;"></label>
+    <div id="boxMateriUmum" class="card" style="padding:12px;margin-bottom:10px;cursor:default;text-align:left;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;gap:6px;">
+        <span id="materiBoxTitle" style="font-size:12px;font-weight:bold;color:#38bdf8;">📚 Materi & Poin Pembahasan</span>
+        <label id="lblUploadTxt" style="font-size:10px;background:#0284c7;color:#fff;padding:4px 8px;border-radius:6px;font-weight:bold;cursor:pointer;">📄 Upload .TXT<input type="file" accept=".txt,text/plain" onchange="if(window.NicheEdukasi)NicheEdukasi.loadTxtFile(this)" style="display:none;"></label>
       </div>
-      <input type="text" id="liveTitleInput" oninput="syncLiveMateri()" placeholder="Judul Materi Live" style="text-align:left; font-size:12px; padding:9px; margin-bottom:8px;">
-      <textarea id="liveScriptInput" rows="5" oninput="syncLiveMateri(); if(window.NicheEdukasi)NicheEdukasi.updateStats()" placeholder="Tulis atau tempel naskah materi di sini..." style="width:100%; padding:9px; border-radius:8px; border:1px solid #475569; background:rgba(15,23,42,0.85); color:#fff; font-size:12px;"></textarea>
-      <div id="eduMateriStats" style="font-size:10.5px; color:#34d399; margin-top:6px;">📊 Mendukung naskah panjang untuk live berjam-jam</div>
+      <input type="text" id="liveTitleInput" oninput="syncLiveMateri()" placeholder="Judul Materi Live" style="text-align:left;font-size:12px;padding:9px;margin-bottom:8px;">
+      <textarea id="liveScriptInput" rows="5" oninput="syncLiveMateri();if(window.NicheEdukasi)NicheEdukasi.updateStats()" placeholder="Tulis atau tempel naskah materi di sini..." style="width:100%;padding:9px;border-radius:8px;border:1px solid #475569;background:rgba(15,23,42,0.85);color:#fff;font-size:12px;"></textarea>
+      <div id="eduMateriStats" style="font-size:10.5px;color:#34d399;margin-top:6px;">📊 Mendukung naskah panjang untuk live berjam-jam</div>
     </div>
 
-    <div id="boxMateriJualan" class="card" style="display:none; padding:12px; margin-bottom:10px; cursor:default; text-align:left;">
-      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
-        <span style="font-size:12px; font-weight:bold; color:#34d399;">🛍️ Daftar Produk Etalase</span>
-        <button type="button" onclick="addProductRow()" style="padding:4px 8px; border-radius:6px; border:none; background:#10b981; color:#064e3b; font-size:11px; font-weight:bold; cursor:pointer;">+ Tambah Produk</button>
+    <div id="boxMateriJualan" class="card" style="display:none;padding:12px;margin-bottom:10px;cursor:default;text-align:left;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+        <span style="font-size:12px;font-weight:bold;color:#34d399;">🛍️ Daftar Produk Etalase</span>
+        <button type="button" onclick="addProductRow()" style="padding:4px 8px;border-radius:6px;border:none;background:#10b981;color:#064e3b;font-size:11px;font-weight:bold;cursor:pointer;">+ Tambah Produk</button>
       </div>
-      <div id="productListContainer" style="display:flex; flex-direction:column; gap:8px;"></div>
+      <div id="productListContainer" style="display:flex;flex-direction:column;gap:8px;"></div>
     </div>
   </div>
-  <div id="tabAudio" class="s4-panel" style="display:none; text-align:left;">
-    <div class="card" style="padding:12px; margin-bottom:10px; cursor:default; text-align:left; border-color:#2dd4bf;">
-      <div style="font-size:12px; font-weight:bold; color:#2dd4bf; margin-bottom:8px;">🎚️ Mixer Volume & Jeda Bicara</div>
+  <div id="tabAudio" class="s4-panel" style="display:none;text-align:left;">
+    <div class="card" style="padding:12px;margin-bottom:10px;cursor:default;text-align:left;border-color:#2dd4bf;">
+      <div style="font-size:12px;font-weight:bold;color:#2dd4bf;margin-bottom:8px;">🎚️ Mixer Volume & Jeda Bicara</div>
       <div style="margin-bottom:8px;">
-        <div style="display:flex; justify-content:space-between; font-size:11px; margin-bottom:3px;"><span>🎙️ Volume Host</span><b id="lblHostVol" style="color:#34d399;">100%</b></div>
-        <input type="range" id="rngHostVol" min="0" max="100" value="100" oninput="updateAudioMixer()" style="width:100%; accent-color:#34d399;">
+        <div style="display:flex;justify-content:space-between;font-size:11px;margin-bottom:3px;"><span>🎙️ Volume Host</span><b id="lblHostVol" style="color:#34d399;">100%</b></div>
+        <input type="range" id="rngHostVol" min="0" max="100" value="100" oninput="updateAudioMixer()" style="width:100%;accent-color:#34d399;">
       </div>
       <div style="margin-bottom:8px;">
-        <div style="display:flex; justify-content:space-between; font-size:11px; margin-bottom:3px;"><span>🎵 Volume Musik</span><b id="lblMusicVol" style="color:#38bdf8;">65%</b></div>
-        <input type="range" id="rngMusicVol" min="0" max="100" value="65" oninput="updateAudioMixer()" style="width:100%; accent-color:#38bdf8;">
+        <div style="display:flex;justify-content:space-between;font-size:11px;margin-bottom:3px;"><span>🎵 Volume Musik</span><b id="lblMusicVol" style="color:#38bdf8;">65%</b></div>
+        <input type="range" id="rngMusicVol" min="0" max="100" value="65" oninput="updateAudioMixer()" style="width:100%;accent-color:#38bdf8;">
       </div>
-      <label style="font-size:11px; color:#94a3b8;">Jeda Antar Materi (Detik):</label>
-      <input type="number" value="10" min="3" onchange="data.loopDelay=(this.value||10)*1000" style="width:100%; padding:8px; border-radius:8px; border:1px solid #475569; background:rgba(15,23,42,0.85); color:#fff; margin-top:4px;">
+      <label style="font-size:11px;color:#94a3b8;">Jeda Antar Materi (Detik):</label>
+      <input type="number" value="10" min="3" onchange="data.loopDelay=(this.value||10)*1000" style="width:100%;padding:8px;border-radius:8px;border:1px solid #475569;background:rgba(15,23,42,0.85);color:#fff;margin-top:4px;">
     </div>
 
-    <div id="boxMusicEdukasi" class="card" style="padding:12px; margin-bottom:10px; cursor:default; text-align:left; border-color:#38bdf8;">
-      <div style="font-size:12px; font-weight:bold; color:#38bdf8; margin-bottom:6px;">🎼 Instrumen Latar Edukasi</div>
-      <div style="display:grid; grid-template-columns:repeat(3,1fr); gap:5px; margin-bottom:6px;">
-        <button type="button" class="edu-inst-btn" onclick="selectEduInstrument(this,'none')" style="padding:7px 4px; border-radius:7px; border:1px solid #38bdf8; background:rgba(56,189,248,0.25); color:#fff; font-size:10px; font-weight:bold; cursor:pointer;">🔇 Off</button>
-        <button type="button" class="edu-inst-btn" onclick="selectEduInstrument(this,'lofi')" style="padding:7px 4px; border-radius:7px; border:1px solid #334155; background:#0f172a; color:#cbd5e1; font-size:10px; font-weight:bold; cursor:pointer;">🎧 Lo-Fi</button>
-        <button type="button" class="edu-inst-btn" onclick="selectEduInstrument(this,'piano')" style="padding:7px 4px; border-radius:7px; border:1px solid #334155; background:#0f172a; color:#cbd5e1; font-size:10px; font-weight:bold; cursor:pointer;">🎹 Piano</button>
-        <button type="button" class="edu-inst-btn" onclick="selectEduInstrument(this,'ambient')" style="padding:7px 4px; border-radius:7px; border:1px solid #334155; background:#0f172a; color:#cbd5e1; font-size:10px; font-weight:bold; cursor:pointer;">🌌 Ambient</button>
-        <button type="button" class="edu-inst-btn" onclick="selectEduInstrument(this,'zen')" style="padding:7px 4px; border-radius:7px; border:1px solid #334155; background:#0f172a; color:#cbd5e1; font-size:10px; font-weight:bold; cursor:pointer;">🔔 Zen Bell</button>
-        <button type="button" class="edu-inst-btn" onclick="selectEduInstrument(this,'acoustic')" style="padding:7px 4px; border-radius:7px; border:1px solid #334155; background:#0f172a; color:#cbd5e1; font-size:10px; font-weight:bold; cursor:pointer;">🎸 Acoustic</button>
+    <div id="boxMusicEdukasi" class="card" style="padding:12px;margin-bottom:10px;cursor:default;text-align:left;border-color:#38bdf8;">
+      <div style="font-size:12px;font-weight:bold;color:#38bdf8;margin-bottom:6px;">🎼 Instrumen Latar Edukasi</div>
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin-bottom:6px;">
+        <button type="button" class="edu-inst-btn" onclick="selectEduInstrument(this,'none')" style="padding:7px 4px;border-radius:7px;border:1px solid #38bdf8;background:rgba(56,189,248,0.25);color:#fff;font-size:10px;font-weight:bold;cursor:pointer;">🔇 Off</button>
+        <button type="button" class="edu-inst-btn" onclick="selectEduInstrument(this,'lofi')" style="padding:7px 4px;border-radius:7px;border:1px solid #334155;background:#0f172a;color:#cbd5e1;font-size:10px;font-weight:bold;cursor:pointer;">🎧 Lo-Fi</button>
+        <button type="button" class="edu-inst-btn" onclick="selectEduInstrument(this,'piano')" style="padding:7px 4px;border-radius:7px;border:1px solid #334155;background:#0f172a;color:#cbd5e1;font-size:10px;font-weight:bold;cursor:pointer;">🎹 Piano</button>
+        <button type="button" class="edu-inst-btn" onclick="selectEduInstrument(this,'ambient')" style="padding:7px 4px;border-radius:7px;border:1px solid #334155;background:#0f172a;color:#cbd5e1;font-size:10px;font-weight:bold;cursor:pointer;">🌌 Ambient</button>
+        <button type="button" class="edu-inst-btn" onclick="selectEduInstrument(this,'zen')" style="padding:7px 4px;border-radius:7px;border:1px solid #334155;background:#0f172a;color:#cbd5e1;font-size:10px;font-weight:bold;cursor:pointer;">🔔 Zen Bell</button>
+        <button type="button" class="edu-inst-btn" onclick="selectEduInstrument(this,'acoustic')" style="padding:7px 4px;border-radius:7px;border:1px solid #334155;background:#0f172a;color:#cbd5e1;font-size:10px;font-weight:bold;cursor:pointer;">🎸 Acoustic</button>
       </div>
-      <div id="eduInstStatus" style="font-size:10.5px; color:#94a3b8;">Musik latar tenang otomatis mengecil saat host berbicara.</div>
+      <div id="eduInstStatus" style="font-size:10.5px;color:#94a3b8;">Musik latar tenang otomatis mengecil saat host berbicara.</div>
     </div>
 
-    <div id="boxMusicHiburan" class="card" style="display:none; padding:12px; margin-bottom:10px; cursor:default; text-align:left; border-color:#e879f9;">
-      <div style="font-size:12px; font-weight:bold; color:#f87171; margin-bottom:6px;">🎵 Musik & Karaoke YouTube</div>
-      <div style="display:flex; gap:6px; margin-bottom:6px;"><input type="text" id="ytMusicUrl" placeholder="Tempel link lagu YouTube..." style="text-align:left; font-size:11px; padding:8px; margin-bottom:0;"><button type="button" onclick="loadYoutubeMusic()" style="padding:0 12px; border-radius:8px; border:none; background:#ef4444; color:#fff; font-size:11px; font-weight:bold; cursor:pointer;">Putar</button></div>
-      <div style="display:flex; justify-content:space-between; align-items:center;"><span id="ytMusicStatus" style="font-size:10.5px; color:#94a3b8;">Belum ada lagu diputar</span><button type="button" onclick="stopYoutubeMusic()" style="background:none; border:none; color:#f87171; font-size:10.5px; cursor:pointer;">Stop Lagu</button></div>
+    <div id="boxMusicHiburan" class="card" style="display:none;padding:12px;margin-bottom:10px;cursor:default;text-align:left;border-color:#e879f9;">
+      <div style="font-size:12px;font-weight:bold;color:#f87171;margin-bottom:6px;">🎵 Musik & Karaoke YouTube</div>
+      <div style="display:flex;gap:6px;margin-bottom:6px;"><input type="text" id="ytMusicUrl" placeholder="Tempel link lagu YouTube..." style="text-align:left;font-size:11px;padding:8px;margin-bottom:0;"><button type="button" onclick="loadYoutubeMusic()" style="padding:0 12px;border-radius:8px;border:none;background:#ef4444;color:#fff;font-size:11px;font-weight:bold;cursor:pointer;">Putar</button></div>
+      <div style="display:flex;justify-content:space-between;align-items:center;"><span id="ytMusicStatus" style="font-size:10.5px;color:#94a3b8;">Belum ada lagu diputar</span><button type="button" onclick="stopYoutubeMusic()" style="background:none;border:none;color:#f87171;font-size:10.5px;cursor:pointer;">Stop Lagu</button></div>
       <div id="ytPlayer" style="display:none;"></div>
     </div>
 
-    <div id="boxMusicJualan" class="card" style="display:none; padding:10px; margin-bottom:10px; cursor:default; text-align:left; border-color:#334155;">
-      <div style="font-size:11px; color:#94a3b8;">🛍️ Mode Jualan fokus pada suara host & promo etalase.</div>
+    <div id="boxMusicJualan" class="card" style="display:none;padding:10px;margin-bottom:10px;cursor:default;text-align:left;border-color:#334155;">
+      <div style="font-size:11px;color:#94a3b8;">🛍️ Mode Jualan fokus pada suara host & promo etalase.</div>
     </div>
   </div>
 
   <button type="button" class="btn btn-green" style="margin-top:8px;" onclick="finishSlide4Studio()">Simpan & Lanjut Review Live →</button>
 </div>
+
 
 <div id="s5" class="slide">
   <h2>5. Review Live & Simulasi</h2>
