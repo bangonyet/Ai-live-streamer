@@ -1248,6 +1248,93 @@ window.updateEtalasePreview = function (idx) {
   document.getElementById('etalaseBadgeTxt').innerText = '👇 Cek Keranjang • Etalase No. ' + p.no;
   document.getElementById('etalaseTitleTxt').innerText = p.name || 'Nama Produk';
 };
+ function stopUserVoiceRec() {
+  if (mediaRec && mediaRec.state !== 'inactive') mediaRec.stop();
+  clearInterval(recTimerInt);
+  document.getElementById('btnRecStart').disabled = false;
+  document.getElementById('btnRecStop').disabled = true;
+}
+
+function speakTextSafe(text, onDone) {
+  const mVol = window.mixerState ? window.mixerState.musicVol : 65;
+  const hVol = window.mixerState ? window.mixerState.hostVol : 1.0;
+  if (data.voice === 'custom' && data.customAudioUrl) {
+    const aud = document.getElementById('userCustomAudio');
+    if (aud) {
+      aud.pause(); aud.currentTime = 0; aud.volume = hVol;
+      setYoutubeVolume(Math.min(15, mVol));
+      window.avConfig.isSpeaking = true;
+      aud.onended = () => {
+        window.avConfig.isSpeaking = false; window.avConfig.mouthOpen = 0;
+        setYoutubeVolume(mVol); if (onDone) onDone();
+      };
+      aud.play().catch(() => { window.avConfig.isSpeaking = false; });
+      return;
+    }
+  }
+  if (!text) { if (onDone) onDone(); return; }
+  if (!('speechSynthesis' in window)) return;
+  window.speechSynthesis.cancel();
+  setYoutubeVolume(Math.min(15, mVol));
+  const utter = new SpeechSynthesisUtterance(text);
+  utter.lang = 'id-ID'; utter.volume = hVol;
+  const voices = window.speechSynthesis.getVoices();
+  const idVoices = voices.filter(v => v.lang.toLowerCase().includes('id') || v.lang.toLowerCase().includes('ms'));
+  if (data.voice === 'male') {
+    const maleV = idVoices.find(v => /male|pria|laki|ardi|osman|david|daniel/i.test(v.name));
+    utter.voice = maleV || idVoices[1] || idVoices[0] || null;
+    utter.pitch = 0.60; utter.rate = 0.96;
+  } else {
+    const femV = idVoices.find(v => /female|wanita|gadis|yasmin|damayanti/i.test(v.name)) || idVoices[0];
+    if (femV) utter.voice = femV;
+    utter.pitch = 1.22; utter.rate = 1.04;
+  }
+  utter.onstart = () => { window.avConfig.isSpeaking = true; };
+  utter.onend = () => { window.avConfig.isSpeaking = false; window.avConfig.mouthOpen = 0; setYoutubeVolume(mVol); if (onDone) onDone(); };
+  utter.onerror = () => { window.avConfig.isSpeaking = false; window.avConfig.mouthOpen = 0; setYoutubeVolume(mVol); };
+  window.speechSynthesis.speak(utter);
+}
+
+function stopAllSpeech() {
+  if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+  const aud = document.getElementById('userCustomAudio');
+  if (aud) { aud.pause(); aud.currentTime = 0; }
+  window.avConfig.isSpeaking = false; window.avConfig.mouthOpen = 0;
+  setYoutubeVolume(window.mixerState ? window.mixerState.musicVol : 65);
+  if (isAutoLooping) toggleAutoLoopSim();
+}
+
+function testAIVoice() {
+  syncLiveMateri();
+  const defaultOpening = {
+    EDUKASI: 'Halo semuanya! Selamat datang di live edukasi hari ini. Jangan lupa tap-tap layar dan follow akun ini ya!',
+    HIBURAN: 'Halo guys! Gimana kabarnya hari ini? Yuk ngobrol seru bareng aku di live kali ini!',
+    JUALAN: 'Halo kak! Selamat datang di live shopping kami, stok promo hari ini terbatas banget, yuk cek keranjang kuning sekarang!'
+  };
+  const teksOpening = data.opening || defaultOpening[data.niche || 'EDUKASI'];
+  document.getElementById('studioSubCaption').innerText = teksOpening;
+  speakTextSafe(teksOpening);
+}
+
+function toggleAutoLoopSim() {
+  const btn = document.getElementById('btnAutoLoop');
+  if (isAutoLooping) {
+    isAutoLooping = false;
+    clearTimeout(autoLoopTimer);
+    btn.innerText = '🔁 Simulasi Auto-Loop';
+    btn.style.background = 'rgba(16,185,129,0.15)';
+    return;
+  }
+  syncLiveMateri();
+  isAutoLooping = true;
+  loopIndex = 0;
+  btn.innerText = '⏸️ Stop Auto-Loop';
+  btn.style.background = 'rgba(239,68,68,0.25)';
+  const intro = data.opening || 'Halo semuanya, selamat datang di live hari ini!';
+  document.getElementById('studioSubCaption').innerText = intro;
+  speakTextSafe(intro, () => scheduleNextLoop());
+}
+
 </script>
 </body>
 </html>
