@@ -123,40 +123,31 @@
       </div>
     </div>
   </div>
-  <div class="card" style="padding:12px;margin-bottom:10px;text-align:left;border-color:#38bdf8;cursor:default;">
-    <div style="font-size:12px;font-weight:bold;color:#38bdf8;margin-bottom:6px;">🔑 Kunci API Gemini Gratis (BYOK • Hemat Cache)</div>
-    <input type="password" id="byokKeyIn" placeholder="Tempel Gemini API Key Anda (AIza...)" style="text-align:left;font-size:11.5px;padding:10px;margin-bottom:8px;">
-    <div style="display:grid;grid-template-columns:2fr 1fr;gap:6px;margin-bottom:6px;">
-      <button type="button" id="btnGenStudio" class="btn btn-green" style="margin:0;padding:9px;font-size:11.5px;" onclick="runStudioGenerate(false)">✨ Buat Foto Studio AI</button>
-      <button type="button" class="btn" style="margin:0;padding:9px;font-size:11px;border-color:#fbbf24;color:#fbbf24;" onclick="runStudioGenerate(true)">🔄 Ulang</button>
-    </div>
-    <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
-      <button type="button" class="btn" style="margin:0;padding:7px;font-size:10.5px;border-color:#94a3b8;" onclick="useOrigAvatarPhoto()">📷 Pakai Foto Asli</button>
-      <label class="btn" style="margin:0;padding:7px;font-size:10.5px;border-color:#c084fc;text-align:center;display:block;">🖼️ Upload Foto Studio<input type="file" accept="image/*" onchange="uploadCustomStudioAvatar(this)" style="display:none;"></label>
-    </div>
-    <div id="avatarApiError" style="display:none;"></div>
-  </div>
-
-  <div class="card" style="padding:12px;margin-bottom:10px;cursor:default;text-align:left;">
-    <div style="font-size:12px;font-weight:bold;color:#38bdf8;margin-bottom:6px;">🎯 1. Niche Live & Outfit Studio</div>
-    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:10px;">
+   <div class="card" style="padding:12px;margin-bottom:10px;cursor:default;text-align:left;">
+    <div style="font-size:12px;font-weight:bold;color:#38bdf8;margin-bottom:6px;">🎯 1. Pilih Niche Live</div>
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;">
       <div class="card niche-btn sel" onclick="selectNiche(this,'EDUKASI')" style="padding:8px 4px;text-align:center;"><div style="font-size:16px;">🎓</div><div style="font-size:10.5px;font-weight:bold;">EDUKASI</div></div>
       <div class="card niche-btn" onclick="selectNiche(this,'HIBURAN')" style="padding:8px 4px;text-align:center;"><div style="font-size:16px;">🎭</div><div style="font-size:10.5px;font-weight:bold;">HIBURAN</div></div>
       <div class="card niche-btn" onclick="selectNiche(this,'JUALAN')" style="padding:8px 4px;text-align:center;"><div style="font-size:16px;">🛍️</div><div style="font-size:10.5px;font-weight:bold;">JUALAN</div></div>
     </div>
-    <div style="font-size:11px;font-weight:bold;color:#fbbf24;margin-bottom:5px;">👔 Pilih Pakaian Host AI:</div>
-    <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:5px;">
-      <button type="button" class="outfit-btn" onclick="pickAiOutfit(this,'natural')" style="padding:6px 2px;border-radius:6px;border:1.5px solid #38bdf8;background:rgba(56,189,248,0.2);color:#fff;font-size:10px;cursor:pointer;">Casual</button>
-      <button type="button" class="outfit-btn" onclick="pickAiOutfit(this,'kemeja')" style="padding:6px 2px;border-radius:6px;border:1px solid #475569;background:#0f172a;color:#cbd5e1;font-size:10px;cursor:pointer;">👔 Kemeja</button>
-      <button type="button" class="outfit-btn" onclick="pickAiOutfit(this,'hoodie')" style="padding:6px 2px;border-radius:6px;border:1px solid #475569;background:#0f172a;color:#cbd5e1;font-size:10px;cursor:pointer;">🧥 Hoodie</button>
-      <button type="button" class="outfit-btn" onclick="pickAiOutfit(this,'jas')" style="padding:6px 2px;border-radius:6px;border:1px solid #475569;background:#0f172a;color:#cbd5e1;font-size:10px;cursor:pointer;">🤵 Jas</button>
-    </div>
   </div>
+
+  <div class="card" style="padding:12px;margin-bottom:10px;text-align:left;border-color:#38bdf8;cursor:default;">
+    <div style="font-size:12px;font-weight:bold;color:#38bdf8;margin-bottom:4px;">🎨 2. Atur Avatar Anda</div>
+    <div style="font-size:10.5px;color:#94a3b8;margin-bottom:8px;line-height:1.4;">Klik <b>Generate Studio AI</b> untuk menyalin prompt sesuai niche &amp; membuka Gemini. Upload foto wajah Anda di Gemini, download hasilnya, lalu masukkan di bawah.</div>
+    <button type="button" id="btnGenStudio" class="btn btn-green" style="margin:0 0 6px;padding:10px;font-size:11.5px;" onclick="openExternalStudioAi()">✨ Generate Studio AI (Salin Prompt &amp; Buka Gemini)</button>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
+      <label class="btn" style="margin:0;padding:8px 4px;font-size:10.5px;border-color:#c084fc;text-align:center;display:block;cursor:pointer;">📥 Upload Hasil Download<input type="file" accept="image/*" onchange="uploadCustomStudioAvatar(this)" style="display:none;"></label>
+      <button type="button" class="btn" style="margin:0;padding:8px 4px;font-size:10.5px;border-color:#94a3b8;" onclick="useOrigAvatarPhoto()">📷 Pakai Foto Asli</button>
+    </div>
+    <div id="avatarStudioNotice" style="display:none;margin-top:8px;padding:8px;border-radius:8px;background:rgba(16,185,129,0.15);border:1px solid #34d399;color:#a7f3d0;font-size:11px;line-height:1.4;"></div>
+  </div>
+
   <div class="card" style="padding:12px;margin-bottom:10px;cursor:default;text-align:left;">
-    <div style="font-size:12px;font-weight:bold;color:#34d399;margin-bottom:6px;">🎭 2. Gaya Pembawa Acara (<span id="s3StyleNicheLbl">EDUKASI</span>)</div>
+    <div style="font-size:12px;font-weight:bold;color:#34d399;margin-bottom:6px;">🎭 3. Gaya Pembawa Acara (<span id="s3StyleNicheLbl">EDUKASI</span>)</div>
     <div id="s3StyleGrid" style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:10px;"></div>
 
-    <div style="font-size:12px;font-weight:bold;color:#c084fc;margin-bottom:6px;">🗣️ 3. Karakter Suara Host</div>
+    <div style="font-size:12px;font-weight:bold;color:#c084fc;margin-bottom:6px;">🗣️ 4. Karakter Suara Host</div>
     <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:6px;">
       <button type="button" id="btnVoiceFemale" onclick="selectVoiceMode('female',this)" style="padding:8px 4px;border-radius:8px;border:1.5px solid #c084fc;background:rgba(192,132,252,0.25);color:#fff;font-size:11px;font-weight:bold;cursor:pointer;">👩 AI Wanita</button>
       <button type="button" id="btnVoiceMale" onclick="selectVoiceMode('male',this)" style="padding:8px 4px;border-radius:8px;border:1px solid #334155;background:rgba(15,23,42,0.85);color:#cbd5e1;font-size:11px;font-weight:bold;cursor:pointer;">👨 AI Pria</button>
@@ -173,6 +164,9 @@
       <audio id="userCustomAudio" controls style="display:none;width:100%;height:34px;"></audio>
     </div>
   </div>
+
+  <button type="button" class="btn btn-green" style="margin-top:6px;" onclick="finishSlide3Avatar()">Simpan Avatar & Atur Posisi / Materi →</button>
+
 
   <button type="button" class="btn btn-green" style="margin-top:6px;" onclick="finishSlide3Avatar()">Simpan Avatar & Atur Posisi / Materi →</button>
 </div>
@@ -901,8 +895,6 @@ window.addEventListener('DOMContentLoaded', async () => {
     await window.AvatarStudio.init();
     const customAud = document.getElementById('userCustomAudio');
     if (customAud) window.AvatarStudio.bindAudioElement(customAud);
-    const keyIn = document.getElementById('byokKeyIn');
-    if (keyIn) keyIn.value = window.AvatarStudio.getSavedKey();
     if (window.savedAvatarData && window.savedAvatarData.src) {
       window.AvatarStudio.setFaceImage(window.savedAvatarData.src);
     }
@@ -911,51 +903,42 @@ window.addEventListener('DOMContentLoaded', async () => {
   if (firstNiche) window.selectNiche(firstNiche, 'EDUKASI');
 });
 
-window.runStudioGenerate = async function (forceRegen) {
-  const btn = document.getElementById('btnGenStudio');
-  const errBox = document.getElementById('avatarApiError');
-  const keyVal = document.getElementById('byokKeyIn')?.value || '';
-  if (btn) { btn.disabled = true; btn.innerText = '⏳ Memproses AI...'; }
-  try {
-    await window.AvatarStudio.generateStudioAvatar({
-      file: window.savedAvatarFile || (window.savedAvatarData && window.savedAvatarData.src),
-      userKey: keyVal,
-      username: window.data?.user,
-      niche: window.data?.niche || 'EDUKASI',
-      outfit: window.data?.outfit || 'natural',
-      errorBoxEl: errBox,
-      forceRegenerate: Boolean(forceRegen)
-    });
-  } catch (e) {
-    console.warn('Studio API:', e.message);
-  } finally {
-    if (btn) { btn.disabled = false; btn.innerText = '✨ Buat Foto Studio AI'; }
+window.openExternalStudioAi = async function () {
+  if (!window.AvatarStudio) return;
+  const niche = window.data?.niche || 'EDUKASI';
+  const username = window.data?.user || '@creatortiktok';
+  await window.AvatarStudio.copyStudioPrompt({ username, niche });
+  const box = document.getElementById('avatarStudioNotice');
+  if (box) {
+    box.style.display = 'block';
+    box.innerHTML = '✅ <b>Prompt Studio (' + niche + ') otomatis tersalin!</b><br>1. Tempel (Paste) prompt &amp; upload foto wajah Anda di Gemini.<br>2. Download hasilnya, lalu klik <b>📥 Upload Hasil Download</b> di atas.';
   }
+  window.open('https://google.com', '_blank');
 };
 
 window.useOrigAvatarPhoto = async function () {
   if (window.AvatarStudio) await window.AvatarStudio.useOriginalPhoto();
+  const box = document.getElementById('avatarStudioNotice');
+  if (box) {
+    box.style.display = 'block';
+    box.innerHTML = '📷 Menampilkan foto asli dari Tahap 2.';
+  }
 };
 
 window.uploadCustomStudioAvatar = async function (inp) {
   if (!inp.files || !inp.files[0] || !window.AvatarStudio) return;
-  try { await window.AvatarStudio.uploadCustomStudioPhoto(inp.files[0]); }
-  catch (e) { alert('Gagal memuat foto: ' + e.message); }
-};
-window.pickAiOutfit = function (btn, outfitKey) {
-  document.querySelectorAll('.outfit-btn').forEach(b => {
-    b.style.border = '1px solid #475569';
-    b.style.background = '#0f172a';
-    b.style.color = '#cbd5e1';
-  });
-  if (btn) {
-    btn.style.border = '1.5px solid #38bdf8';
-    btn.style.background = 'rgba(56,189,248,0.2)';
-    btn.style.color = '#fff';
+  try {
+    await window.AvatarStudio.uploadCustomStudioPhoto(inp.files[0]);
+    const box = document.getElementById('avatarStudioNotice');
+    if (box) {
+      box.style.display = 'block';
+      box.innerHTML = '✅ <b>Foto Studio AI berhasil dipasang &amp; tersimpan di cache!</b>';
+    }
+  } catch (e) {
+    alert('Gagal memuat foto: ' + e.message);
   }
-  window.data.outfit = outfitKey;
-  if (window.AvatarStudio) window.AvatarStudio.setOutfit(outfitKey);
 };
+
 
 window.setAvatarPhoto = function (src) {
   if (window.AvatarStudio && src) window.AvatarStudio.setFaceImage(src);
