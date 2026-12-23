@@ -693,15 +693,6 @@ function createYTPlayer(vidId, title) {
     }
   });
 }
-function setYoutubeVolume(vol) {
-  if (ytPlayerObj && typeof ytPlayerObj.setVolume === 'function') ytPlayerObj.setVolume(vol);
-}
-function stopYoutubeMusic() {
-  if (ytPlayerObj && typeof ytPlayerObj.stopVideo === 'function') ytPlayerObj.stopVideo();
-  if (window.KaraokeLrc) window.KaraokeLrc.stopSync();
-  const stat = document.getElementById('ytMusicStatus');
-  if (stat) { stat.style.color = '#94a3b8'; stat.innerText = 'Musik dihentikan'; }
-         }
 
 function setYoutubeVolume(vol) {
   if (ytPlayerObj && typeof ytPlayerObj.setVolume === 'function') ytPlayerObj.setVolume(vol);
@@ -935,6 +926,7 @@ function showBox(id) {
 <script src="avatar-studio.js"></script>
 <script src="studio-extras.js">
 </script>
+  <script>
 window.addEventListener('DOMContentLoaded', async () => {
   if (window.AvatarStudio) {
     await window.AvatarStudio.init();
@@ -958,7 +950,7 @@ window.openExternalStudioAi = async function () {
     box.style.display = 'block';
     box.innerHTML = '✅ <b>Prompt Studio (' + niche + ') otomatis tersalin!</b><br>1. Tempel (Paste) prompt &amp; upload foto wajah Anda di Gemini.<br>2. Download hasilnya, lalu klik <b>📥 Upload Hasil Download</b> di atas.';
   }
-  window.open('https://google.com', '_blank');
+window.open('https://' + 'gemini.google' + '.com/app', '_blank');
 };
 
 window.useOrigAvatarPhoto = async function () {
