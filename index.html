@@ -225,8 +225,17 @@
     </div>
 
     <div id="boxFiturHiburan" class="card" style="display:none;padding:12px;margin-bottom:10px;cursor:default;text-align:left;border-color:#e879f9;">
-      <div style="font-size:12px;font-weight:bold;color:#e879f9;margin-bottom:6px;">🎤 Lirik Lagu Karaoke</div>
-      <textarea id="karaokeLyricsIn" rows="3" oninput="updateKaraokeLyrics()" placeholder="Tempel lirik lagu di sini..." style="width:100%;padding:8px;border-radius:8px;border:1px solid #c084fc;background:rgba(15,23,42,0.85);color:#fff;font-size:11.5px;"></textarea>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;gap:6px;">
+        <span style="font-size:12px;font-weight:bold;color:#e879f9;">🎤 Lirik Lagu Karaoke</span>
+        <label style="font-size:10px;background:#7e22ce;color:#fff;padding:4px 8px;border-radius:6px;font-weight:bold;cursor:pointer;">📂 Upload .LRC<input type="file" accept=".lrc,.txt,text/plain" onchange="if(window.KaraokeLrc)KaraokeLrc.loadLrcFile(this)" style="display:none;"></label>
+      </div>
+      <div style="display:flex;gap:6px;margin-bottom:6px;">
+        <input type="text" id="lrcSearchInput" placeholder="Judul lagu / penyanyi (LRCLIB)..." style="flex:1;text-align:left;font-size:11px;padding:7px;margin-bottom:0;">
+        <button type="button" onclick="if(window.KaraokeLrc)KaraokeLrc.searchLrclib(document.getElementById('lrcSearchInput').value)" style="padding:0 10px;border-radius:8px;border:none;background:#c026d3;color:#fff;font-size:11px;font-weight:bold;cursor:pointer;">Cari Lirik</button>
+      </div>
+      <div id="lrcSearchStatus" style="font-size:10.5px;color:#94a3b8;margin-bottom:6px;">Gratis tanpa API Key via LRCLIB, atau tempel manual.</div>
+      <div id="karaokeInputWarn" style="display:none;font-size:10.5px;color:#fbbf24;background:rgba(251,191,36,0.12);border:1px solid #fbbf24;border-radius:6px;padding:6px;margin-bottom:6px;"></div>
+      <textarea id="karaokeLyricsIn" rows="3" oninput="updateKaraokeLyrics()" placeholder="Tempel lirik .lrc atau teks lagu di sini..." style="width:100%;padding:8px;border-radius:8px;border:1px solid #c084fc;background:rgba(15,23,42,0.85);color:#fff;font-size:11.5px;"></textarea>
     </div>
 
     <div id="boxMateriUmum" class="card" style="padding:12px;margin-bottom:10px;cursor:default;text-align:left;">
@@ -275,13 +284,16 @@
       <div id="eduInstStatus" style="font-size:10.5px;color:#94a3b8;">Musik latar tenang otomatis mengecil saat host berbicara.</div>
     </div>
 
-    <div id="boxMusicHiburan" class="card" style="display:none;padding:12px;margin-bottom:10px;cursor:default;text-align:left;border-color:#e879f9;">
-      <div style="font-size:12px;font-weight:bold;color:#f87171;margin-bottom:6px;">🎵 Musik & Karaoke YouTube</div>
+  
+<div id="boxMusicHiburan" class="card" style="display:none;padding:12px;margin-bottom:10px;cursor:default;text-align:left;border-color:#e879f9;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;gap:6px;">
+        <span style="font-size:12px;font-weight:bold;color:#f87171;">🎵 Musik & Karaoke YouTube</span>
+        <button type="button" onclick="if(window.HostMusicOverlay)HostMusicOverlay.open()" style="padding:4px 8px;border-radius:6px;border:none;background:#c026d3;color:#fff;font-size:10.5px;font-weight:bold;cursor:pointer;">🔍 Cari Lagu (Host)</button>
+      </div>
       <div style="display:flex;gap:6px;margin-bottom:6px;"><input type="text" id="ytMusicUrl" placeholder="Tempel link lagu YouTube..." style="text-align:left;font-size:11px;padding:8px;margin-bottom:0;"><button type="button" onclick="loadYoutubeMusic()" style="padding:0 12px;border-radius:8px;border:none;background:#ef4444;color:#fff;font-size:11px;font-weight:bold;cursor:pointer;">Putar</button></div>
       <div style="display:flex;justify-content:space-between;align-items:center;"><span id="ytMusicStatus" style="font-size:10.5px;color:#94a3b8;">Belum ada lagu diputar</span><button type="button" onclick="stopYoutubeMusic()" style="background:none;border:none;color:#f87171;font-size:10.5px;cursor:pointer;">Stop Lagu</button></div>
       <div id="ytPlayer" style="display:none;"></div>
-    </div>
-
+</div>
     <div id="boxMusicJualan" class="card" style="display:none;padding:10px;margin-bottom:10px;cursor:default;text-align:left;border-color:#334155;">
       <div style="font-size:11px;color:#94a3b8;">🛍️ Mode Jualan fokus pada suara host & promo etalase.</div>
     </div>
@@ -298,9 +310,10 @@
   <div style="display:flex; gap:10px; align-items:center; justify-content:center; flex-wrap:wrap; margin-bottom:12px;">
     <div id="s5ReviewPreviewSlot" style="display:flex; justify-content:center;"></div>
     <div style="flex:1; min-width:170px; display:flex; flex-direction:column; gap:6px; text-align:left;">
-      <div style="font-size:11px; color:#cbd5e1; font-weight:bold;">⚡ Tes Siaran Sebelum Live</div>
+    <div style="font-size:11px; color:#cbd5e1; font-weight:bold;">⚡ Tes Siaran Sebelum Live</div>
       <button type="button" onclick="testAIVoice()" style="padding:8px; border-radius:8px; border:1px solid #38bdf8; background:rgba(56,189,248,0.15); color:#fff; font-size:11px; font-weight:bold; cursor:pointer;">🔊 Tes Suara & Opening</button>
       <button type="button" id="btnAutoLoop" onclick="toggleAutoLoopSim()" style="padding:8px; border-radius:8px; border:1px solid #10b981; background:rgba(16,185,129,0.15); color:#34d399; font-size:11px; font-weight:bold; cursor:pointer;">🔁 Simulasi Auto-Loop</button>
+      <button type="button" onclick="if(window.HostMusicOverlay)HostMusicOverlay.open()" style="padding:7px; border-radius:8px; border:1px solid #e879f9; background:rgba(192,38,211,0.2); color:#f0abfc; font-size:11px; font-weight:bold; cursor:pointer;">🎧 Cari / Ganti Lagu (Host)</button>
       <button type="button" onclick="stopAllSpeech()" style="padding:6px; border-radius:8px; border:1px solid #475569; background:rgba(30,41,59,0.8); color:#94a3b8; font-size:10.5px; cursor:pointer;">⏹️ Hentikan Suara</button>
     </div>
   </div>
@@ -626,34 +639,69 @@ function extractYouTubeID(url) {
   return match ? match[1] : null;
 }
 
+function playYoutubeById(vidId, title) {
+  const stat = document.getElementById('ytMusicStatus');
+  if (stat) { stat.style.color = '#38bdf8'; stat.innerText = 'Memuat audio YouTube...'; }
+  if (!window.YT || !window.YT.Player) {
+    window.onYouTubeIframeAPIReady = () => createYTPlayer(vidId, title);
+    if (!document.getElementById('ytIframeApiTag')) {
+      const tag = document.createElement('script');
+      tag.id = 'ytIframeApiTag';
+      tag.src = 'https://' + 'www.youtube' + '.com/iframe_api';
+      document.head.appendChild(tag);
+    }
+  } else createYTPlayer(vidId, title);
+}
+window.playHostMusicTrack = function (vidId, title) {
+  const inp = document.getElementById('ytMusicUrl');
+  if (inp) inp.value = 'https://' + 'youtu.be/' + vidId;
+  playYoutubeById(vidId, title);
+};
 function loadYoutubeMusic() {
   const url = (document.getElementById('ytMusicUrl')?.value || '').trim();
   const vidId = extractYouTubeID(url);
   const stat = document.getElementById('ytMusicStatus');
   if (!vidId) { stat.style.color = '#f87171'; stat.innerText = 'Link YouTube tidak valid!'; return; }
-  stat.style.color = '#38bdf8'; stat.innerText = 'Memuat audio YouTube...';
-  if (!window.YT) {
-    const tag = document.createElement('script');
-    tag.src = 'https://' + 'www.youtube' + '.com/iframe_api';
-    document.head.appendChild(tag);
-    window.onYouTubeIframeAPIReady = () => createYTPlayer(vidId);
-  } else createYTPlayer(vidId);
+  playYoutubeById(vidId, '');
 }
 
-function createYTPlayer(vidId) {
+function createYTPlayer(vidId, title) {
   const stat = document.getElementById('ytMusicStatus');
   const mVol = window.mixerState ? window.mixerState.musicVol : 65;
+  const label = '🎵 Aktif' + (title ? (': ' + title) : ' (Auto-Ducking siap)');
   if (ytPlayerObj && ytPlayerObj.loadVideoById) {
     ytPlayerObj.loadVideoById(vidId); ytPlayerObj.setVolume(mVol);
-    stat.style.color = '#34d399'; stat.innerText = '🎵 Musik YouTube aktif (Auto-Ducking siap)';
+    if (stat) { stat.style.color = '#34d399'; stat.innerText = label; }
+    if (window.KaraokeLrc) window.KaraokeLrc.startSync(() => ytPlayerObj);
     return;
   }
   ytPlayerObj = new YT.Player('ytPlayer', {
     height: '1', width: '1', videoId: vidId,
     playerVars: { autoplay: 1, loop: 1, playlist: vidId },
-    events: { onReady: (e) => { e.target.setVolume(mVol); e.target.playVideo(); stat.style.color = '#34d399'; stat.innerText = '🎵 Musik YouTube aktif (Auto-Ducking siap)'; } }
+    events: {
+      onReady: (e) => {
+        e.target.setVolume(mVol); e.target.playVideo();
+        if (stat) { stat.style.color = '#34d399'; stat.innerText = label; }
+        if (window.KaraokeLrc) window.KaraokeLrc.startSync(() => ytPlayerObj);
+      },
+      onError: (e) => {
+        const blk = e.data === 101 || e.data === 150 || e.data === 2;
+        const msg = blk ? '⚠️ Video diblokir embed (' + e.data + '). Pilih video lain!' : ('❌ Error: ' + e.data);
+        if (stat) { stat.style.color = '#f87171'; stat.innerText = msg; }
+        if (window.HostMusicOverlay) window.HostMusicOverlay.setStatus(msg, '#f87171');
+      }
+    }
   });
 }
+function setYoutubeVolume(vol) {
+  if (ytPlayerObj && typeof ytPlayerObj.setVolume === 'function') ytPlayerObj.setVolume(vol);
+}
+function stopYoutubeMusic() {
+  if (ytPlayerObj && typeof ytPlayerObj.stopVideo === 'function') ytPlayerObj.stopVideo();
+  if (window.KaraokeLrc) window.KaraokeLrc.stopSync();
+  const stat = document.getElementById('ytMusicStatus');
+  if (stat) { stat.style.color = '#94a3b8'; stat.innerText = 'Musik dihentikan'; }
+         }
 
 function setYoutubeVolume(vol) {
   if (ytPlayerObj && typeof ytPlayerObj.setVolume === 'function') ytPlayerObj.setVolume(vol);
@@ -885,7 +933,8 @@ function showBox(id) {
   })();
 </script>
 <script src="avatar-studio.js"></script>
-<script>
+<script src="studio-extras.js">
+</script>
 window.addEventListener('DOMContentLoaded', async () => {
   if (window.AvatarStudio) {
     await window.AvatarStudio.init();
