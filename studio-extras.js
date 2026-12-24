@@ -213,14 +213,14 @@ window.KaraokeLrc = (() => {
 })();
 
 window.HostMusicOverlay = (() => {
-  function cleanSongTitle(raw) {
+ 
+function cleanSongTitle(raw) {
     return String(raw || '')
-      .replace(/\(official.*?\)|\[official.*?\]|\(lyrics.*?\)|\[lyrics.*?\]/gi, '')
-      .replace(/official\s*(music\s*)?video|lyric\s*video|karaoke|hd|4k/gi, '')
-      .replace(/\|.*$/, '')
+      .replace(/\(.*?\)|\[.*?\]|\|.*$/g, '')
+      .replace(/\b(official|music|video|lyric|lyrics|lirik|karaoke|hd|4k|audio)\b/gi, '')
+      .replace(/\s+/g, ' ')
       .trim();
-  }
-
+}
   function ensureModal() {
     if (document.getElementById('hostMusicModal')) return;
     const wrap = document.createElement('div');
@@ -336,6 +336,14 @@ function cleanMusicQuery(raw) {
     .trim();
 }
 
+function cleanMusicQuery(raw) {
+  return String(raw || '')
+    .replace(/\(.*?\)|\[.*?\]|\|.*$/g, '')
+    .replace(/\b(karaoke|lirik|lyrics|official|music|video|audio|hd|4k|minus\s*one|no\s*vocal)\b/gi, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
 window.searchOrPlayMusic = async function () {
   const inp = document.getElementById('ytMusicUrl');
   const q = String((inp && inp.value) || '').trim();
@@ -389,4 +397,3 @@ window.searchOrPlayMusic = async function () {
     if (st) { st.style.color = '#f87171'; st.innerText = '❌ Gagal mencari lagu.'; }
   }
 };
-
