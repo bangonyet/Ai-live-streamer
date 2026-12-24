@@ -223,11 +223,7 @@
       <button type="button" onclick="triggerQnaAnswer()" style="width:100%;padding:8px;border-radius:8px;border:none;background:#0284c7;color:#fff;font-size:11px;font-weight:bold;cursor:pointer;">🎙️ Tampilkan & Jawab Otomatis</button>
     </div>
 
-    <div id="boxFiturHiburan" class="card" style="display:none;padding:12px;margin-bottom:10px;cursor:default;text-align:left;border-color:#e879f9;">
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;gap:6px;">
-        <span style="font-size:12px;font-weight:bold;color:#e879f9;">🎤 Lirik Lagu Karaoke</span>
-        <label style="font-size:10px;background:#7e22ce;color:#fff;padding:4px 8px;border-radius:6px;font-weight:bold;cursor:pointer;">📂 Upload .LRC<input type="file" accept=".lrc,.txt,text/plain" onchange="if(window.KaraokeLrc)KaraokeLrc.loadLrcFile(this)" style="display:none;"></label>
-      </div>
+ 
       <div style="display:flex;gap:6px;margin-bottom:6px;">
         <input type="text" id="lrcSearchInput" placeholder="Judul lagu / penyanyi (LRCLIB)..." style="flex:1;text-align:left;font-size:11px;padding:7px;margin-bottom:0;">
         <button type="button" onclick="if(window.KaraokeLrc)KaraokeLrc.searchLrclib(document.getElementById('lrcSearchInput').value)" style="padding:0 10px;border-radius:8px;border:none;background:#c026d3;color:#fff;font-size:11px;font-weight:bold;cursor:pointer;">Cari Lirik</button>
@@ -1119,8 +1115,9 @@ window.triggerQnaAnswer = function () {
   if (window.NicheEdukasi) window.NicheEdukasi.handleQna(user, q);
 };
 window.updateKaraokeLyrics = function () {
-  const raw = (document.getElementById('karaokeLyricsIn')?.value || '').trim(), scrollEl = document.getElementById('karaokeLyricScroll');
-  if (scrollEl) scrollEl.innerText = raw ? ('♪ ' + raw.replace(/\n+/g, '   •   ') + ' ♪') : '♪ Masukkan lirik lagu karaoke di Tab 2 Materi... ♪';
+  if (window.KaraokeLrc && window.KaraokeLrc.applyLyricsInput) {
+    window.KaraokeLrc.applyLyricsInput();
+  }
 };
 
 window.updateAudioMixer = function () {
@@ -1161,6 +1158,14 @@ window.finishSlide4Studio = function () {
     if (!validProd) {
       alert('Isi minimal 1 Nama Produk di Etalase No. 1 terlebih dahulu!');
       switchS4Tab(document.querySelectorAll('.s4-tab')[1], 'tabMateri');
+      return;
+    }
+} else if (data.niche === 'HIBURAN') {
+    const hasLrc = (document.getElementById('karaokeLyricsIn')?.value || '').trim();
+    const hasSong = (document.getElementById('ytMusicUrl')?.value || '').trim();
+    if (!(data.script || '').trim() && !hasLrc && !hasSong) {
+      alert('Isi topik obrolan di Tab 2 atau pilih lagu karaoke di Tab 3 Audio!');
+      switchS4Tab(document.querySelectorAll('.s4-tab')[2], 'tabAudio');
       return;
     }
   } else if (!(data.script || '').trim()) {
