@@ -328,6 +328,14 @@ window.HostMusicOverlay = (() => {
 
   return { open, close, setStatus };
 })();
+function cleanMusicQuery(raw) {
+  return String(raw || '')
+    .replace(/\(.*?\)|\[.*?\]|\|.*$/g, '')
+    .replace(/\b(karaoke|lirik|lyrics|official|music|video|audio|hd|4k|minus\s*one|no\s*vocal)\b/gi, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
 window.searchOrPlayMusic = async function () {
   const inp = document.getElementById('ytMusicUrl');
   const q = String((inp && inp.value) || '').trim();
@@ -338,6 +346,8 @@ window.searchOrPlayMusic = async function () {
     if (box) box.innerHTML = '';
     return loadYoutubeMusic();
   }
+  const cleanQ = cleanMusicQuery(q) || q;
+  if (window.KaraokeLrc) window.KaraokeLrc.searchLrclib(cleanQ);
   if (st) { st.style.color = '#38bdf8'; st.innerText = '⏳ Mencari "' + q + '"...'; }
   try {
     const r = await fetch('/api/ytsearch?q=' + encodeURIComponent(q));
@@ -346,7 +356,7 @@ window.searchOrPlayMusic = async function () {
       if (st) { st.style.color = '#fbbf24'; st.innerText = d.error || 'Lagu tidak ditemukan.'; }
       return;
     }
-    if (st) { st.style.color = '#34d399'; st.innerText = '✅ Pilih lagu untuk putar & muat lirik:'; }
+    if (st) { st.style.color = '#34d399'; st.innerText = '✅ Pilih lagu untuk putar & sinkron lirik:'; }
     if (!box) return;
     box.innerHTML = '';
     d.results.slice(0, 5).forEach((it) => {
@@ -366,8 +376,10 @@ window.searchOrPlayMusic = async function () {
       btn.style.cssText = 'padding:5px 9px;border-radius:6px;border:none;background:#10b981;color:#064e3b;font-weight:bold;font-size:10.5px;cursor:pointer;';
       btn.onclick = () => {
         if (typeof window.playHostMusicTrack === 'function') window.playHostMusicTrack(it.videoId, it.title);
-        const clean = String(it.title || '').replace(/\(.*?\)|\[.*?\]|karaoke|official|lyric.*|video/gi, '').trim();
-        if (window.KaraokeLrc) window.KaraokeLrc.searchLrclib(clean || q);
+        const lrcBox = document.getElementById('karaokeLyricsIn');
+        if (window.KaraokeLrc && !(lrcBox && lrcBox.value.trim())) {
+          window.KaraokeLrc.searchLrclib(cleanMusicQuery(it.title) || cleanQ);
+        }
         box.innerHTML = '';
       };
       row.append(img, info, btn);
