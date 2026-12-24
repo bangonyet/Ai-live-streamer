@@ -181,8 +181,20 @@ window.KaraokeLrc = (() => {
     r.readAsText(inp.files[0]);
   }
 
+    function resetAll() {
+    stopSync();
+    cues = [];
+    lastIdx = -1;
+    const box = document.getElementById('karaokeLyricsIn');
+    if (box) box.value = '';
+    const st = document.getElementById('lrcSearchStatus');
+    if (st) st.innerText = '';
+    setMiniText('♪ Siap memutar lagu dari tombol Host... ♪');
+  }
+
   function startSync(getPlayerFn) {
     stopSync();
+    lastIdx = -1;
     syncTimer = setInterval(() => {
       if (!cues.length) return;
       const p = typeof getPlayerFn === 'function' ? getPlayerFn() : null;
@@ -197,20 +209,16 @@ window.KaraokeLrc = (() => {
         lastIdx = idx;
         setMiniText('🎤 ' + cues[idx].text);
       }
-    }, 250);
+    }, 200);
   }
 
   function stopSync() {
     if (syncTimer) { clearInterval(syncTimer); syncTimer = null; }
   }
 
-  document.addEventListener('DOMContentLoaded', () => {
-    const box = document.getElementById('karaokeLyricsIn');
-    if (box) box.addEventListener('input', applyLyricsInput);
-  });
-
-  return { applyLyricsInput, searchLrclib, loadLrcFile, startSync, stopSync };
+  return { applyLyricsInput, searchLrclib, loadLrcFile, startSync, stopSync, resetAll };
 })();
+
 
 window.HostMusicOverlay = (() => {
  
@@ -270,16 +278,23 @@ function cleanSongTitle(raw) {
     if (st) { st.style.color = col || '#94a3b8'; st.innerText = msg; }
   }
 
-  function selectTrack(it) {
+    function selectTrack(it) {
     setStatus('🎵 Memutar: ' + it.title, '#34d399');
+    const mini = document.getElementById('studioKaraokeMini');
+    if (mini) mini.style.display = 'block';
+    if (window.KaraokeLrc) {
+      window.KaraokeLrc.resetAll();
+      const scr = document.getElementById('karaokeLyricScroll');
+      if (scr) scr.innerText = '🎵 ' + it.title;
+    }
     if (typeof window.playHostMusicTrack === 'function') {
       window.playHostMusicTrack(it.videoId, it.title);
     }
-    const q = cleanSongTitle(it.title);
-    const lrcIn = document.getElementById('lrcSearchInput');
-    if (lrcIn) lrcIn.value = q;
+    const q = cleanSongTitle(it.title) || it.title;
     if (window.KaraokeLrc) window.KaraokeLrc.searchLrclib(q);
+    close();
   }
+
 
   async function search() {
     const q = (document.getElementById('hostMusicQuery')?.value || '').trim();
@@ -344,12 +359,6 @@ window.searchOrPlayMusic = async function () {
   const st = document.getElementById('ytMusicStatus');
   const box = document.getElementById('inlineMusicResults');
   if (!q) return;
-  if (typeof extractYouTubeID === 'function' && extractYouTubeID(q)) {
-    if (box) box.innerHTML = '';
-    return loadYoutubeMusic();
-  }
-  const cleanQ = cleanMusicQuery(q) || q;
-  if (window.KaraokeLrc) window.KaraokeLrc.searchLrclib(cleanQ);
   if (st) { st.style.color = '#38bdf8'; st.innerText = '⏳ Mencari "' + q + '"...'; }
   try {
     const r = await fetch('/api/ytsearch?q=' + encodeURIComponent(q));
@@ -358,7 +367,7 @@ window.searchOrPlayMusic = async function () {
       if (st) { st.style.color = '#fbbf24'; st.innerText = d.error || 'Lagu tidak ditemukan.'; }
       return;
     }
-    if (st) { st.style.color = '#34d399'; st.innerText = '✅ Pilih lagu untuk putar & sinkron lirik:'; }
+    if (st) { st.style.color = '#34d399'; st.innerText = '✅ Pilih lagu contoh:'; }
     if (!box) return;
     box.innerHTML = '';
     d.results.slice(0, 5).forEach((it) => {
@@ -377,11 +386,9 @@ window.searchOrPlayMusic = async function () {
       btn.innerText = '▶ Putar';
       btn.style.cssText = 'padding:5px 9px;border-radius:6px;border:none;background:#10b981;color:#064e3b;font-weight:bold;font-size:10.5px;cursor:pointer;';
       btn.onclick = () => {
+        if (window.KaraokeLrc) window.KaraokeLrc.resetAll();
         if (typeof window.playHostMusicTrack === 'function') window.playHostMusicTrack(it.videoId, it.title);
-        const lrcBox = document.getElementById('karaokeLyricsIn');
-        if (window.KaraokeLrc && !(lrcBox && lrcBox.value.trim())) {
-          window.KaraokeLrc.searchLrclib(cleanMusicQuery(it.title) || cleanQ);
-        }
+        if (window.KaraokeLrc) window.KaraokeLrc.searchLrclib(cleanMusicQuery(it.title) || q);
         box.innerHTML = '';
       };
       row.append(img, info, btn);
@@ -391,3 +398,4 @@ window.searchOrPlayMusic = async function () {
     if (st) { st.style.color = '#f87171'; st.innerText = '❌ Gagal mencari lagu.'; }
   }
 };
+
