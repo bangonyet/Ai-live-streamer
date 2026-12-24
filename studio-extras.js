@@ -328,3 +328,53 @@ window.HostMusicOverlay = (() => {
 
   return { open, close, setStatus };
 })();
+window.searchOrPlayMusic = async function () {
+  const inp = document.getElementById('ytMusicUrl');
+  const q = String((inp && inp.value) || '').trim();
+  const st = document.getElementById('ytMusicStatus');
+  const box = document.getElementById('inlineMusicResults');
+  if (!q) return;
+  if (typeof extractYouTubeID === 'function' && extractYouTubeID(q)) {
+    if (box) box.innerHTML = '';
+    return loadYoutubeMusic();
+  }
+  if (st) { st.style.color = '#38bdf8'; st.innerText = '⏳ Mencari "' + q + '"...'; }
+  try {
+    const r = await fetch('/api/ytsearch?q=' + encodeURIComponent(q));
+    const d = await r.json();
+    if (!r.ok || !d.results || !d.results.length) {
+      if (st) { st.style.color = '#fbbf24'; st.innerText = d.error || 'Lagu tidak ditemukan.'; }
+      return;
+    }
+    if (st) { st.style.color = '#34d399'; st.innerText = '✅ Pilih lagu untuk putar & muat lirik:'; }
+    if (!box) return;
+    box.innerHTML = '';
+    d.results.slice(0, 5).forEach((it) => {
+      const row = document.createElement('div');
+      row.style.cssText = 'display:flex;gap:8px;align-items:center;padding:6px;border-radius:8px;background:rgba(30,41,59,0.9);border:1px solid #334155;';
+      const img = document.createElement('img');
+      img.src = it.thumbnail;
+      img.style.cssText = 'width:46px;height:34px;object-fit:cover;border-radius:5px;flex-shrink:0;';
+      const info = document.createElement('div');
+      info.style.cssText = 'flex:1;min-width:0;text-align:left;';
+      info.innerHTML = '<div style="font-size:11px;font-weight:bold;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"></div><div style="font-size:9.5px;color:#94a3b8;"></div>';
+      info.children[0].innerText = it.title;
+      info.children[1].innerText = it.channel + ' • ' + it.duration;
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.innerText = '▶ Putar';
+      btn.style.cssText = 'padding:5px 9px;border-radius:6px;border:none;background:#10b981;color:#064e3b;font-weight:bold;font-size:10.5px;cursor:pointer;';
+      btn.onclick = () => {
+        if (typeof window.playHostMusicTrack === 'function') window.playHostMusicTrack(it.videoId, it.title);
+        const clean = String(it.title || '').replace(/\(.*?\)|\[.*?\]|karaoke|official|lyric.*|video/gi, '').trim();
+        if (window.KaraokeLrc) window.KaraokeLrc.searchLrclib(clean || q);
+        box.innerHTML = '';
+      };
+      row.append(img, info, btn);
+      box.appendChild(row);
+    });
+  } catch (e) {
+    if (st) { st.style.color = '#f87171'; st.innerText = '❌ Gagal mencari lagu.'; }
+  }
+};
+
