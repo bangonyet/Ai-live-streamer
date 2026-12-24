@@ -214,7 +214,7 @@
       <textarea id="openingScriptInput" rows="2" oninput="syncLiveMateri()" placeholder="Contoh: Halo semuanya selamat datang di live akun kami! Jangan lupa tap-tap layar dulu ya..." style="width:100%;padding:9px;border-radius:8px;border:1px solid #475569;background:rgba(15,23,42,0.85);color:#fff;font-size:12px;"></textarea>
     </div>
 
-    <div id="boxFiturEdukasi" class="card" style="padding:12px;margin-bottom:10px;cursor:default;text-align:left;border-color:#38bdf8;">
+      <div id="boxFiturEdukasi" class="card" style="padding:12px;margin-bottom:10px;cursor:default;text-align:left;border-color:#38bdf8;">
       <div style="font-size:12px;font-weight:bold;color:#38bdf8;margin-bottom:6px;">💬 Simulasi Q&A Penonton</div>
       <div style="display:flex;gap:6px;margin-bottom:6px;">
         <input type="text" id="qnaUserIn" placeholder="@penonton" value="@belajar_yuk" style="width:34%;text-align:left;font-size:11px;padding:7px;margin-bottom:0;">
@@ -223,15 +223,6 @@
       <button type="button" onclick="triggerQnaAnswer()" style="width:100%;padding:8px;border-radius:8px;border:none;background:#0284c7;color:#fff;font-size:11px;font-weight:bold;cursor:pointer;">🎙️ Tampilkan & Jawab Otomatis</button>
     </div>
 
- 
-      <div style="display:flex;gap:6px;margin-bottom:6px;">
-        <input type="text" id="lrcSearchInput" placeholder="Judul lagu / penyanyi (LRCLIB)..." style="flex:1;text-align:left;font-size:11px;padding:7px;margin-bottom:0;">
-        <button type="button" onclick="if(window.KaraokeLrc)KaraokeLrc.searchLrclib(document.getElementById('lrcSearchInput').value)" style="padding:0 10px;border-radius:8px;border:none;background:#c026d3;color:#fff;font-size:11px;font-weight:bold;cursor:pointer;">Cari Lirik</button>
-      </div>
-      <div id="lrcSearchStatus" style="font-size:10.5px;color:#94a3b8;margin-bottom:6px;">Gratis tanpa API Key via LRCLIB, atau tempel manual.</div>
-      <div id="karaokeInputWarn" style="display:none;font-size:10.5px;color:#fbbf24;background:rgba(251,191,36,0.12);border:1px solid #fbbf24;border-radius:6px;padding:6px;margin-bottom:6px;"></div>
-      <textarea id="karaokeLyricsIn" rows="3" oninput="updateKaraokeLyrics()" placeholder="Tempel lirik .lrc atau teks lagu di sini..." style="width:100%;padding:8px;border-radius:8px;border:1px solid #c084fc;background:rgba(15,23,42,0.85);color:#fff;font-size:11.5px;"></textarea>
-    </div>
 
     <div id="boxMateriUmum" class="card" style="padding:12px;margin-bottom:10px;cursor:default;text-align:left;">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;gap:6px;">
