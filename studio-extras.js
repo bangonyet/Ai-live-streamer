@@ -64,12 +64,17 @@ window.StudioDecor = (() => {
 
   return { playEduInstrument, stopEduInstrument, setEduVolume };
 })();
+
 window.KaraokeLrc = (() => {
   let cues = [], syncTimer = null, lastIdx = -1;
 
   function isYoutubeLink(txt) {
-    const s = (txt || '').toLowerCase();
+    const s = String(txt || '').toLowerCase();
     return s.indexOf('youtu.be/') !== -1 || s.indexOf('youtube.com/') !== -1;
+  }
+  function setMiniText(txt) {
+    const el = document.getElementById('karaokeLyricScroll');
+    if (el) el.innerText = String(txt || '');
   }
 
   function parseLrc(raw) {
@@ -94,26 +99,74 @@ window.KaraokeLrc = (() => {
     out.sort((a, b) => a.time - b.time);
     return out;
   }
+
+  function applyLyricsInput() {
+    const box = document.getElementById('karaokeLyricsIn');
+    const warn = document.getElementById('karaokeInputWarn');
+    const raw = String((box && box.value) || '').trim();
+    if (isYoutubeLink(raw)) {
+      cues = [];
+      lastIdx = -1;
+      if (warn) {
+        warn.style.display = 'block';
+        warn.innerText = '⚠️ Link YouTube! Tempel di Tab 3 Audio, bukan di lirik.';
+      }
+      setMiniText('♪ Tempel lirik lagu karaoke di Tab 2 Materi... ♪');
+      return;
+    }
+    if (warn) {
+      warn.style.display = 'none';
+      warn.innerText = '';
+    }
+    cues = parseLrc(raw);
+    lastIdx = -1;
+    if (cues.length > 0) {
+      setMiniText('🎤 ' + cues[0].text);
+    } else if (raw) {
+      setMiniText('♪ ' + raw.replace(/\n+/g, '   •   ') + ' ♪');
+    } else {
+      setMiniText('♪ Masukkan lirik lagu karaoke di Tab 2 Materi... ♪');
+    }
+  }
+
   async function searchLrclib(query) {
     const q = String(query || '').trim();
     const st = document.getElementById('lrcSearchStatus');
     if (!q) return;
-    if (st) st.innerText = '⏳ Mencari lirik di LRCLIB...';
+    if (isYoutubeLink(q)) {
+      if (st) {
+        st.style.color = '#fbbf24';
+        st.innerText = '⚠️ Ini link YouTube! Ketik judul lagu / nama penyanyi.';
+      }
+      return;
+    }
+    if (st) {
+      st.style.color = '#38bdf8';
+      st.innerText = '⏳ Mencari lirik di LRCLIB...';
+    }
     const api = 'https://' + 'lrclib' + '.net/api/search?q=';
     try {
       const r = await fetch(api + encodeURIComponent(q));
+      if (!r.ok) throw new Error('HTTP ' + r.status);
       const list = await r.json();
       const hit = Array.isArray(list) ? (list.find((x) => x.syncedLyrics) || list[0]) : null;
       const box = document.getElementById('karaokeLyricsIn');
       if (hit && (hit.syncedLyrics || hit.plainLyrics)) {
         if (box) box.value = hit.syncedLyrics || hit.plainLyrics;
         applyLyricsInput();
-        if (st) st.innerText = hit.syncedLyrics ? '✅ Lirik sinkron ditemukan!' : '✅ Lirik teks ditemukan (tanpa timer).';
+        if (st) {
+          st.style.color = '#34d399';
+          st.innerText = hit.syncedLyrics ? '✅ Lirik sinkron ditemukan!' : '✅ Lirik teks ditemukan (tanpa timer).';
+        }
       } else if (st) {
+        st.style.color = '#fbbf24';
         st.innerText = '⚠️ Lirik tidak ditemukan. Coba edit judul / tempel manual.';
       }
     } catch (e) {
-      if (st) st.innerText = '❌ Gagal mengambil lirik LRCLIB.';
+      if (st) {
+        st.style.color = '#f87171';
+        st.innerText = '❌ Gagal mengambil lirik LRCLIB.';
+      }
     }
   }
 
@@ -127,6 +180,7 @@ window.KaraokeLrc = (() => {
     };
     r.readAsText(inp.files[0]);
   }
+
   function startSync(getPlayerFn) {
     stopSync();
     syncTimer = setInterval(() => {
@@ -141,7 +195,7 @@ window.KaraokeLrc = (() => {
       }
       if (idx !== -1 && idx !== lastIdx) {
         lastIdx = idx;
-        setMiniText('🎤 ' + cues[idx].text, true);
+        setMiniText('🎤 ' + cues[idx].text);
       }
     }, 250);
   }
@@ -150,8 +204,14 @@ window.KaraokeLrc = (() => {
     if (syncTimer) { clearInterval(syncTimer); syncTimer = null; }
   }
 
+  document.addEventListener('DOMContentLoaded', () => {
+    const box = document.getElementById('karaokeLyricsIn');
+    if (box) box.addEventListener('input', applyLyricsInput);
+  });
+
   return { applyLyricsInput, searchLrclib, loadLrcFile, startSync, stopSync };
 })();
+
 window.HostMusicOverlay = (() => {
   function cleanSongTitle(raw) {
     return String(raw || '')
@@ -188,11 +248,19 @@ window.HostMusicOverlay = (() => {
     document.body.appendChild(wrap);
     document.getElementById('btnCloseHostMusic').onclick = close;
     document.getElementById('btnSearchHostMusic').onclick = search;
+    const qIn = document.getElementById('hostMusicQuery');
+    if (qIn) {
+      qIn.onkeydown = (e) => {
+        if (e.key === 'Enter') search();
+      };
+    }
   }
+
   function open() {
     ensureModal();
     document.getElementById('hostMusicModal').style.display = 'block';
   }
+
   function close() {
     const m = document.getElementById('hostMusicModal');
     if (m) m.style.display = 'none';
@@ -201,6 +269,7 @@ window.HostMusicOverlay = (() => {
     const st = document.getElementById('hostMusicStatus');
     if (st) { st.style.color = col || '#94a3b8'; st.innerText = msg; }
   }
+
   function selectTrack(it) {
     setStatus('🎵 Memutar: ' + it.title, '#34d399');
     if (typeof window.playHostMusicTrack === 'function') {
@@ -211,6 +280,7 @@ window.HostMusicOverlay = (() => {
     if (lrcIn) lrcIn.value = q;
     if (window.KaraokeLrc) window.KaraokeLrc.searchLrclib(q);
   }
+
   async function search() {
     const q = (document.getElementById('hostMusicQuery')?.value || '').trim();
     if (!q) return;
