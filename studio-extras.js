@@ -328,13 +328,7 @@ function cleanSongTitle(raw) {
 
   return { open, close, setStatus };
 })();
-function cleanMusicQuery(raw) {
-  return String(raw || '')
-    .replace(/\(.*?\)|\[.*?\]|\|.*$/g, '')
-    .replace(/\b(karaoke|lirik|lyrics|official|music|video|audio|hd|4k|minus\s*one|no\s*vocal)\b/gi, '')
-    .replace(/\s+/g, ' ')
-    .trim();
-}
+
 
 function cleanMusicQuery(raw) {
   return String(raw || '')
