@@ -194,15 +194,14 @@
         <button type="button" id="btnMirrorRight" onclick="setStudioMirror(false)" style="padding:7px 4px;border-radius:7px;border:1.5px solid #fbbf24;background:rgba(251,191,36,0.2);color:#fff;font-size:10.5px;font-weight:bold;cursor:pointer;">➡️ Normal</button>
         <button type="button" id="btnMirrorLeft" onclick="setStudioMirror(true)" style="padding:7px 4px;border-radius:7px;border:1px solid #334155;background:#0f172a;color:#cbd5e1;font-size:10.5px;font-weight:bold;cursor:pointer;">⬅️ Mirror</button>
       </div>
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
-        <span style="font-size:11.5px;font-weight:bold;color:#34d399;">🔍 Posisi & Zoom Gambar</span>
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+        <span style="font-size:11.5px;font-weight:bold;color:#34d399;">🔍 Zoom Gambar</span>
         <button type="button" onclick="resetHostTransform()" style="background:#1e293b;border:1px solid #475569;color:#cbd5e1;font-size:10px;padding:3px 7px;border-radius:5px;cursor:pointer;">Reset</button>
       </div>
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:10.5px;margin-bottom:10px;">
-        <div><span>↔️ Geser X</span><input type="range" id="rngHostX" min="-80" max="80" value="0" oninput="updateHostTransform()" style="width:100%;accent-color:#38bdf8;"></div>
-        <div><span>↕️ Geser Y</span><input type="range" id="rngHostY" min="-80" max="80" value="0" oninput="updateHostTransform()" style="width:100%;accent-color:#38bdf8;"></div>
-        <div style="grid-column:span 2;"><span>🔎 Zoom Gambar</span><input type="range" id="rngHostScale" min="80" max="160" value="100" oninput="updateHostTransform()" style="width:100%;accent-color:#34d399;"></div>
+      <div style="font-size:10.5px;margin-bottom:10px;">
+        <input type="range" id="rngHostScale" min="80" max="160" value="100" oninput="updateHostTransform()" style="width:100%;accent-color:#34d399;">
       </div>
+
       <label style="display:block;text-align:center;padding:7px;border-radius:8px;border:1px dashed #fbbf24;background:rgba(251,191,36,0.12);color:#fbbf24;font-size:11px;font-weight:bold;cursor:pointer;">
         🖼️ Upload Background Lapisan Belakang (Opsional)
         <input type="file" accept="image/*" onchange="uploadStudioBg(this)" style="display:none;">
@@ -285,15 +284,31 @@
     </div>
 
   
-<div id="boxMusicHiburan" class="card" style="display:none;padding:12px;margin-bottom:10px;cursor:default;text-align:left;border-color:#e879f9;">
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;gap:6px;">
-        <span style="font-size:12px;font-weight:bold;color:#f87171;">🎵 Musik & Karaoke YouTube</span>
-        <button type="button" onclick="if(window.HostMusicOverlay)HostMusicOverlay.open()" style="padding:4px 8px;border-radius:6px;border:none;background:#c026d3;color:#fff;font-size:10.5px;font-weight:bold;cursor:pointer;">🔍 Cari Lagu (Host)</button>
+    <div id="boxMusicHiburan" class="card" style="display:none;padding:12px;margin-bottom:10px;cursor:default;text-align:left;border-color:#e879f9;">
+      <div style="font-size:12px;font-weight:bold;color:#f87171;margin-bottom:6px;">🎵 Cari & Putar Lagu Karaoke</div>
+      <div style="display:flex;gap:6px;margin-bottom:6px;">
+        <input type="text" id="ytMusicUrl" placeholder="Ketik judul lagu (mis: Bahtera cinta karaoke)..." onkeydown="if(event.key==='Enter')searchOrPlayMusic()" style="flex:1;text-align:left;font-size:11px;padding:8px;margin-bottom:0;">
+        <button type="button" onclick="searchOrPlayMusic()" style="padding:0 12px;border-radius:8px;border:none;background:#c026d3;color:#fff;font-size:11px;font-weight:bold;cursor:pointer;">🔍 Cari</button>
       </div>
-      <div style="display:flex;gap:6px;margin-bottom:6px;"><input type="text" id="ytMusicUrl" placeholder="Tempel link lagu YouTube..." style="text-align:left;font-size:11px;padding:8px;margin-bottom:0;"><button type="button" onclick="loadYoutubeMusic()" style="padding:0 12px;border-radius:8px;border:none;background:#ef4444;color:#fff;font-size:11px;font-weight:bold;cursor:pointer;">Putar</button></div>
-      <div style="display:flex;justify-content:space-between;align-items:center;"><span id="ytMusicStatus" style="font-size:10.5px;color:#94a3b8;">Belum ada lagu diputar</span><button type="button" onclick="stopYoutubeMusic()" style="background:none;border:none;color:#f87171;font-size:10.5px;cursor:pointer;">Stop Lagu</button></div>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+        <span id="ytMusicStatus" style="font-size:10.5px;color:#94a3b8;">Ketik judul lagu lalu klik Cari</span>
+        <button type="button" onclick="stopYoutubeMusic()" style="background:none;border:none;color:#f87171;font-size:10.5px;cursor:pointer;">Stop Lagu</button>
+      </div>
+      <div id="inlineMusicResults" style="display:flex;flex-direction:column;gap:6px;margin-bottom:6px;"></div>
       <div id="ytPlayer" style="display:none;"></div>
-</div>
+    </div>
+
+    <div id="boxFiturHiburan" class="card" style="display:none;padding:12px;margin-bottom:10px;cursor:default;text-align:left;border-color:#e879f9;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;gap:6px;">
+        <span style="font-size:12px;font-weight:bold;color:#e879f9;">🎤 Lirik Lagu Karaoke</span>
+        <label style="font-size:10px;background:#7e22ce;color:#fff;padding:4px 8px;border-radius:6px;font-weight:bold;cursor:pointer;">📂 Upload .LRC<input type="file" accept=".lrc,.txt,text/plain" onchange="if(window.KaraokeLrc)KaraokeLrc.loadLrcFile(this)" style="display:none;"></label>
+      </div>
+      <div id="lrcSearchStatus" style="font-size:10.5px;color:#94a3b8;margin-bottom:6px;">Lirik otomatis diambil saat lagu diputar, atau tempel manual.</div>
+      <div id="karaokeInputWarn" style="display:none;font-size:10.5px;color:#fbbf24;background:rgba(251,191,36,0.12);border:1px solid #fbbf24;border-radius:6px;padding:6px;margin-bottom:6px;"></div>
+      <textarea id="karaokeLyricsIn" rows="4" oninput="updateKaraokeLyrics()" placeholder="Lirik sinkron akan muncul otomatis di sini..." style="width:100%;padding:8px;border-radius:8px;border:1px solid #c084fc;background:rgba(15,23,42,0.85);color:#fff;font-size:11.5px;"></textarea>
+    </div>
+
+
     <div id="boxMusicJualan" class="card" style="display:none;padding:10px;margin-bottom:10px;cursor:default;text-align:left;border-color:#334155;">
       <div style="font-size:11px;color:#94a3b8;">🛍️ Mode Jualan fokus pada suara host & promo etalase.</div>
     </div>
@@ -1076,16 +1091,15 @@ window.finishSlide3Avatar = function () {
 window.updateHostTransform = function () {
   if (!window.AvatarStudio) return;
   window.AvatarStudio.setTransform({
-    posX: Number(document.getElementById('rngHostX')?.value ?? 0),
-    posY: Number(document.getElementById('rngHostY')?.value ?? 0),
+    posX: 0,
+    posY: 0,
     scale: Number(document.getElementById('rngHostScale')?.value ?? 100) / 100
   });
 };
 
 window.resetHostTransform = function () {
-  if (document.getElementById('rngHostX')) document.getElementById('rngHostX').value = 0;
-  if (document.getElementById('rngHostY')) document.getElementById('rngHostY').value = 0;
-  if (document.getElementById('rngHostScale')) document.getElementById('rngHostScale').value = 100;
+  const sc = document.getElementById('rngHostScale');
+  if (sc) sc.value = 100;
   window.setStudioMirror(false);
   window.updateHostTransform();
 };
