@@ -333,9 +333,16 @@
       <input type="text" id="liveChatMsg" placeholder="Komen: req lagu / spill no 1 / apa itu..." style="flex:1; text-align:left; font-size:11px; padding:7px; margin-bottom:0;">
     </div>
     <button type="button" onclick="handleIncomingComment()" style="width:100%; padding:8px; border-radius:8px; border:none; background:#7e22ce; color:#fff; font-size:11px; font-weight:bold; cursor:pointer;">⚡ Proses Komentar Otomatis</button>
-    <div id="karaokeQueueBox" style="display:none; margin-top:8px; padding-top:6px; border-top:1px dashed #475569; font-size:10.5px; color:#f0abfc;">
-      🎶 <b>Antrean Karaoke:</b> <span id="karaokeQueueTxt">Belum ada antrean</span>
+      <div id="karaokeQueueBox" style="display:none; margin-top:8px; padding-top:8px; border-top:1px dashed #475569; font-size:10.5px; color:#f0abfc;">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+        <b>🎶 Antrean Lagu Karaoke</b>
+        <button type="button" onclick="if(window.KaraokeQueue)KaraokeQueue.toggleSingMode(this)" style="padding:3px 8px; border:none; border-radius:5px; background:#059669; color:#fff; font-size:10px; font-weight:bold; cursor:pointer;">🎤 Host Nyanyi AI: ON</button>
+      </div>
+      <div id="karaokeQueueList" style="display:flex; flex-direction:column; gap:5px; max-height:140px; overflow-y:auto;">
+        <div style="color:#94a3b8;">Belum ada antrean lagu</div>
+      </div>
     </div>
+
   </div>
 
   <div class="card" style="padding:12px; margin-bottom:12px; cursor:default; text-align:left; font-size:12.5px; line-height:1.9;">
@@ -683,21 +690,25 @@ function createYTPlayer(vidId, title) {
   }
   ytPlayerObj = new YT.Player('ytPlayer', {
     height: '1', width: '1', videoId: vidId,
-    playerVars: { autoplay: 1, loop: 1, playlist: vidId },
+    playerVars: { autoplay: 1 },
     events: {
       onReady: (e) => {
         e.target.setVolume(mVol); e.target.playVideo();
         if (stat) { stat.style.color = '#34d399'; stat.innerText = label; }
         if (window.KaraokeLrc) window.KaraokeLrc.startSync(() => ytPlayerObj);
       },
+      onStateChange: (e) => {
+        if (e.data === 0 && window.KaraokeQueue) window.KaraokeQueue.playNext();
+      },
       onError: (e) => {
         const blk = e.data === 101 || e.data === 150 || e.data === 2;
-        const msg = blk ? '⚠️ Video diblokir embed (' + e.data + '). Pilih video lain!' : ('❌ Error: ' + e.data);
+        const msg = blk ? '⚠️ Video diblokir embed (' + e.data + '). Lewati...' : ('❌ Error: ' + e.data);
         if (stat) { stat.style.color = '#f87171'; stat.innerText = msg; }
-        if (window.HostMusicOverlay) window.HostMusicOverlay.setStatus(msg, '#f87171');
+        if (window.KaraokeQueue) window.KaraokeQueue.playNext();
       }
     }
   });
+
 }
 
 function setYoutubeVolume(vol) {
@@ -1233,16 +1244,18 @@ window.NicheHiburan = {
     document.getElementById('materiBoxTitle').innerText = '🎭 Topik Obrolan & Sapaan';
   },
   handleComment(user, msg) {
-    if (/req|lagu|nyanyi/i.test(msg)) {
-      const qBox = document.getElementById('karaokeQueueBox');
-      const qTxt = document.getElementById('karaokeQueueTxt');
-      if (qBox) qBox.style.display = 'block';
-      if (qTxt) qTxt.innerText = user + ' - ' + msg;
+    if (/req|request|lagu|nyanyi|putar/i.test(msg)) {
+      if (window.KaraokeQueue) window.KaraokeQueue.addFromComment(user, msg);
+      const ansReq = 'Siap kak ' + user + ', lagu request-nya sudah masuk antrean ya!';
+      document.getElementById('studioSubCaption').innerText = ansReq;
+      speakTextSafe(ansReq);
+      return;
     }
     const ans = 'Halo kak ' + user + ', makasih komennya: ' + msg + '! Gas terus ramaikan live kita malam ini!';
     document.getElementById('studioSubCaption').innerText = ans;
     speakTextSafe(ans);
   }
+
 };
 
 window.NicheJualan = {
