@@ -323,17 +323,19 @@
     </div>
   </div>
 
-  <div class="card" style="padding:12px; margin-bottom:10px; cursor:default; text-align:left; border-color:#a855f7;">
+    <div class="card" style="padding:12px; margin-bottom:10px; cursor:default; text-align:left; border-color:#a855f7;">
     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
-      <span style="font-size:11.5px; font-weight:bold; color:#c084fc;">🤖 Tes Autopilot Komentar Penonton</span>
+      <span style="font-size:11.5px; font-weight:bold; color:#c084fc;">🤖 Autopilot Komentar Penonton</span>
       <span style="font-size:9px; background:#065f46; color:#34d399; padding:2px 6px; border-radius:4px;">● POLICY GUARD ON</span>
     </div>
+    <button type="button" onclick="if(window.TikTokLiveBridge)TikTokLiveBridge.toggle()" style="width:100%; padding:8px; border-radius:8px; border:1px solid #2dd4bf; background:rgba(45,212,191,0.18); color:#2dd4bf; font-size:11px; font-weight:bold; cursor:pointer; margin-bottom:4px;">📡 Hubungkan / Putus Live TikTok (Real-Time)</button>
+    <div id="ttBridgeStatus" style="font-size:10px; color:#94a3b8; margin-bottom:8px;">⚫ Bridge TikTok nonaktif (Mode Simulasi Manual)</div>
     <div style="display:flex; gap:6px; margin-bottom:6px;">
       <input type="text" id="liveChatUser" placeholder="@penonton" value="@kak_sari" style="width:32%; text-align:left; font-size:11px; padding:7px; margin-bottom:0;">
       <input type="text" id="liveChatMsg" placeholder="Komen: req lagu / spill no 1 / apa itu..." style="flex:1; text-align:left; font-size:11px; padding:7px; margin-bottom:0;">
     </div>
     <button type="button" onclick="handleIncomingComment()" style="width:100%; padding:8px; border-radius:8px; border:none; background:#7e22ce; color:#fff; font-size:11px; font-weight:bold; cursor:pointer;">⚡ Proses Komentar Otomatis</button>
-     
+
     <div id="karaokeQueueBox" style="display:none; margin-top:8px; padding-top:8px; border-top:1px dashed #475569; font-size:10.5px; color:#f0abfc;">
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
         <b>🎶 Antrean Lagu</b>
