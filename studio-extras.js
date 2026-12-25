@@ -192,6 +192,26 @@ window.KaraokeLrc = (() => {
     setMiniText('♪ Siap memutar lagu dari tombol Host... ♪');
   }
 
+    function singLyricLine(lineTxt) {
+    if (!window.aiSingMode || !lineTxt || !('speechSynthesis' in window)) return;
+    window.speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(lineTxt);
+    u.lang = 'id-ID';
+    u.volume = window.mixerState ? window.mixerState.hostVol : 1.0;
+    const vs = window.speechSynthesis.getVoices();
+    const idVs = vs.filter(v => v.lang.toLowerCase().includes('id'));
+    if (window.data && window.data.voice === 'male') {
+      u.voice = idVs.find(v => /male|pria|ardi|osman/i.test(v.name)) || idVs[0] || null;
+      u.pitch = 0.78;
+      u.rate = 0.92;
+    } else {
+      u.voice = idVs.find(v => /female|wanita|gadis|damayanti/i.test(v.name)) || idVs[0] || null;
+      u.pitch = 1.28;
+      u.rate = 0.95;
+    }
+    window.speechSynthesis.speak(u);
+  }
+
   function startSync(getPlayerFn) {
     stopSync();
     lastIdx = -1;
@@ -208,13 +228,16 @@ window.KaraokeLrc = (() => {
       if (idx !== -1 && idx !== lastIdx) {
         lastIdx = idx;
         setMiniText('🎤 ' + cues[idx].text);
+        singLyricLine(cues[idx].text);
       }
     }, 200);
   }
 
   function stopSync() {
     if (syncTimer) { clearInterval(syncTimer); syncTimer = null; }
+    if ('speechSynthesis' in window) window.speechSynthesis.cancel();
   }
+
 
   return { applyLyricsInput, searchLrclib, loadLrcFile, startSync, stopSync, resetAll };
 })();
@@ -399,3 +422,95 @@ window.searchOrPlayMusic = async function () {
   }
 };
 
+window.aiSingMode = true;
+window.KaraokeQueue = (() => {
+  let list = [], curIdx = -1;
+
+  function toggleSingMode(btn) {
+    window.aiSingMode = !window.aiSingMode;
+    if (!window.aiSingMode && 'speechSynthesis' in window) window.speechSynthesis.cancel();
+    if (btn) {
+      btn.innerText = window.aiSingMode ? '🎤 Host Nyanyi AI: ON' : '🔇 Host Nyanyi AI: OFF';
+      btn.style.background = window.aiSingMode ? '#059669' : '#334155';
+      btn.style.color = window.aiSingMode ? '#fff' : '#cbd5e1';
+    }
+  }
+
+  function extractSongName(rawMsg) {
+    return String(rawMsg || '')
+      .replace(/^(req|request|lagu|nyanyi|putar|minta|tolong|kak|min)\b[\s.:,-]*/gi, '')
+      .replace(/\b(dong|ya|min|kak|pls|please)\b/gi, '')
+      .replace(/\s+/g, ' ')
+      .trim();
+  }
+
+  async function addFromComment(user, rawMsg) {
+    const song = extractSongName(rawMsg);
+    if (!song) return;
+    const qBox = document.getElementById('karaokeQueueBox');
+    if (qBox) qBox.style.display = 'block';
+    const item = { user, query: song, title: '⏳ Mencari: ' + song + '...', videoId: null };
+    list.push(item);
+    render();
+    try {
+      const r = await fetch('/api/ytsearch?q=' + encodeURIComponent(song + ' karaoke'));
+      const d = await r.json();
+      if (r.ok && d.results && d.results.length) {
+        item.videoId = d.results[0].videoId;
+        item.title = d.results[0].title;
+      } else {
+        item.title = '❌ Tidak ditemukan: ' + song;
+      }
+    } catch (e) {
+      item.title = '❌ Gagal mencari: ' + song;
+    }
+    render();
+    if (curIdx === -1 && item.videoId) playAt(list.indexOf(item));
+  }
+  function playAt(idx) {
+    const it = list[idx];
+    if (!it || !it.videoId) return;
+    curIdx = idx;
+    render();
+    if (window.KaraokeLrc) {
+      window.KaraokeLrc.resetAll();
+      const scr = document.getElementById('karaokeLyricScroll');
+      if (scr) scr.innerText = '🎵 ' + it.title;
+    }
+    if (typeof window.playHostMusicTrack === 'function') {
+      window.playHostMusicTrack(it.videoId, it.title);
+    }
+    const q = cleanMusicQuery(it.title) || it.query;
+    if (window.KaraokeLrc) window.KaraokeLrc.searchLrclib(q);
+  }
+
+  function playNext() {
+    for (let i = curIdx + 1; i < list.length; i++) {
+      if (list[i] && list[i].videoId) { playAt(i); return; }
+    }
+    curIdx = -1;
+    render();
+  }
+
+  function removeAt(idx) {
+    list.splice(idx, 1);
+    if (idx === curIdx) { curIdx = -1; playNext(); }
+    else if (idx < curIdx) curIdx--;
+    render();
+  }
+
+  function render() {
+    const box = document.getElementById('karaokeQueueList');
+    if (!box) return;
+    if (!list.length) { box.innerHTML = '<div style="color:#94a3b8;">Belum ada antrean lagu</div>'; return; }
+    box.innerHTML = list.map((it, i) => {
+      const act = i === curIdx;
+      const bg = act ? 'rgba(16,185,129,0.2)' : 'rgba(15,23,42,0.85)';
+      const bd = act ? '#10b981' : '#334155';
+      const btnPlay = it.videoId ? '<button type="button" onclick="KaraokeQueue.playAt(' + i + ')" style="padding:3px 7px;border:none;border-radius:4px;background:#10b981;color:#064e3b;font-weight:bold;font-size:10px;cursor:pointer;">▶</button>' : '';
+      return '<div style="display:flex;align-items:center;gap:6px;padding:5px 7px;border-radius:6px;background:' + bg + ';border:1px solid ' + bd + ';"><div style="flex:1;min-width:0;"><div style="font-size:10.5px;font-weight:bold;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + (i + 1) + '. ' + it.title + '</div><div style="font-size:9.5px;color:#94a3b8;">Req: ' + it.user + (act ? ' • 🔊 Diputar' : '') + '</div></div>' + btnPlay + '<button type="button" onclick="KaraokeQueue.removeAt(' + i + ')" style="padding:3px 6px;border:none;border-radius:4px;background:#ef4444;color:#fff;font-size:10px;cursor:pointer;">✕</button></div>';
+    }).join('');
+  }
+
+  return { toggleSingMode, addFromComment, playAt, playNext, removeAt };
+})();
