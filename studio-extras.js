@@ -521,3 +521,104 @@ window.KaraokeQueue = (() => {
 
   return { toggleKaraokeMode, addFromComment, playAt, playNext, handleTrackError, removeAt };
 })();
+window.SmartLiveResponder = (() => {
+  const randomPick = (arr) => arr[Math.floor(Math.random() * arr.length)];
+
+  function replyToComment(user, rawMsg, niche) {
+    const u = String(user || 'kak').trim();
+    const m = String(rawMsg || '').trim();
+    const low = m.toLowerCase();
+
+    if (/ass?alamu'?alaikum|ass?wrwb|slm/i.test(low)) {
+      return randomPick([
+        'Waalaikumsalam warahmatullahi wabarakatuh ' + u + ', selamat bergabung di live kita ya!',
+        'Waalaikumsalam ' + u + ', sehat selalu ya! Selamat menyimak live hari ini.'
+      ]);
+    }
+    if (/apa kabar|gmna kabar|gimana kabar|sehat/i.test(low)) {
+      return randomPick([
+        'Alhamdulillah kabar baik ' + u + '! Semoga ' + u + ' di sana juga sehat dan lancar rezekinya ya.',
+        'Kabar luar biasa baik ' + u + '! Makasih sudah nanya, gimana kabar kamu hari ini?'
+      ]);
+    }
+    if (/^(halo|hai|hello|pagi|siang|sore|malam|permisi|tes|test)\b/i.test(low)) {
+      return randomPick([
+        'Halo juga ' + u + '! Selamat datang di live kita, jangan lupa tap-tap layarnya ya!',
+        'Hai ' + u + ', senang banget kamu mampir! Yuk ramaikan obrolan hari ini.'
+      ]);
+    }
+    if (/makasih|terima kasih|thx|thanks|mantap|keren|bagus|semangat/i.test(low)) {
+      return randomPick([
+        'Sama-sama ' + u + '! Dukungan kamu bikin kita makin semangat live hari ini.',
+        'Makasih banyak apresiasinya ' + u + '! Sehat dan sukses terus buat kamu ya.'
+      ]);
+    }
+    if (niche === 'HIBURAN') {
+      return randomPick([
+        'Siap ' + u + ', mantap banget! Yuk bantu tap-tap layar biar suasana makin seru!',
+        'Betul banget ' + u + '! Yang lain yuk ikutan komen juga biar makin ramai!'
+      ]);
+    }
+    return 'Terima kasih sudah berkomentar ' + u + '! Tetap stay tune di live kita ya.';
+  }
+
+  return { replyToComment };
+})();
+window.LiveAutoCta = (() => {
+  let timer = null, active = false, idx = 0;
+  const messages = [
+    [
+      'Yang baru bergabung selamat datang!',
+      'Bantu tap-tap layar dulu yuk, pencet tombol share dan posting ulang',
+      'supaya makin banyak yang ikut seru-seruan bareng!'
+    ].join(' '),
+    [
+      'Terima kasih yang sudah nonton sampai sekarang!',
+      'Jangan lupa bantu tap-tap layarnya ya, share ke teman-teman',
+      'dan posting ulang biar live kita makin ramai!'
+    ].join(' '),
+    [
+      'Bantu tap-tap layar dan share ke teman-temannya ya kak,',
+      'posting ulang juga biar makin banyak yang ikut menyimak',
+      'pembahasan kita hari ini!'
+    ].join(' ')
+  ];
+
+  function scheduleNext() {
+    if (!active) return;
+    const delayMs = (8 + Math.random() * 2) * 60 * 1000;
+    timer = setTimeout(() => {
+      if (!active) return;
+      if (window.avConfig && window.avConfig.isSpeaking) {
+        setTimeout(() => { if (active) triggerNow(); }, 6000);
+        return;
+      }
+      triggerNow();
+    }, delayMs);
+  }
+
+  function triggerNow() {
+    const text = messages[idx % messages.length];
+    idx++;
+    const sub = document.getElementById('studioSubCaption');
+    if (sub) sub.innerText = text;
+    if (typeof window.speakTextSafe === 'function') {
+      window.speakTextSafe(text, () => scheduleNext());
+    } else {
+      scheduleNext();
+    }
+  }
+
+  function start() {
+    stop();
+    active = true;
+    scheduleNext();
+  }
+
+  function stop() {
+    active = false;
+    if (timer) { clearTimeout(timer); timer = null; }
+  }
+
+  return { start, stop, triggerNow };
+})();
