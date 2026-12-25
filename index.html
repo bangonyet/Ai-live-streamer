@@ -1225,11 +1225,15 @@ window.NicheEdukasi = {
     const el = document.getElementById('eduMateriStats');
     if (el) el.innerText = '📊 ' + lines + ' baris materi siap dibacakan otomatis';
   },
+ 
   handleQna(user, q) {
     document.getElementById('studioQnaOverlay').style.display = 'block';
     document.getElementById('qnaAskUser').innerText = '💬 ' + user;
     document.getElementById('qnaAskText').innerText = q;
-    const ans = 'Terima kasih pertanyaannya kak ' + user + '. Mengenai ' + q + ', mari kita bahas poin pentingnya sekarang ya!';
+    const isGreeting = /ass?alamu'?alaikum|apa kabar|gimana kabar|^(halo|hai|pagi|siang|sore|malam)\b/i.test(q);
+    const ans = (isGreeting && window.SmartLiveResponder)
+      ? window.SmartLiveResponder.replyToComment(user, q, 'EDUKASI')
+      : 'Terima kasih pertanyaannya kak ' + user + '. Mengenai ' + q + ', mari kita bahas poin pentingnya sekarang ya!';
     document.getElementById('studioSubCaption').innerText = ans;
     speakTextSafe(ans);
   }
@@ -1253,12 +1257,15 @@ window.NicheHiburan = {
       speakTextSafe(ansReq);
       return;
     }
-    const ans = 'Halo kak ' + user + ', makasih komennya: ' + msg + '! Gas terus ramaikan live kita malam ini!';
+    const ans = window.SmartLiveResponder
+      ? window.SmartLiveResponder.replyToComment(user, msg, 'HIBURAN')
+      : 'Halo kak ' + user + ', makasih komennya! Yuk ramaikan live kita!';
     document.getElementById('studioSubCaption').innerText = ans;
     speakTextSafe(ans);
   }
-
 };
+
+
 
 window.NicheJualan = {
   activate() {
@@ -1351,6 +1358,7 @@ function stopAllSpeech() {
   if (aud) { aud.pause(); aud.currentTime = 0; }
   window.avConfig.isSpeaking = false; window.avConfig.mouthOpen = 0;
   setYoutubeVolume(window.mixerState ? window.mixerState.musicVol : 65);
+  if (window.LiveAutoCta) window.LiveAutoCta.stop();
   if (isAutoLooping) toggleAutoLoopSim();
 }
 
@@ -1364,6 +1372,7 @@ function testAIVoice() {
   const teksOpening = data.opening || defaultOpening[data.niche || 'EDUKASI'];
   document.getElementById('studioSubCaption').innerText = teksOpening;
   speakTextSafe(teksOpening);
+  if (window.LiveAutoCta) window.LiveAutoCta.start();
 }
 
 function toggleAutoLoopSim() {
@@ -1371,6 +1380,7 @@ function toggleAutoLoopSim() {
   if (isAutoLooping) {
     isAutoLooping = false;
     clearTimeout(autoLoopTimer);
+    if (window.LiveAutoCta) window.LiveAutoCta.stop();
     btn.innerText = '🔁 Simulasi Auto-Loop';
     btn.style.background = 'rgba(16,185,129,0.15)';
     return;
@@ -1380,9 +1390,12 @@ function toggleAutoLoopSim() {
   loopIndex = 0;
   btn.innerText = '⏸️ Stop Auto-Loop';
   btn.style.background = 'rgba(239,68,68,0.25)';
+  if (window.LiveAutoCta) window.LiveAutoCta.start();
   const intro = data.opening || 'Halo semuanya, selamat datang di live hari ini!';
   document.getElementById('studioSubCaption').innerText = intro;
   speakTextSafe(intro, () => scheduleNextLoop());
+}
+
 }
 
 </script>
