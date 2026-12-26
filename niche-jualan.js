@@ -67,9 +67,12 @@
         'placeholder="Nama Produk (untuk dicari di Showcase)" ',
         'oninput="NicheJualan.onNameInput(' + idx + ',this.value)" ',
         'style="text-align:left;font-size:11px;padding:7px;margin-bottom:5px">',
-        '<input type="text" placeholder="Keunggulan / Promo Singkat" ',
+        '<textarea id="prodSpec_' + idx + '" rows="2" ',
+        'placeholder="Spesifikasi & Keunggulan Produk (otomatis/manual)" ',
         'oninput="data.products[' + idx + '].script=this.value" ',
-        'style="text-align:left;font-size:11px;padding:7px;margin-bottom:0">'
+        'style="width:100%;padding:7px;border-radius:8px;',
+        'border:1px solid #2d354f;background:rgba(15,23,42,.75);',
+        'color:#fff;font-size:11px;margin-bottom:0"></textarea>'
       ].join('');
     },
 
@@ -78,7 +81,6 @@
       global.data.products[idx].name = val;
       this.previewProduct(idx);
     },
-
     async fetchLink(idx) {
       const linkEl = document.getElementById('prodLink_' + idx);
       const stEl = document.getElementById('prodStat_' + idx);
@@ -87,7 +89,7 @@
       if (stEl) {
         stEl.style.display = 'block';
         stEl.style.color = '#38bdf8';
-        stEl.innerText = '⏳ Mengambil foto & judul produk...';
+        stEl.innerText = '⏳ Mengambil foto, judul & spesifikasi...';
       }
       try {
         const res = await fetch('/api/product?url=' + encodeURIComponent(url));
@@ -97,11 +99,16 @@
         p.name = json.title;
         p.imgUrl = json.image || p.imgUrl;
         p.link = url;
+        if (json.specs) p.script = json.specs;
         const nameEl = document.getElementById('prodName_' + idx);
         if (nameEl) nameEl.value = json.title;
+        const specEl = document.getElementById('prodSpec_' + idx);
+        if (specEl && json.specs) specEl.value = json.specs;
         if (stEl) {
           stEl.style.color = '#34d399';
-          stEl.innerText = '✅ Data produk berhasil diambil!';
+          stEl.innerText = json.specs
+            ? '✅ Foto, judul & spesifikasi berhasil diambil!'
+            : '✅ Foto & judul berhasil diambil! Lengkapi spek di bawah.';
         }
         this.previewProduct(idx);
       } catch (e) {
@@ -111,6 +118,7 @@
         }
       }
     },
+
     setProductPhoto(idx, inp) {
       const file = inp.files && inp.files[0];
       if (file && global.data && global.data.products[idx]) {
@@ -118,7 +126,6 @@
         this.previewProduct(idx);
       }
     },
-
     previewProduct(idx) {
       const prods = global.data ? global.data.products : [];
       if (!prods.length) return;
@@ -138,16 +145,21 @@
       if (badge) badge.innerText = '👆 Klik Profil ➔ Buka Showcase ➔ Ketik:';
       if (titleEl) titleEl.innerText = title;
       if (imgEl) {
-        if (imgUrl) {
-          imgEl.src = imgUrl;
-          imgEl.style.display = 'block';
-        } else {
-          imgEl.style.display = 'none';
-        }
+        if (imgUrl) { imgEl.src = imgUrl; imgEl.style.display = 'block'; }
+        else { imgEl.style.display = 'none'; }
       }
-      if (global.AvatarStudio && global.AvatarStudio.setActiveProduct) {
-        global.AvatarStudio.setActiveProduct(imgUrl || null, 1.0);
-      }
+    },
+
+    _buildProductSpeech(p, prefix) {
+      const nama = p.name || 'produk pilihan kami';
+      const spek = (p.script || '').trim() ||
+        'kualitas terbaik, siap kirim hari ini dan stok promo terbatas.';
+      return [
+        prefix + nama + '.',
+        'Spesifikasi dan keunggulannya: ' + spek,
+        'Untuk checkout, klik profil di pojok kiri atas, buka Showcase,',
+        'lalu ketik ' + nama + ' di kolom pencarian ya kak!'
+      ].join(' ');
     },
 
     cycleNextProduct() {
@@ -155,12 +167,7 @@
       if (!prods.length) return;
       const nextIdx = (this.currentProductIdx + 1) % prods.length;
       this.previewProduct(nextIdx);
-      const p = prods[nextIdx];
-      const txt = [
-        'Sekarang kita bahas ' + (p.name || 'produk pilihan') + '.',
-        'Cara checkout-nya klik profil di pojok kiri atas,',
-        'buka Showcase lalu ketik ' + (p.name || 'nama produknya') + '.'
-      ].join(' ');
+      const txt = this._buildProductSpeech(prods[nextIdx], 'Sekarang kita bahas ');
       const sub = document.getElementById('studioSubCaption');
       if (sub) sub.innerText = txt;
       if (typeof global.speakTextSafe === 'function') global.speakTextSafe(txt);
@@ -177,36 +184,36 @@
       const p = prods[idx];
       this.previewProduct(idx);
       this.currentProductIdx = idx + 1;
-      const nama = p.name || 'produk rekomendasi kami';
-      return [
-        'Yuk cek ' + nama + '.',
-        (p.script || 'Stok promo hari ini terbatas banget.'),
-        'Klik profil di pojok kiri atas, buka Showcase,',
-        'lalu ketik ' + nama + ' di kolom pencarian ya kak!'
-      ].join(' ');
+      return this._buildProductSpeech(p, 'Yuk cek produk rekomendasi ');
     },
 
     handleComment(user, msg) {
       const cleanName = String(user || '@penonton').replace('@', '');
       const rawMsg = String(msg || '').trim();
       const prods = global.data ? global.data.products : [];
-      const foundIdx = prods.findIndex(p =>
-        p.name && rawMsg.toLowerCase().includes(p.name.toLowerCase())
-      );
+      const numMatch = rawMsg.match(/(?:etalase|no|nomor|produk|spill)\s*#?(\d+)/i) ||
+        rawMsg.match(/\b(\d+)\b/);
+
+      let foundIdx = -1;
+      if (numMatch && prods.length > 0) {
+        const num = Number(numMatch[1]);
+        if (num >= 1 && num <= prods.length) foundIdx = num - 1;
+      }
+      if (foundIdx < 0) {
+        foundIdx = prods.findIndex(p =>
+          p.name && rawMsg.toLowerCase().includes(p.name.toLowerCase())
+        );
+      }
 
       let reply = '';
       if (foundIdx >= 0) {
-        const prod = prods[foundIdx];
         this.previewProduct(foundIdx);
-        reply = [
-          'Halo kak ' + cleanName + ', untuk ' + prod.name + ',',
-          (prod.script || 'ready stok siap kirim kak!'),
-          'Langsung klik profil di pojok kiri atas, buka Showcase,',
-          'lalu ketik ' + prod.name + ' ya kak!'
-        ].join(' ');
+        reply = this._buildProductSpeech(
+          prods[foundIdx], 'Halo kak ' + cleanName + ', ini dia '
+        );
       } else {
         const keyword = rawMsg
-          .replace(/^(spill|ada|mau|cari|tanya|spillkan|tolong)\s+/i, '')
+          .replace(/^(spill|ada|mau|cari|tanya|spillkan|tolong|spek|detail)\s+/i, '')
           .trim() || 'Produk Pilihan';
         this.showShowcaseCard(keyword, '');
         reply = [
@@ -218,9 +225,7 @@
 
       const sub = document.getElementById('studioSubCaption');
       if (sub) sub.innerText = reply;
-      if (typeof global.speakTextSafe === 'function') {
-        global.speakTextSafe(reply);
-      }
+      if (typeof global.speakTextSafe === 'function') global.speakTextSafe(reply);
     }
   };
 
