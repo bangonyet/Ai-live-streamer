@@ -13,6 +13,21 @@ function extractMeta(html, prop) {
   return m ? m[1] : '';
 }
 
+function extractJsonLdDesc(html) {
+  const re = /<script[^>]+type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi;
+  let m;
+  while ((m = re.exec(html)) !== null) {
+    try {
+      const obj = JSON.parse(m[1]);
+      const items = Array.isArray(obj) ? obj : [obj];
+      for (const it of items) {
+        if (it && it.description) return String(it.description);
+      }
+    } catch (e) {}
+  }
+  return '';
+}
+
 function titleFromUrl(finalUrl) {
   try {
     const u = new URL(finalUrl);
@@ -31,6 +46,20 @@ function cleanProductTitle(raw) {
     .trim();
 }
 
+function cleanProductSpecs(rawDesc, title) {
+  let txt = decodeEntities(rawDesc)
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/^(Jual|Beli)\s+/i, '')
+    .replace(/\s+di\s+(Tokopedia|TikTok Shop).*$/i, '')
+    .replace(/Promo Pengguna Baru.*$/i, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+  if (title && txt.toLowerCase().startsWith(title.toLowerCase())) {
+    txt = txt.slice(title.length).replace(/^[\s.,:-]+/, '').trim();
+  }
+  if (!txt || /tiktok|tokopedia|security|verify|captcha/i.test(txt)) return '';
+  return txt.length > 220 ? txt.slice(0, 217).trim() + '...' : txt;
+}
 async function fetchMetaWithBot(url) {
   const res = await fetch(url, {
     redirect: 'follow',
@@ -45,8 +74,10 @@ async function fetchMetaWithBot(url) {
   const tTag = html.match(/<title[^>]*>([^<]+)<\/title>/i);
   const rawTitle = extractMeta(html, 'og:title') || (tTag ? tTag[1] : '');
   const rawImg = extractMeta(html, 'og:image') || extractMeta(html, 'twitter:image') || '';
-  return { finalUrl, rawTitle, rawImg };
+  const rawDesc = extractJsonLdDesc(html) || extractMeta(html, 'og:description') || extractMeta(html, 'description') || '';
+  return { finalUrl, rawTitle, rawImg, rawDesc };
 }
+
 export default async function handler(req, res) {
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Methods', 'GET,OPTIONS');
@@ -58,9 +89,10 @@ export default async function handler(req, res) {
   }
 
   try {
-    const { finalUrl, rawTitle, rawImg } = await fetchMetaWithBot(rawUrl);
+    const { finalUrl, rawTitle, rawImg, rawDesc } = await fetchMetaWithBot(rawUrl);
     let title = cleanProductTitle(rawTitle);
     let image = decodeEntities(rawImg);
+    let specs = cleanProductSpecs(rawDesc, title);
 
     if (!title || /tiktok|tokopedia|security|verify|captcha/i.test(title)) {
       title = titleFromUrl(finalUrl);
@@ -80,7 +112,7 @@ export default async function handler(req, res) {
       return res.status(404).json({ error: 'Judul produk tidak terbaca' });
     }
 
-    return res.status(200).json({ title, image });
+    return res.status(200).json({ title, image, specs });
   } catch (err) {
     return res.status(500).json({ error: 'Terjadi kesalahan server' });
   }
