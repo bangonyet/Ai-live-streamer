@@ -233,11 +233,11 @@ function cleanSongTitle(raw) {
 }
   function ensureModal() {
     if (document.getElementById('hostMusicModal')) return;
-    const wrap = document.createElement('div');
+      const wrap = document.createElement('div');
     wrap.id = 'hostMusicModal';
-    wrap.style.cssText = 'display:none;position:fixed;inset:0;z-index:9999;' +
+    wrap.style.cssText = 'display:none;position:fixed;inset:0;z-index:10005;' +
       'background:rgba(2,6,23,0.88);padding:16px;overflow-y:auto;';
-    const box = document.createElement('div');
+const box = document.createElement('div');
     box.style.cssText = 'max-width:460px;margin:20px auto;background:#0f172a;' +
       'border:1.5px solid #e879f9;border-radius:14px;padding:14px;color:#fff;';
     box.innerHTML = '<div style="display:flex;justify-content:space-between;' +
@@ -638,10 +638,13 @@ window.LiveAutoCta = (() => {
 window.TikTokLiveBridge = (() => {
   let ws = null, connected = false, q = [], busy = false;
 
-  function setStatus(txt, col) {
-    const el = document.getElementById('ttBridgeStatus');
-    if (el) { el.style.color = col || '#94a3b8'; el.innerText = txt; }
+    function setStatus(txt, col) {
+    ['ttBridgeStatus', 's6BridgeInfo'].forEach((id) => {
+      const el = document.getElementById(id);
+      if (el) { el.style.color = col || '#94a3b8'; el.innerText = txt; }
+    });
   }
+
 
   function enqueueSpeech(text, subText) {
     if (!text) return;
@@ -790,76 +793,76 @@ window.StudioVideoLoop = (() => {
   return { loadVideo, clearVideo, syncState };
 })();
 window.StudioFullscreen = (() => {
-  let active = false, barEl = null, fitCover = true, zoom = 1;
+  let active = false, barEl = null, fitCover = true;
+  let cfg = { zoom: 1, offX: 0, offY: 0, wPct: 100, hPct: 100 };
 
   function applyMedia() {
+    const frame = document.getElementById('studioFrame');
+    if (frame && active) {
+      frame.style.width = cfg.wPct + 'vw';
+      frame.style.height = cfg.hPct + 'dvh';
+      frame.style.left = ((100 - cfg.wPct) / 2) + 'vw';
+      frame.style.top = ((100 - cfg.hPct) / 2) + 'dvh';
+    }
     const mode = fitCover ? 'cover' : 'contain';
-    const img = document.getElementById('studioAvatarImg');
-    const vid = document.getElementById('studioAvatarVid');
-    if (img) {
-      img.style.objectFit = mode;
-      img.style.transform = 'scale(' + zoom + ')';
-    }
-    if (vid) {
-      vid.style.objectFit = mode;
-      vid.style.transform = 'scale(' + zoom + ')';
-    }
+    const tr = 'translate(' + cfg.offX + 'px,' + cfg.offY + 'px) scale(' + cfg.zoom + ')';
+    ['studioAvatarImg', 'studioAvatarVid'].forEach((id) => {
+      const el = document.getElementById(id);
+      if (el) { el.style.objectFit = mode; el.style.transform = tr; }
+    });
     const bFit = document.getElementById('btnFitFullscreenLive');
     if (bFit) bFit.innerText = fitCover ? '↔️ Pas' : '↕️ Penuh';
   }
 
+  function adjustScreen(prop, delta) {
+    if (prop === 'zoom') cfg.zoom = Math.max(0.6, Math.min(1.8, +(cfg.zoom + delta).toFixed(2)));
+    if (prop === 'offX') cfg.offX = Math.max(-180, Math.min(180, cfg.offX + delta));
+    if (prop === 'offY') cfg.offY = Math.max(-220, Math.min(220, cfg.offY + delta));
+    if (prop === 'wPct') cfg.wPct = Math.max(60, Math.min(100, cfg.wPct + delta));
+    if (prop === 'hPct') cfg.hPct = Math.max(60, Math.min(100, cfg.hPct + delta));
+    applyMedia();
+  }
+
+  function resetScreen() {
+    cfg = { zoom: 1, offX: 0, offY: 0, wPct: 100, hPct: 100 };
+    fitCover = true; applyMedia();
+  }
   function applyOverlaySafeZone(isFull) {
     const frame = document.getElementById('studioFrame');
     if (!frame) return;
-    const topBar = frame.children[0];
-    const midStack = frame.children[1];
-    const botCap = frame.children[2];
-    if (topBar) topBar.style.padding = isFull ? '52px 14px 6px' : '6px';
-    if (midStack) {
-      midStack.style.margin = isFull ? 'auto 54px 8px 10px' : 'auto 0 0 0';
-      midStack.style.gap = isFull ? '8px' : '3px';
+    if (frame.children[0]) frame.children[0].style.padding = isFull ? '52px 14px 6px' : '6px';
+    if (frame.children[1]) {
+      frame.children[1].style.margin = isFull ? 'auto 54px 8px 10px' : 'auto 0 0 0';
+      frame.children[1].style.gap = isFull ? '8px' : '3px';
     }
-    if (botCap) {
-      botCap.style.padding = isFull ? '10px 56px 145px 14px' : '6px';
-    }
+    if (frame.children[2]) frame.children[2].style.padding = isFull ? '10px 56px 145px 14px' : '6px';
     const szMap = [
-      ['studioCaption', isFull ? '14px' : '9px'],
-      ['studioSubCaption', isFull ? '12.5px' : '8px'],
-      ['karaokeLyricScroll', isFull ? '13px' : '7.5px'],
-      ['qnaAskUser', isFull ? '11px' : '7px'],
-      ['qnaAskText', isFull ? '12.5px' : '8px'],
-      ['etalaseBadgeTxt', isFull ? '11px' : '7px'],
+      ['studioCaption', isFull ? '14px' : '9px'], ['studioSubCaption', isFull ? '12.5px' : '8px'],
+      ['karaokeLyricScroll', isFull ? '13px' : '7.5px'], ['qnaAskUser', isFull ? '11px' : '7px'],
+      ['qnaAskText', isFull ? '12.5px' : '8px'], ['etalaseBadgeTxt', isFull ? '11px' : '7px'],
       ['etalaseTitleTxt', isFull ? '13px' : '8.5px']
     ];
-    szMap.forEach(([id, sz]) => {
-      const el = document.getElementById(id);
-      if (el) el.style.fontSize = sz;
-    });
+    szMap.forEach(([id, sz]) => { const el = document.getElementById(id); if (el) el.style.fontSize = sz; });
   }
+
   function ensureControls() {
     if (barEl) return barEl;
     barEl = document.createElement('div');
     barEl.id = 'fullscreenLiveControls';
-    barEl.style.cssText = 'display:none;position:fixed;top:12px;right:12px;z-index:10002;gap:5px;align-items:center;';
+    barEl.style.cssText = 'display:none;position:fixed;top:10px;right:10px;z-index:10002;gap:4px;flex-wrap:wrap;justify-content:flex-end;max-width:94vw;';
     const mkBtn = (txt, col, fn) => {
       const b = document.createElement('button');
-      b.type = 'button';
-      b.innerText = txt;
-      b.style.cssText = 'padding:6px 9px;border-radius:8px;cursor:pointer;border:1px solid rgba(255,255,255,0.35);background:rgba(15,23,42,0.7);color:' + col + ';font-size:11px;font-weight:bold;';
-      b.onclick = fn;
-      return b;
+      b.type = 'button'; b.innerText = txt;
+      b.style.cssText = 'padding:5px 8px;border-radius:7px;cursor:pointer;border:1px solid rgba(255,255,255,0.35);background:rgba(15,23,42,0.78);color:' + col + ';font-size:10.5px;font-weight:bold;';
+      b.onclick = fn; return b;
     };
-    
-       const bProd = mkBtn('🛍️ Produk', '#34d399', () => {
-      if (window.NicheJualan) window.NicheJualan.cycleNextProduct();
-    });
+    const bSong = mkBtn('🎧 Lagu', '#f0abfc', () => { if (window.HostMusicOverlay) window.HostMusicOverlay.open(); });
+    const bProd = mkBtn('🛍️ Produk', '#34d399', () => { if (window.NicheJualan) window.NicheJualan.cycleNextProduct(); });
     bProd.id = 'btnProdFullscreenLive';
-    const bOut = mkBtn('🔍-', '#e2e8f0', () => { zoom = Math.max(0.7, +(zoom - 0.1).toFixed(1)); applyMedia(); });
-    const bIn = mkBtn('🔍+', '#e2e8f0', () => { zoom = Math.min(1.6, +(zoom + 0.1).toFixed(1)); applyMedia(); });
     const bFit = mkBtn('↔️ Pas', '#38bdf8', () => { fitCover = !fitCover; applyMedia(); });
     bFit.id = 'btnFitFullscreenLive';
     const bExit = mkBtn('✕ Keluar', '#fff', toggle);
-    barEl.append(bProd, bOut, bIn, bFit, bExit);
+    barEl.append(bSong, bProd, bFit, bExit);
     document.body.appendChild(barEl);
     return barEl;
   }
@@ -870,66 +873,62 @@ window.StudioFullscreen = (() => {
     active = !active;
     const bar = ensureControls();
     const bProd = document.getElementById('btnProdFullscreenLive');
-    if (bProd) {
-      const isJualan = window.data && window.data.niche === 'JUALAN';
-      bProd.style.display = isJualan ? 'inline-block' : 'none';
-    }
+    if (bProd) bProd.style.display = (window.data && window.data.niche === 'JUALAN') ? 'inline-block' : 'none';
     if (active) {
       frame.dataset.oldStyle = frame.getAttribute('style') || '';
-      frame.style.cssText = 'position:fixed;inset:0;width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;border-radius:0;border:none;z-index:10000;background:#060913;display:flex;flex-direction:column;justify-content:space-between;overflow:hidden;';
+      frame.style.cssText = 'position:fixed;inset:0;width:100vw;height:100dvh;margin:0;border-radius:0;border:none;z-index:10000;background:#060913;display:flex;flex-direction:column;justify-content:space-between;overflow:hidden;';
       bar.style.display = 'flex';
-zoom = 1;
-      fitCover = true;
-      applyMedia();
-      applyOverlaySafeZone(true);
+      applyMedia(); applyOverlaySafeZone(true);
       if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(() => {});
     } else {
       frame.setAttribute('style', frame.dataset.oldStyle || '');
       bar.style.display = 'none';
-      zoom = 1;
-      fitCover = true;
-      applyMedia();
       applyOverlaySafeZone(false);
       if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => {});
     }
   }
 
-  return { toggle };
+  return { toggle, adjustScreen, resetScreen };
 })();
+
 window.KaraokeDraggable = (() => {
   let ox = 0, oy = 0, sx = 0, sy = 0, dragging = false;
+  let wScale = 100, hPad = 4, fontSz = 10;
+
+  function applyBox() {
+    const el = document.getElementById('studioKaraokeMini');
+    const bar = document.getElementById('karaokeEqBar');
+    const scr = document.getElementById('karaokeLyricScroll');
+    if (!el) return;
+    el.style.width = wScale + '%';
+    el.style.margin = '0 auto';
+    el.style.transform = 'translate(' + ox + 'px,' + oy + 'px)';
+    if (bar) bar.style.padding = hPad + 'px 6px';
+    if (scr) scr.style.fontSize = fontSz + 'px';
+  }
+
+  function resizeBox(dw, dh) {
+    wScale = Math.max(55, Math.min(115, wScale + dw));
+    hPad = Math.max(2, Math.min(26, hPad + dh));
+    fontSz = Math.max(7.5, Math.min(20, +(fontSz + (dh * 0.4)).toFixed(1)));
+    applyBox();
+  }
+
+  function nudgePos(dx, dy) {
+    ox = Math.max(-180, Math.min(180, ox + dx));
+    oy = Math.max(-420, Math.min(120, oy + dy));
+    applyBox();
+  }
 
   function init() {
     const el = document.getElementById('studioKaraokeMini');
     if (!el || el.dataset.dragReady) return;
     el.dataset.dragReady = '1';
-    el.style.touchAction = 'none';
-    el.style.cursor = 'grab';
-    el.style.userSelect = 'none';
-
-    const onStart = (cx, cy) => {
-      dragging = true;
-      el.style.cursor = 'grabbing';
-      sx = cx - ox;
-      sy = cy - oy;
-    };
-    const onMove = (cx, cy) => {
-      if (!dragging) return;
-      const frame = document.getElementById('studioFrame');
-      const maxW = frame ? frame.clientWidth * 0.45 : 160;
-      const maxH = frame ? frame.clientHeight * 0.7 : 380;
-      ox = Math.max(-maxW, Math.min(maxW, cx - sx));
-      oy = Math.max(-maxH, Math.min(80, cy - sy));
-      el.style.transform = 'translate(' + ox + 'px,' + oy + 'px)';
-    };
-    const onEnd = () => { dragging = false; el.style.cursor = 'grab'; };
-
-    el.addEventListener('touchstart', e => {
-      if (e.touches[0]) onStart(e.touches[0].clientX, e.touches[0].clientY);
-    }, { passive: true });
-    el.addEventListener('touchmove', e => {
-      if (e.touches[0]) onMove(e.touches[0].clientX, e.touches[0].clientY);
-    }, { passive: true });
+    const onStart = (cx, cy) => { dragging = true; sx = cx - ox; sy = cy - oy; };
+    const onMove = (cx, cy) => { if (dragging) { ox = cx - sx; oy = cy - sy; applyBox(); } };
+    const onEnd = () => { dragging = false; };
+    el.addEventListener('touchstart', e => { if (e.touches[0]) onStart(e.touches[0].clientX, e.touches[0].clientY); }, { passive: true });
+    el.addEventListener('touchmove', e => { if (e.touches[0]) onMove(e.touches[0].clientX, e.touches[0].clientY); }, { passive: true });
     el.addEventListener('touchend', onEnd);
     el.addEventListener('mousedown', e => onStart(e.clientX, e.clientY));
     window.addEventListener('mousemove', e => onMove(e.clientX, e.clientY));
@@ -937,13 +936,13 @@ window.KaraokeDraggable = (() => {
   }
 
   function resetPos() {
-    ox = 0; oy = 0;
+    ox = 0; oy = 0; wScale = 100; hPad = 4; fontSz = 10;
     const el = document.getElementById('studioKaraokeMini');
-    if (el) el.style.transform = '';
+    if (el) { el.style.width = ''; el.style.transform = ''; }
+    applyBox();
   }
 
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', init);
-  } else init();
-  return { init, resetPos };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+  else init();
+  return { init, resetPos, resizeBox, nudgePos };
 })();
