@@ -364,26 +364,54 @@
 </div>
 
 <div id="s6" class="slide">
-  <h2>6. Konfirmasi & Mulai Live</h2>
-  <p class="sub">Akses gratis aktif selama masa uji coba (Pembayaran QRIS dinonaktifkan sementara)</p>
-  <div class="card" style="margin-bottom:14px;border-color:#10b981;background:rgba(16,185,129,0.12);cursor:default">
-    <p style="font-size:14px;color:#34d399;margin-bottom:6px"><b>🎉 Mode Gratis / Uji Coba Aktif</b></p>
-    <p style="font-size:12px;color:#cbd5e1;line-height:1.5">Anda dapat langsung menjalankan siaran AI Live Streamer secara penuh tanpa perlu melakukan pembayaran QRIS.</p>
-  </div>
-  <div class="grid" style="display:none">
-    <div style="text-align:left">
-      <div class="card sel" style="margin-bottom:8px;display:flex;justify-content:space-between" onclick="pickPkg(this,'Paket 2 Jam - Rp 5.500')"><span>Paket 2 Jam</span><b>Rp 5.500</b></div>
-      <div class="card" style="margin-bottom:8px;display:flex;justify-content:space-between" onclick="pickPkg(this,'Paket 10 Jam - Rp 14.500')"><span>Paket 10 Jam</span><b>Rp 14.500</b></div>
-      <div class="card" style="display:flex;justify-content:space-between" onclick="pickPkg(this,'Paket 50 Jam - Rp 28.000')"><span>Paket 50 Jam</span><b>Rp 28.000</b></div>
-    </div>
-    <div class="card">
-      <p style="font-size:13px;margin-bottom:6px"><b>Pembayaran via QRIS</b></p>
-      <p id="pkgLbl" style="font-size:11px;color:#2dd4bf;margin-bottom:8px">Paket 2 Jam - Rp 5.500</p>
-      <img id="qrisImg" style="background:#fff;padding:6px;border-radius:8px;width:150px;height:150px" src="https://qrserver.com">
+  <h2>6. Ruang Kontrol Host & Live</h2>
+  <p class="sub">Mode Gratis Aktif • Atur layar HP, kotak lirik & koneksi TikTok</p>
+  <div id="s6PreviewSlot" style="display:flex;justify-content:center;margin-bottom:10px"></div>
+  <div class="card" style="margin-bottom:10px;border-color:#2dd4bf;text-align:left;cursor:default;padding:10px">
+    <button type="button" onclick="if(window.TikTokLiveBridge)TikTokLiveBridge.toggle()" style="width:100%;padding:8px;border-radius:8px;border:1px solid #2dd4bf;background:rgba(45,212,191,0.18);color:#2dd4bf;font-size:11px;font-weight:bold;cursor:pointer;margin-bottom:4px">📡 Hubungkan / Putus Live TikTok</button>
+    <div id="s6BridgeInfo" style="font-size:10px;color:#94a3b8;margin-bottom:8px">⚫ Bridge TikTok belum terhubung</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:5px">
+      <button type="button" onclick="if(window.HostMusicOverlay)HostMusicOverlay.open()" style="padding:7px;border-radius:7px;border:1px solid #e879f9;background:rgba(192,38,211,0.2);color:#f0abfc;font-size:10.5px;font-weight:bold;cursor:pointer">🎧 Cari Lagu Manual</button>
+      <button type="button" onclick="if(window.StudioFullscreen)StudioFullscreen.toggle()" style="padding:7px;border-radius:7px;border:1px solid #fbbf24;background:rgba(251,191,36,0.2);color:#fde047;font-size:10.5px;font-weight:bold;cursor:pointer">⛶ Layar Penuh</button>
+      <button type="button" onclick="toggleAutoLoopSim()" style="padding:7px;border-radius:7px;border:1px solid #10b981;background:rgba(16,185,129,0.15);color:#34d399;font-size:10.5px;font-weight:bold;cursor:pointer">🔁 Auto-Loop</button>
+      <button type="button" onclick="stopAllSpeech()" style="padding:7px;border-radius:7px;border:1px solid #475569;background:rgba(30,41,59,0.8);color:#cbd5e1;font-size:10.5px;font-weight:bold;cursor:pointer">⏹️ Stop Suara</button>
     </div>
   </div>
-  <button class="btn btn-green" style="margin-top:14px" onclick="startLive()">🚀 MULAI LIVE SEKARANG</button>
+  <div class="card" style="margin-bottom:10px;border-color:#38bdf8;text-align:left;cursor:default;padding:10px">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+      <b style="font-size:11px;color:#38bdf8">📱 Atur Layar HP Manual</b>
+      <button type="button" onclick="if(window.StudioFullscreen)StudioFullscreen.resetScreen()" style="padding:2px 7px;border-radius:5px;border:1px solid #475569;background:#1e293b;color:#cbd5e1;font-size:9.5px;cursor:pointer">Reset</button>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:4px">
+      <button type="button" onclick="StudioFullscreen.adjustScreen('zoom',0.1)" style="padding:6px 2px;border-radius:6px;border:1px solid #334155;background:#0f172a;color:#fff;font-size:10px">🔍+</button>
+      <button type="button" onclick="StudioFullscreen.adjustScreen('zoom',-0.1)" style="padding:6px 2px;border-radius:6px;border:1px solid #334155;background:#0f172a;color:#fff;font-size:10px">🔍-</button>
+      <button type="button" onclick="StudioFullscreen.adjustScreen('offY',-15)" style="padding:6px 2px;border-radius:6px;border:1px solid #334155;background:#0f172a;color:#fff;font-size:10px">⬆️ Atas</button>
+      <button type="button" onclick="StudioFullscreen.adjustScreen('offY',15)" style="padding:6px 2px;border-radius:6px;border:1px solid #334155;background:#0f172a;color:#fff;font-size:10px">⬇️ Bawah</button>
+      <button type="button" onclick="StudioFullscreen.adjustScreen('offX',-15)" style="padding:6px 2px;border-radius:6px;border:1px solid #334155;background:#0f172a;color:#fff;font-size:10px">⬅️ Kiri</button>
+      <button type="button" onclick="StudioFullscreen.adjustScreen('offX',15)" style="padding:6px 2px;border-radius:6px;border:1px solid #334155;background:#0f172a;color:#fff;font-size:10px">➡️ Kanan</button>
+      <button type="button" onclick="StudioFullscreen.adjustScreen('wPct',-5)" style="padding:6px 2px;border-radius:6px;border:1px solid #334155;background:#0f172a;color:#38bdf8;font-size:10px">↔️ Lebar-</button>
+      <button type="button" onclick="StudioFullscreen.adjustScreen('wPct',5)" style="padding:6px 2px;border-radius:6px;border:1px solid #334155;background:#0f172a;color:#38bdf8;font-size:10px">↔️ Lebar+</button>
+    </div>
+  </div>
+  <div class="card" style="margin-bottom:10px;border-color:#e879f9;text-align:left;cursor:default;padding:10px">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+      <b style="font-size:11px;color:#f0abfc">🎤 Ukuran & Letak Kotak Lirik</b>
+      <button type="button" onclick="if(window.KaraokeDraggable)KaraokeDraggable.resetPos()" style="padding:2px 7px;border-radius:5px;border:1px solid #475569;background:#1e293b;color:#cbd5e1;font-size:9.5px;cursor:pointer">Reset</button>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:4px">
+      <button type="button" onclick="KaraokeDraggable.resizeBox(8,0)" style="padding:6px 2px;border-radius:6px;border:1px solid #334155;background:#0f172a;color:#f0abfc;font-size:10px">↔️ Lebar+</button>
+      <button type="button" onclick="KaraokeDraggable.resizeBox(-8,0)" style="padding:6px 2px;border-radius:6px;border:1px solid #334155;background:#0f172a;color:#f0abfc;font-size:10px">↔️ Lebar-</button>
+      <button type="button" onclick="KaraokeDraggable.resizeBox(0,3)" style="padding:6px 2px;border-radius:6px;border:1px solid #334155;background:#0f172a;color:#34d399;font-size:10px">↕️ Tinggi+</button>
+      <button type="button" onclick="KaraokeDraggable.resizeBox(0,-3)" style="padding:6px 2px;border-radius:6px;border:1px solid #334155;background:#0f172a;color:#34d399;font-size:10px">↕️ Tinggi-</button>
+      <button type="button" onclick="KaraokeDraggable.nudgePos(0,-15)" style="padding:6px 2px;border-radius:6px;border:1px solid #334155;background:#0f172a;color:#fff;font-size:10px">⬆️ Atas</button>
+      <button type="button" onclick="KaraokeDraggable.nudgePos(0,15)" style="padding:6px 2px;border-radius:6px;border:1px solid #334155;background:#0f172a;color:#fff;font-size:10px">⬇️ Bawah</button>
+      <button type="button" onclick="KaraokeDraggable.nudgePos(-15,0)" style="padding:6px 2px;border-radius:6px;border:1px solid #334155;background:#0f172a;color:#fff;font-size:10px">⬅️ Kiri</button>
+      <button type="button" onclick="KaraokeDraggable.nudgePos(15,0)" style="padding:6px 2px;border-radius:6px;border:1px solid #334155;background:#0f172a;color:#fff;font-size:10px">➡️ Kanan</button>
+    </div>
+  </div>
+  <button class="btn btn-green" onclick="startLive()">🚀 MULAI LIVE LAYAR PENUH</button>
 </div>
+
 
 
 <div class="bar" style="justify-content:center;gap:8px;color:#94a3b8;font-size:12px">
@@ -569,7 +597,11 @@ window.go = function(n) {
   if (target) target.classList.add('active');
   const num = document.getElementById('sNum');
   if (num) num.innerText = n;
+  const frame = document.getElementById('studioFrame');
+  const slot = n === 6 ? document.getElementById('s6PreviewSlot') : (n === 5 ? document.getElementById('s5ReviewPreviewSlot') : null);
+  if (frame && slot) slot.appendChild(frame);
 };
+
 
 let ytPlayerObj = null;
 let autoLoopTimer = null;
@@ -781,8 +813,14 @@ function pickPkg(el, txt) {
 }
 
 function startLive() {
-  alert(`🔴 LIVE DIMULAI!\nAkun: ${data.user}\nNiche: ${data.niche} (${data.style})\nPaket: ${data.pkg}`);
+  if (!isAutoLooping && typeof toggleAutoLoopSim === 'function') {
+    toggleAutoLoopSim();
+  }
+  if (window.StudioFullscreen && typeof window.StudioFullscreen.toggle === 'function') {
+    window.StudioFullscreen.toggle();
+  }
 }
+
 </script>
 <script>
 const c = document.getElementById('galaxy'), x = c.getContext('2d');
