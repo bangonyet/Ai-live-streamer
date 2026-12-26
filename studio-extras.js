@@ -622,3 +622,99 @@ window.LiveAutoCta = (() => {
 
   return { start, stop, triggerNow };
 })();
+window.TikTokLiveBridge = (() => {
+  let ws = null, connected = false, q = [], busy = false;
+
+  function setStatus(txt, col) {
+    const el = document.getElementById('ttBridgeStatus');
+    if (el) { el.style.color = col || '#94a3b8'; el.innerText = txt; }
+  }
+
+  function enqueueSpeech(text, subText) {
+    if (!text) return;
+    if (q.length >= 6) q.shift();
+    q.push({ text, subText: subText || text });
+    processQueue();
+  }
+
+  function processQueue() {
+    if (busy || !q.length) return;
+    busy = true;
+    const item = q.shift();
+    const sub = document.getElementById('studioSubCaption');
+    if (sub) sub.innerText = item.subText;
+    if (typeof window.speakTextSafe === 'function') {
+      window.speakTextSafe(item.text, () => {
+        busy = false;
+        setTimeout(processQueue, 450);
+      });
+    } else {
+      busy = false;
+      setTimeout(processQueue, 450);
+    }
+  }
+
+  function handleGift(data) {
+    const u = data.user || 'kak';
+    const g = data.giftName || 'gift';
+    const cnt = Number(data.repeatCount || 1);
+    const giftLabel = cnt > 1 ? cnt + 'x ' + g : g;
+    const msg = [
+      'MasyaAllah, terima kasih banyak ' + u + ' untuk ' + giftLabel + '!',
+      'Semoga rezekinya dilancarkan dan berkah selalu ya!'
+    ].join(' ');
+    enqueueSpeech(msg, '🎁 ' + u + ' mengirim ' + giftLabel);
+  }
+  function handleChat(data) {
+    const u = String(data.user || '@penonton').trim();
+    const m = String(data.comment || '').trim();
+    if (!m) return;
+    const niche = window.data?.niche || 'EDUKASI';
+    if (niche === 'HIBURAN' && /req|request|lagu|nyanyi|putar/i.test(m)) {
+      if (window.KaraokeQueue) window.KaraokeQueue.addFromComment(u, m);
+      enqueueSpeech('Siap kak ' + u + ', lagu request-nya sudah masuk antrean ya!');
+      return;
+    }
+    if (niche === 'JUALAN' && window.NicheJualan) {
+      const num = m.match(/\d+/);
+      const idx = num ? Math.max(0, Math.min((window.data.products?.length || 1) - 1, Number(num[0]) - 1)) : 0;
+      const p = window.data.products?.[idx] || { no: 1, name: 'Produk Promo', script: 'Cek keranjang kuning ya!' };
+      if (typeof window.updateEtalasePreview === 'function') window.updateEtalasePreview(idx);
+      const ans = 'Halo ' + u + ', untuk etalase nomor ' + p.no + ' ' + p.name + ', ' + (p.script || 'stok terbatas kak!');
+      enqueueSpeech(ans);
+      return;
+    }
+    const reply = window.SmartLiveResponder
+      ? window.SmartLiveResponder.replyToComment(u, m, niche)
+      : 'Terima kasih sudah komen ' + u + '!';
+    enqueueSpeech(reply, '💬 ' + u + ': ' + m);
+  }
+
+  function toggle() {
+    if (connected && ws) { ws.close(); return; }
+    const url = 'ws://' + 'localhost' + ':8081';
+    setStatus('⏳ Menghubungkan ke Termux (' + url + ')...', '#38bdf8');
+    try {
+      ws = new WebSocket(url);
+      ws.onopen = () => {
+        connected = true;
+        setStatus('🟢 Terhubung ke Live TikTok (Port 8081)', '#34d399');
+      };
+      ws.onmessage = (ev) => {
+        try {
+          const d = JSON.parse(ev.data);
+          if (d.type === 'chat') handleChat(d);
+          else if (d.type === 'gift') handleGift(d);
+        } catch (e) {}
+      };
+      ws.onerror = () => setStatus('❌ Gagal terhubung! Pastikan server Termux aktif.', '#f87171');
+      ws.onclose = () => {
+        connected = false; q = []; busy = false;
+        setStatus('⚫ Bridge TikTok terputus (Mode Simulasi Manual)', '#94a3b8');
+      };
+    } catch (e) { setStatus('❌ Error WebSocket: ' + e.message, '#f87171'); }
+  }
+
+  return { toggle, enqueueSpeech };
+})();
+
