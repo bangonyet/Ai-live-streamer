@@ -598,7 +598,15 @@ window.LiveAutoCta = (() => {
   }
 
   function triggerNow() {
-    const text = messages[idx % messages.length];
+    const isJualan = window.data && window.data.niche === 'JUALAN';
+    const jualanCta = [
+      'Yang baru bergabung dan mau checkout produk kita,',
+      'langsung klik foto profil di pojok kiri atas ya kak,',
+      'buka tab Showcase lalu ketik nama produk yang tampil di layar!'
+    ].join(' ');
+    const text = (isJualan && idx % 2 === 1)
+      ? jualanCta
+      : messages[idx % messages.length];
     idx++;
     const sub = document.getElementById('studioSubCaption');
     if (sub) sub.innerText = text;
@@ -608,6 +616,7 @@ window.LiveAutoCta = (() => {
       scheduleNext();
     }
   }
+
 
   function start() {
     stop();
@@ -675,15 +684,11 @@ window.TikTokLiveBridge = (() => {
       enqueueSpeech('Siap kak ' + u + ', lagu request-nya sudah masuk antrean ya!');
       return;
     }
-    if (niche === 'JUALAN' && window.NicheJualan) {
-      const num = m.match(/\d+/);
-      const idx = num ? Math.max(0, Math.min((window.data.products?.length || 1) - 1, Number(num[0]) - 1)) : 0;
-      const p = window.data.products?.[idx] || { no: 1, name: 'Produk Promo', script: 'Cek keranjang kuning ya!' };
-      if (typeof window.updateEtalasePreview === 'function') window.updateEtalasePreview(idx);
-      const ans = 'Halo ' + u + ', untuk etalase nomor ' + p.no + ' ' + p.name + ', ' + (p.script || 'stok terbatas kak!');
-      enqueueSpeech(ans);
+        if (niche === 'JUALAN' && window.NicheJualan) {
+      window.NicheJualan.handleComment(u, m);
       return;
     }
+
     const reply = window.SmartLiveResponder
       ? window.SmartLiveResponder.replyToComment(u, m, niche)
       : 'Terima kasih sudah komen ' + u + '!';
@@ -840,12 +845,17 @@ window.StudioFullscreen = (() => {
       b.onclick = fn;
       return b;
     };
+    
+      z    const bProd = mkBtn('🛍️ Produk', '#34d399', () => {
+      if (window.NicheJualan) window.NicheJualan.cycleNextProduct();
+    });
+    bProd.id = 'btnProdFullscreenLive';
     const bOut = mkBtn('🔍-', '#e2e8f0', () => { zoom = Math.max(0.7, +(zoom - 0.1).toFixed(1)); applyMedia(); });
     const bIn = mkBtn('🔍+', '#e2e8f0', () => { zoom = Math.min(1.6, +(zoom + 0.1).toFixed(1)); applyMedia(); });
     const bFit = mkBtn('↔️ Pas', '#38bdf8', () => { fitCover = !fitCover; applyMedia(); });
     bFit.id = 'btnFitFullscreenLive';
     const bExit = mkBtn('✕ Keluar', '#fff', toggle);
-    barEl.append(bOut, bIn, bFit, bExit);
+    barEl.append(bProd, bOut, bIn, bFit, bExit);
     document.body.appendChild(barEl);
     return barEl;
   }
@@ -855,11 +865,16 @@ window.StudioFullscreen = (() => {
     if (!frame) return;
     active = !active;
     const bar = ensureControls();
+    const bProd = document.getElementById('btnProdFullscreenLive');
+    if (bProd) {
+      const isJualan = window.data && window.data.niche === 'JUALAN';
+      bProd.style.display = isJualan ? 'inline-block' : 'none';
+    }
     if (active) {
       frame.dataset.oldStyle = frame.getAttribute('style') || '';
       frame.style.cssText = 'position:fixed;inset:0;width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;border-radius:0;border:none;z-index:10000;background:#060913;display:flex;flex-direction:column;justify-content:space-between;overflow:hidden;';
       bar.style.display = 'flex';
-      zoom = 1;
+oom = 1;
       fitCover = true;
       applyMedia();
       applyOverlaySafeZone(true);
