@@ -846,7 +846,7 @@ window.StudioFullscreen = (() => {
       return b;
     };
     
-      z    const bProd = mkBtn('🛍️ Produk', '#34d399', () => {
+       const bProd = mkBtn('🛍️ Produk', '#34d399', () => {
       if (window.NicheJualan) window.NicheJualan.cycleNextProduct();
     });
     bProd.id = 'btnProdFullscreenLive';
@@ -874,7 +874,7 @@ window.StudioFullscreen = (() => {
       frame.dataset.oldStyle = frame.getAttribute('style') || '';
       frame.style.cssText = 'position:fixed;inset:0;width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;border-radius:0;border:none;z-index:10000;background:#060913;display:flex;flex-direction:column;justify-content:space-between;overflow:hidden;';
       bar.style.display = 'flex';
-oom = 1;
+zoom = 1;
       fitCover = true;
       applyMedia();
       applyOverlaySafeZone(true);
