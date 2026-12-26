@@ -674,21 +674,20 @@ function scheduleNextLoop() {
   autoLoopTimer = setTimeout(() => {
     if (!isAutoLooping) return;
     let nextText = '';
-    if (data.niche === 'JUALAN' && data.products.length > 0) {
-      const idx = loopIndex % data.products.length;
-      const p = data.products[idx];
-      updateEtalasePreview(idx);
-      nextText = `Cek etalase nomor ${p.no}, ${p.name}. ${p.script || 'Buruan di-checkout sebelum kehabisan ya kak!'}`;
-      loopIndex++;
+    if (data.niche === 'JUALAN' && window.NicheJualan) {
+      nextText = window.NicheJualan.getNextPitch();
     } else {
       const lines = (document.getElementById('liveScriptInput')?.value || '')
         .split('\n').map(s => s.trim()).filter(Boolean);
-      nextText = lines.length > 0 ? lines[(loopIndex++) % lines.length] : 'Terima kasih yang sudah bergabung, tulis pertanyaan kalian di kolom komentar ya!';
+      nextText = lines.length > 0
+        ? lines[(loopIndex++) % lines.length]
+        : 'Terima kasih yang sudah bergabung, tulis pertanyaan di komentar ya!';
     }
     document.getElementById('studioSubCaption').innerText = nextText;
     speakTextSafe(nextText, () => scheduleNextLoop());
   }, data.loopDelay || 10000);
 }
+
 
 function extractYouTubeID(url) {
   const reg = /(?:youtube\.com\/(?:[^\/]+\/.+\/|(?:v|e(?:mbed)?)\/|.*[?&]v=)|youtu\.be\/)([^"&?\/\s]{11})/;
@@ -987,8 +986,9 @@ function showBox(id) {
   })();
 </script>
 <script src="avatar-studio.js"></script>
-<script src="studio-extras.js">
-</script>
+<script src="studio-extras.js"></script>
+<script src="niche-jualan.js"></script>
+
   <script>
 window.addEventListener('DOMContentLoaded', async () => {
   if (window.AvatarStudio) {
@@ -1314,44 +1314,7 @@ window.NicheHiburan = {
 
 
 
-window.NicheJualan = {
-  activate() {
-    document.getElementById('boxFiturEdukasi').style.display = 'none';
-    document.getElementById('boxFiturHiburan').style.display = 'none';
-    document.getElementById('boxMateriJualan').style.display = 'block';
-    document.getElementById('studioQnaOverlay').style.display = 'none';
-    document.getElementById('studioKaraokeMini').style.display = 'none';
-    document.getElementById('materiBoxTitle').innerText = '🛍️ Catatan Promo Umum';
-    if (!data.products.length) this.addProductRow();
-  },
-  addProductRow() {
-    const no = data.products.length + 1;
-    data.products.push({ no, name: '', script: '', img: '' });
-    const box = document.getElementById('productListContainer');
-    const row = document.createElement('div');
-    row.style.cssText = 'border:1px solid #334155;border-radius:8px;padding:8px;background:rgba(15,23,42,0.7);';
-    row.innerHTML = '<div style="font-size:11px;font-weight:bold;color:#fbbf24;margin-bottom:4px;">Etalase No. ' + no + '</div><input type="text" placeholder="Nama Produk" oninput="data.products[' + (no - 1) + '].name=this.value;updateEtalasePreview(' + (no - 1) + ')" style="text-align:left;font-size:11px;padding:7px;margin-bottom:4px;"><input type="text" placeholder="Deskripsi singkat / promo" oninput="data.products[' + (no - 1) + '].script=this.value" style="text-align:left;font-size:11px;padding:7px;margin-bottom:0;">';
-    if (box) box.appendChild(row);
-  },
-  handleComment(user, msg) {
-    const m = msg.match(/\d+/);
-    const idx = m ? Math.max(0, Math.min(data.products.length - 1, Number(m[0]) - 1)) : 0;
-    const p = data.products[idx] || { no: 1, name: 'Produk Promo', script: 'Stok terbatas kak!' };
-    updateEtalasePreview(idx);
-    const ans = 'Halo kak ' + user + ', untuk etalase nomor ' + p.no + ' yaitu ' + (p.name || 'Produk Promo') + ', ' + (p.script || 'langsung cek keranjang kuning sekarang ya!');
-    document.getElementById('studioSubCaption').innerText = ans;
-    speakTextSafe(ans);
-  }
-};
 
-window.updateEtalasePreview = function (idx) {
-  const p = data.products[idx];
-  const box = document.getElementById('studioEtalaseOverlay');
-  if (!p || !box) return;
-  box.style.display = 'block';
-  document.getElementById('etalaseBadgeTxt').innerText = '👇 Cek Keranjang • Etalase No. ' + p.no;
-  document.getElementById('etalaseTitleTxt').innerText = p.name || 'Nama Produk';
-};
  function stopUserVoiceRec() {
   if (mediaRec && mediaRec.state !== 'inactive') mediaRec.stop();
   clearInterval(recTimerInt);
