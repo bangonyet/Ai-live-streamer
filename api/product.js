@@ -1,3 +1,52 @@
+function decodeEntities(str) {
+  return String(str || '')
+    .replace(/&amp;/g, '&').replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'").replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>').trim();
+}
+
+function extractMeta(html, prop) {
+  const esc = prop.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const r1 = new RegExp('<meta[^>]+(?:property|name)=["\']' + esc + '["\'][^>]+content=["\']([^"\']+)["\']', 'i');
+  const r2 = new RegExp('<meta[^>]+content=["\']([^"\']+)["\'][^>]+(?:property|name)=["\']' + esc + '["\']', 'i');
+  const m = html.match(r1) || html.match(r2);
+  return m ? m[1] : '';
+}
+
+function titleFromUrl(finalUrl) {
+  try {
+    const u = new URL(finalUrl);
+    const parts = u.pathname.split('/').filter(Boolean);
+    const slug = parts.reverse().find(p => p.includes('-') && p.length > 6 && !/^\d+$/.test(p));
+    if (!slug) return '';
+    return slug.replace(/[-_]+/g, ' ').replace(/\b\w/g, c => c.toUpperCase()).trim();
+  } catch (e) { return ''; }
+}
+
+function cleanProductTitle(raw) {
+  return decodeEntities(raw)
+    .replace(/\s*\|\s*(TikTok|Tokopedia).*$/i, '')
+    .replace(/\s*-\s*(TikTok Shop|Tokopedia).*$/i, '')
+    .replace(/^(Jual|Beli)\s+/i, '')
+    .trim();
+}
+
+async function fetchMetaWithBot(url) {
+  const res = await fetch(url, {
+    redirect: 'follow',
+    headers: {
+      'User-Agent': 'WhatsApp/2.23.20.0',
+      'Accept': 'text/html,application/xhtml+xml',
+      'Accept-Language': 'id-ID,id;q=0.9,en-US;q=0.8'
+    }
+  });
+  const finalUrl = res.url || url;
+  const html = res.ok ? await res.text() : '';
+  const tTag = html.match(/<title[^>]*>([^<]+)<\/title>/i);
+  const rawTitle = extractMeta(html, 'og:title') || (tTag ? tTag[1] : '');
+  const rawImg = extractMeta(html, 'og:image') || extractMeta(html, 'twitter:image') || '';
+  return { finalUrl, rawTitle, rawImg };
+}
 export default async function handler(req, res) {
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Methods', 'GET,OPTIONS');
@@ -9,42 +58,29 @@ export default async function handler(req, res) {
   }
 
   try {
-    const ua = [
-      'Mozilla/5.0 (Linux; Android 13; SM-G991B)',
-      'AppleWebKit/537.36 (KHTML, like Gecko)',
-      'Chrome/122.0.0.0 Mobile Safari/537.36'
-    ].join(' ');
+    const { finalUrl, rawTitle, rawImg } = await fetchMetaWithBot(rawUrl);
+    let title = cleanProductTitle(rawTitle);
+    let image = decodeEntities(rawImg);
 
-    const response = await fetch(rawUrl, {
-      redirect: 'follow',
-      headers: {
-        'User-Agent': ua,
-        'Accept': 'text/html,application/xhtml+xml',
-        'Accept-Language': 'id-ID,id;q=0.9,en-US;q=0.8'
-      }
-    });
-
-    if (!response.ok) {
-      return res.status(502).json({ error: 'Gagal membuka tautan' });
+    if (!title || /tiktok|tokopedia|security|verify|captcha/i.test(title)) {
+      title = titleFromUrl(finalUrl);
     }
 
-    const html = await response.text();
-    const title = extractMeta(html, 'og:title') || extractTitleTag(html);
-    const image = extractMeta(html, 'og:image') || '';
+    if (!title) {
+      const oeUrl = 'https://' + 'www.tiktok' + '.com/oembed?url=' + encodeURIComponent(finalUrl);
+      const oeRes = await fetch(oeUrl);
+      if (oeRes.ok) {
+        const oe = await oeRes.json();
+        title = cleanProductTitle(oe.title || '');
+        if (!image && oe.thumbnail_url) image = oe.thumbnail_url;
+      }
+    }
 
     if (!title) {
       return res.status(404).json({ error: 'Judul produk tidak terbaca' });
     }
 
-    const cleanTitle = decodeEntities(title)
-      .replace(/\s*\|\s*TikTok.*$/i, '')
-      .replace(/\s*-\s*TikTok Shop.*$/i, '')
-      .trim();
-
-    return res.status(200).json({
-      title: cleanTitle,
-      image: decodeEntities(image)
-    });
+    return res.status(200).json({ title, image });
   } catch (err) {
     return res.status(500).json({ error: 'Terjadi kesalahan server' });
   }
