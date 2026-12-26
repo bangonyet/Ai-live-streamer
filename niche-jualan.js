@@ -5,105 +5,222 @@
     currentProductIdx: 0,
 
     activate() {
+      const ids = {
+        boxMateriUmum: 'none', boxMateriJualan: 'block',
+        boxFiturEdukasi: 'none', boxFiturHiburan: 'none',
+        studioQnaOverlay: 'none', studioKaraokeMini: 'none'
+      };
+      Object.keys(ids).forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.style.display = ids[id];
+      });
       const frame = document.getElementById('studioFrame');
-      const boxUmum = document.getElementById('boxMateriUmum');
-      const boxJualan = document.getElementById('boxMateriJualan');
-      const fEdu = document.getElementById('boxFiturEdukasi');
-      const fHib = document.getElementById('boxFiturHiburan');
-      const ovQna = document.getElementById('studioQnaOverlay');
-      const ovKar = document.getElementById('studioKaraokeMini');
-
       if (frame) frame.style.borderColor = '#34d399';
-      if (boxUmum) boxUmum.style.display = 'none';
-      if (boxJualan) boxJualan.style.display = 'block';
-      if (fEdu) fEdu.style.display = 'none';
-      if (fHib) fHib.style.display = 'none';
-      if (ovQna) ovQna.style.display = 'none';
-      if (ovKar) ovKar.style.display = 'none';
-
-      if (global.data && global.data.products.length === 0) this.addProductRow();
+      if (global.data && global.data.products.length === 0) {
+        this.addProductRow();
+      }
       this.previewProduct(0);
     },
 
     addProductRow() {
       if (!global.data) return;
       const no = global.data.products.length + 1;
-      global.data.products.push({ no, name: '', script: '', imgUrl: '' });
+      const idx = no - 1;
+      global.data.products.push({
+        no, name: '', script: '', imgUrl: '', link: ''
+      });
       const container = document.getElementById('productListContainer');
       if (!container) return;
 
-      const idx = no - 1;
       const row = document.createElement('div');
-      row.style.cssText = 'background:rgba(15,23,42,0.85);padding:8px;border-radius:8px;border:1px solid #334155';
-      row.innerHTML =
-        '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:5px">' +
-          '<span style="font-size:11px;color:#fbbf24;font-weight:bold">Etalase No. ' + no + '</span>' +
-          '<label style="font-size:10px;background:#334155;color:#38bdf8;padding:3px 7px;border-radius:5px;cursor:pointer">' +
-            '📷 + Foto Produk<input type="file" accept="image/*" onchange="NicheJualan.setProductPhoto(' + idx + ', this)" style="display:none">' +
-          '</label>' +
-        '</div>' +
-        '<input type="text" placeholder="Nama Produk" oninput="data.products[' + idx + '].name=this.value; NicheJualan.previewProduct(' + idx + ')" style="text-align:left;font-size:11px;padding:7px;margin-bottom:5px">' +
-        '<input type="text" placeholder="Deskripsi / Promo Singkat" oninput="data.products[' + idx + '].script=this.value" style="text-align:left;font-size:11px;padding:7px;margin-bottom:0">';
+      row.id = 'prodRow_' + idx;
+      row.style.cssText = [
+        'background:rgba(15,23,42,0.85);padding:8px;',
+        'border-radius:8px;border:1px solid #334155'
+      ].join('');
+      row.innerHTML = this._buildRowHtml(idx, no);
       container.appendChild(row);
     },
+    _buildRowHtml(idx, no) {
+      return [
+        '<div style="display:flex;justify-content:space-between;',
+        'align-items:center;margin-bottom:5px">',
+        '<span style="font-size:11px;color:#fbbf24;font-weight:bold">',
+        'Produk Showcase #' + no + '</span>',
+        '<label style="font-size:10px;background:#334155;',
+        'color:#38bdf8;padding:3px 7px;border-radius:5px;cursor:pointer">',
+        '📷 Foto Manual<input type="file" accept="image/*" ',
+        'onchange="NicheJualan.setProductPhoto(' + idx + ',this)" ',
+        'style="display:none"></label></div>',
+        '<div style="display:flex;gap:4px;margin-bottom:5px">',
+        '<input type="text" id="prodLink_' + idx + '" ',
+        'placeholder="Tempel link produk TikTok..." ',
+        'style="flex:1;text-align:left;font-size:10.5px;',
+        'padding:6px;margin-bottom:0">',
+        '<button type="button" onclick="NicheJualan.fetchLink(' + idx + ')" ',
+        'style="padding:0 9px;border-radius:6px;border:none;',
+        'background:#0284c7;color:#fff;font-size:10.5px;',
+        'font-weight:bold;cursor:pointer">Ambil</button></div>',
+        '<div id="prodStat_' + idx + '" style="font-size:10px;',
+        'color:#94a3b8;margin-bottom:4px;display:none"></div>',
+        '<input type="text" id="prodName_' + idx + '" ',
+        'placeholder="Nama Produk (untuk dicari di Showcase)" ',
+        'oninput="NicheJualan.onNameInput(' + idx + ',this.value)" ',
+        'style="text-align:left;font-size:11px;padding:7px;margin-bottom:5px">',
+        '<input type="text" placeholder="Keunggulan / Promo Singkat" ',
+        'oninput="data.products[' + idx + '].script=this.value" ',
+        'style="text-align:left;font-size:11px;padding:7px;margin-bottom:0">'
+      ].join('');
+    },
 
+    onNameInput(idx, val) {
+      if (!global.data || !global.data.products[idx]) return;
+      global.data.products[idx].name = val;
+      this.previewProduct(idx);
+    },
+
+    async fetchLink(idx) {
+      const linkEl = document.getElementById('prodLink_' + idx);
+      const stEl = document.getElementById('prodStat_' + idx);
+      const url = (linkEl ? linkEl.value : '').trim();
+      if (!url) return;
+      if (stEl) {
+        stEl.style.display = 'block';
+        stEl.style.color = '#38bdf8';
+        stEl.innerText = '⏳ Mengambil foto & judul produk...';
+      }
+      try {
+        const res = await fetch('/api/product?url=' + encodeURIComponent(url));
+        const json = await res.json();
+        if (!res.ok || !json.title) throw new Error(json.error || 'Gagal');
+        const p = global.data.products[idx];
+        p.name = json.title;
+        p.imgUrl = json.image || p.imgUrl;
+        p.link = url;
+        const nameEl = document.getElementById('prodName_' + idx);
+        if (nameEl) nameEl.value = json.title;
+        if (stEl) {
+          stEl.style.color = '#34d399';
+          stEl.innerText = '✅ Data produk berhasil diambil!';
+        }
+        this.previewProduct(idx);
+      } catch (e) {
+        if (stEl) {
+          stEl.style.color = '#fbbf24';
+          stEl.innerText = '⚠️ Link diblokir, silakan ketik nama manual.';
+        }
+      }
+    },
     setProductPhoto(idx, inp) {
-      if (inp.files && inp.files && global.data && global.data.products[idx]) {
-        global.data.products[idx].imgUrl = URL.createObjectURL(inp.files);
+      const file = inp.files && inp.files[0];
+      if (file && global.data && global.data.products[idx]) {
+        global.data.products[idx].imgUrl = URL.createObjectURL(file);
         this.previewProduct(idx);
       }
     },
 
     previewProduct(idx) {
+      const prods = global.data ? global.data.products : [];
+      if (!prods.length) return;
+      const safeIdx = idx % prods.length;
+      this.currentProductIdx = safeIdx;
+      const p = prods[safeIdx];
+      this.showShowcaseCard(p.name || 'Nama Produk', p.imgUrl || '');
+    },
+
+    showShowcaseCard(title, imgUrl) {
       const ov = document.getElementById('studioEtalaseOverlay');
-      const p = global.data ? global.data.products[idx] : null;
-      this.currentProductIdx = idx;
-      if (ov && p) {
-        ov.style.display = 'block';
-        document.getElementById('etalaseBadgeTxt').innerText = '👇 Cek Keranjang • Etalase No. ' + p.no;
-        document.getElementById('etalaseTitleTxt').innerText = p.name || 'Nama Produk';
-        const imgEl = document.getElementById('etalaseProdImg');
-        if (imgEl) {
-          if (p.imgUrl) { imgEl.src = p.imgUrl; imgEl.style.display = 'block'; }
-          else imgEl.style.display = 'none';
-        }
-        if (global.AvatarStudio && global.AvatarStudio.setActiveProduct) {
-          global.AvatarStudio.setActiveProduct(p.imgUrl || null, 1.0);
+      if (!ov) return;
+      ov.style.display = 'block';
+      const badge = document.getElementById('etalaseBadgeTxt');
+      const titleEl = document.getElementById('etalaseTitleTxt');
+      const imgEl = document.getElementById('etalaseProdImg');
+      if (badge) badge.innerText = '👆 Klik Profil ➔ Buka Showcase ➔ Ketik:';
+      if (titleEl) titleEl.innerText = title;
+      if (imgEl) {
+        if (imgUrl) {
+          imgEl.src = imgUrl;
+          imgEl.style.display = 'block';
+        } else {
+          imgEl.style.display = 'none';
         }
       }
+      if (global.AvatarStudio && global.AvatarStudio.setActiveProduct) {
+        global.AvatarStudio.setActiveProduct(imgUrl || null, 1.0);
+      }
+    },
+
+    cycleNextProduct() {
+      const prods = global.data ? global.data.products : [];
+      if (!prods.length) return;
+      const nextIdx = (this.currentProductIdx + 1) % prods.length;
+      this.previewProduct(nextIdx);
+      const p = prods[nextIdx];
+      const txt = [
+        'Sekarang kita bahas ' + (p.name || 'produk pilihan') + '.',
+        'Cara checkout-nya klik profil di pojok kiri atas,',
+        'buka Showcase lalu ketik ' + (p.name || 'nama produknya') + '.'
+      ].join(' ');
+      const sub = document.getElementById('studioSubCaption');
+      if (sub) sub.innerText = txt;
+      if (typeof global.speakTextSafe === 'function') global.speakTextSafe(txt);
     },
     getNextPitch() {
       const prods = global.data ? global.data.products : [];
       if (!prods.length) {
-        return 'Yuk kak langsung cek keranjang kuning di bawah sebelum kehabisan stok promonya!';
+        return [
+          'Mau checkout? Klik foto profil di pojok kiri atas,',
+          'buka menu Showcase dan cari produk favorit kalian ya!'
+        ].join(' ');
       }
       const idx = this.currentProductIdx % prods.length;
       const p = prods[idx];
       this.previewProduct(idx);
       this.currentProductIdx = idx + 1;
-      return `Cek etalase nomor ${p.no}, ${p.name || 'produk pilihan kami'}. ${p.script || 'Buruan di-checkout sebelum kehabisan ya kak!'}`;
+      const nama = p.name || 'produk rekomendasi kami';
+      return [
+        'Yuk cek ' + nama + '.',
+        (p.script || 'Stok promo hari ini terbatas banget.'),
+        'Klik profil di pojok kiri atas, buka Showcase,',
+        'lalu ketik ' + nama + ' di kolom pencarian ya kak!'
+      ].join(' ');
     },
 
-    handleSpillComment(user, msg) {
-      const cleanName = (user || '@penonton').replace('@', '');
+    handleComment(user, msg) {
+      const cleanName = String(user || '@penonton').replace('@', '');
+      const rawMsg = String(msg || '').trim();
       const prods = global.data ? global.data.products : [];
-      const numMatch = String(msg || '').toLowerCase().match(/(?:no|nomor|etalase)\s*(\d+)/);
-      let idx = numMatch ? (parseInt(numMatch, 10) - 1) : 0;
-      if (idx < 0 || idx >= prods.length) idx = 0;
+      const foundIdx = prods.findIndex(p =>
+        p.name && rawMsg.toLowerCase().includes(p.name.toLowerCase())
+      );
 
-      const prod = prods[idx];
       let reply = '';
-      if (prod && prod.name) {
-        this.previewProduct(idx);
-        reply = 'Halo kak ' + cleanName + '! Ini dia etalase nomor ' + prod.no + ', ' + prod.name + '. '
-          + (prod.script || 'Stok promonya terbatas banget, langsung klik keranjang kuning sekarang ya kak!');
+      if (foundIdx >= 0) {
+        const prod = prods[foundIdx];
+        this.previewProduct(foundIdx);
+        reply = [
+          'Halo kak ' + cleanName + ', untuk ' + prod.name + ',',
+          (prod.script || 'ready stok siap kirim kak!'),
+          'Langsung klik profil di pojok kiri atas, buka Showcase,',
+          'lalu ketik ' + prod.name + ' ya kak!'
+        ].join(' ');
       } else {
-        reply = 'Halo kak ' + cleanName + ', selamat datang di live shopping kami! Langsung cek keranjang kuning di bawah ya kak!';
+        const keyword = rawMsg
+          .replace(/^(spill|ada|mau|cari|tanya|spillkan|tolong)\s+/i, '')
+          .trim() || 'Produk Pilihan';
+        this.showShowcaseCard(keyword, '');
+        reply = [
+          'Halo kak ' + cleanName + ', untuk ' + keyword + ',',
+          'silakan klik foto profil di pojok kiri atas,',
+          'buka menu Showcase lalu ketik ' + keyword + ' ya kak!'
+        ].join(' ');
       }
 
       const sub = document.getElementById('studioSubCaption');
       if (sub) sub.innerText = reply;
-      if (typeof global.speakTextSafe === 'function') global.speakTextSafe(reply);
+      if (typeof global.speakTextSafe === 'function') {
+        global.speakTextSafe(reply);
+      }
     }
   };
 
