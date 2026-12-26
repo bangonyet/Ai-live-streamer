@@ -370,12 +370,18 @@
   <div class="card" style="margin-bottom:10px;border-color:#2dd4bf;text-align:left;cursor:default;padding:10px">
     <button type="button" onclick="if(window.TikTokLiveBridge)TikTokLiveBridge.toggle()" style="width:100%;padding:8px;border-radius:8px;border:1px solid #2dd4bf;background:rgba(45,212,191,0.18);color:#2dd4bf;font-size:11px;font-weight:bold;cursor:pointer;margin-bottom:4px">📡 Hubungkan / Putus Live TikTok</button>
     <div id="s6BridgeInfo" style="font-size:10px;color:#94a3b8;margin-bottom:8px">⚫ Bridge TikTok belum terhubung</div>
-    <div style="display:grid;grid-template-columns:1fr 1fr;gap:5px">
+       <div style="display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-bottom:6px">
       <button type="button" onclick="if(window.HostMusicOverlay)HostMusicOverlay.open()" style="padding:7px;border-radius:7px;border:1px solid #e879f9;background:rgba(192,38,211,0.2);color:#f0abfc;font-size:10.5px;font-weight:bold;cursor:pointer">🎧 Cari Lagu Manual</button>
       <button type="button" onclick="if(window.StudioFullscreen)StudioFullscreen.toggle()" style="padding:7px;border-radius:7px;border:1px solid #fbbf24;background:rgba(251,191,36,0.2);color:#fde047;font-size:10.5px;font-weight:bold;cursor:pointer">⛶ Layar Penuh</button>
       <button type="button" onclick="toggleAutoLoopSim()" style="padding:7px;border-radius:7px;border:1px solid #10b981;background:rgba(16,185,129,0.15);color:#34d399;font-size:10.5px;font-weight:bold;cursor:pointer">🔁 Auto-Loop</button>
       <button type="button" onclick="stopAllSpeech()" style="padding:7px;border-radius:7px;border:1px solid #475569;background:rgba(30,41,59,0.8);color:#cbd5e1;font-size:10.5px;font-weight:bold;cursor:pointer">⏹️ Stop Suara</button>
     </div>
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:4px">
+      <button type="button" onclick="if(window.StudioVisualFx)StudioVisualFx.setMode('aura')" style="padding:6px 2px;border-radius:6px;border:1px solid #38bdf8;background:rgba(56,189,248,0.18);color:#67e8f9;font-size:10px;font-weight:bold;cursor:pointer">✨ Aura Elektrik</button>
+      <button type="button" onclick="if(window.StudioVisualFx)StudioVisualFx.setMode('bunga')" style="padding:6px 2px;border-radius:6px;border:1px solid #f472b6;background:rgba(244,114,182,0.18);color:#f9a8d4;font-size:10px;font-weight:bold;cursor:pointer">🌸 Bunga Jatuh</button>
+      <button type="button" onclick="if(window.StudioVisualFx)StudioVisualFx.setMode('off')" style="padding:6px 2px;border-radius:6px;border:1px solid #475569;background:#0f172a;color:#94a3b8;font-size:10px;cursor:pointer">🚫 Tanpa Efek</button>
+    </div>
+
   </div>
   <div class="card" style="margin-bottom:10px;border-color:#38bdf8;text-align:left;cursor:default;padding:10px">
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
@@ -873,8 +879,10 @@ function addM() {
 for (let i = 0; i < 9; i++) { addM(); mt[i].y = Math.random() * h; mt[i].x = Math.random() * w; }
 
 (function loop() {
+  if (window.pauseGalaxyLoop) { requestAnimationFrame(loop); return; }
   drawGalaxy();
   st.forEach(s => {
+
     s.a += .03;
     x.globalAlpha = .45 + Math.abs(Math.sin(s.a)) * .55;
     x.fillStyle = s.c; x.beginPath(); x.arc(s.x, s.y, s.r, 0, 7); x.fill();
