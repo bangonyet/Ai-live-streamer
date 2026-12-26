@@ -799,6 +799,34 @@ window.StudioFullscreen = (() => {
     if (bFit) bFit.innerText = fitCover ? '↔️ Pas' : '↕️ Penuh';
   }
 
+  function applyOverlaySafeZone(isFull) {
+    const frame = document.getElementById('studioFrame');
+    if (!frame) return;
+    const topBar = frame.children[0];
+    const midStack = frame.children[1];
+    const botCap = frame.children[2];
+    if (topBar) topBar.style.padding = isFull ? '52px 14px 6px' : '6px';
+    if (midStack) {
+      midStack.style.margin = isFull ? 'auto 54px 8px 10px' : 'auto 0 0 0';
+      midStack.style.gap = isFull ? '8px' : '3px';
+    }
+    if (botCap) {
+      botCap.style.padding = isFull ? '10px 56px 145px 14px' : '6px';
+    }
+    const szMap = [
+      ['studioCaption', isFull ? '14px' : '9px'],
+      ['studioSubCaption', isFull ? '12.5px' : '8px'],
+      ['karaokeLyricScroll', isFull ? '13px' : '7.5px'],
+      ['qnaAskUser', isFull ? '11px' : '7px'],
+      ['qnaAskText', isFull ? '12.5px' : '8px'],
+      ['etalaseBadgeTxt', isFull ? '11px' : '7px'],
+      ['etalaseTitleTxt', isFull ? '13px' : '8.5px']
+    ];
+    szMap.forEach(([id, sz]) => {
+      const el = document.getElementById(id);
+      if (el) el.style.fontSize = sz;
+    });
+  }
   function ensureControls() {
     if (barEl) return barEl;
     barEl = document.createElement('div');
@@ -834,6 +862,7 @@ window.StudioFullscreen = (() => {
       zoom = 1;
       fitCover = true;
       applyMedia();
+      applyOverlaySafeZone(true);
       if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(() => {});
     } else {
       frame.setAttribute('style', frame.dataset.oldStyle || '');
@@ -841,10 +870,10 @@ window.StudioFullscreen = (() => {
       zoom = 1;
       fitCover = true;
       applyMedia();
+      applyOverlaySafeZone(false);
       if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => {});
     }
   }
 
   return { toggle };
 })();
-
