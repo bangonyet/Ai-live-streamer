@@ -722,7 +722,6 @@ window.TikTokLiveBridge = (() => {
   return { toggle, enqueueSpeech };
 })();
 
-
 window.StudioVideoLoop = (() => {
   let vidEl = null, curUrl = '', isMir = false, curScale = 1;
 
@@ -731,105 +730,6 @@ window.StudioVideoLoop = (() => {
     const sx = isMir ? -curScale : curScale;
     vidEl.style.transform = 'scale(' + sx + ', ' + curScale + ')';
   }
-window.StudioFullscreen = (() => {
-  let active = false, barEl = null, fitCover = true;
-
-  function applyFit() {
-    const mode = fitCover ? 'cover' : 'contain';
-    const img = document.getElementById('studioAvatarImg');
-    const vid = document.getElementById('studioAvatarVid');
-    if (img) img.style.objectFit = mode;
-    if (vid) vid.style.objectFit = mode;
-    const bFit = document.getElementById('btnFitFullscreenLive');
-    if (bFit) bFit.innerText = fitCover ? '↔️ Pas Layar' : '↕️ Penuh';
-  }
-
-  function ensureControls() {
-    if (barEl) return barEl;
-    barEl = document.createElement('div');
-    barEl.id = 'fullscreenLiveControls';
-    barEl.style.cssText = [
-      'display:none;position:fixed;top:12px;right:12px;z-index:10002;',
-      'gap:6px;align-items:center;'
-    ].join('');
-    const btnFit = document.createElement('button');
-    btnFit.id = 'btnFitFullscreenLive';
-    btnFit.type = 'button';
-    btnFit.innerText = '↔️ Pas Layar';
-    btnFit.style.cssText = [
-      'padding:6px 10px;border-radius:8px;cursor:pointer;',
-      'border:1px solid rgba(56,189,248,0.5);',
-      'background:rgba(15,23,42,0.65);color:#38bdf8;',
-      'font-size:11px;font-weight:bold;backdrop-filter:blur(4px);'
-    ].join('');
-    btnFit.onclick = () => { fitCover = !fitCover; applyFit(); };
-    const btnExit = document.createElement('button');
-    btnExit.id = 'btnExitFullscreenLive';
-    btnExit.type = 'button';
-    btnExit.innerText = '✕ Keluar';
-    btnExit.style.cssText = [
-      'padding:6px 10px;border-radius:8px;cursor:pointer;',
-      'border:1px solid rgba(255,255,255,0.35);',
-      'background:rgba(15,23,42,0.65);color:#fff;',
-      'font-size:11px;font-weight:bold;backdrop-filter:blur(4px);'
-    ].join('');
-    btnExit.onclick = toggle;
-    barEl.append(btnFit, btnExit);
-    document.body.appendChild(barEl);
-    return barEl;
-  }
-  function scaleTexts(isFull) {
-    const map = [
-      ['studioCaption', isFull ? '14px' : '9px'],
-      ['studioSubCaption', isFull ? '12px' : '8px'],
-      ['karaokeLyricScroll', isFull ? '12px' : '7.5px'],
-      ['qnaAskUser', isFull ? '10px' : '7px'],
-      ['qnaAskText', isFull ? '12px' : '8px'],
-      ['etalaseBadgeTxt', isFull ? '10px' : '7px'],
-      ['etalaseTitleTxt', isFull ? '12px' : '8.5px']
-    ];
-    map.forEach(([id, sz]) => {
-      const el = document.getElementById(id);
-      if (el) el.style.fontSize = sz;
-    });
-  }
-
-  function toggle() {
-    const frame = document.getElementById('studioFrame');
-    if (!frame) return;
-    active = !active;
-    const bar = ensureControls();
-    if (active) {
-      frame.dataset.oldStyle = frame.getAttribute('style') || '';
-      frame.style.cssText = [
-        'position:fixed;inset:0;width:100vw;height:100dvh;',
-        'max-width:none;max-height:none;margin:0;border-radius:0;',
-        'border:none;z-index:10000;background-color:#060913;',
-        'display:flex;flex-direction:column;justify-content:space-between;',
-        'overflow:hidden;'
-      ].join('');
-      bar.style.display = 'flex';
-      fitCover = true;
-      applyFit();
-      scaleTexts(true);
-      if (document.documentElement.requestFullscreen) {
-        document.documentElement.requestFullscreen().catch(() => {});
-      }
-    } else {
-      frame.setAttribute('style', frame.dataset.oldStyle || '');
-      bar.style.display = 'none';
-      fitCover = true;
-      applyFit();
-      scaleTexts(false);
-      if (document.fullscreenElement && document.exitFullscreen) {
-        document.exitFullscreen().catch(() => {});
-      }
-    }
-  }
-
-  return { toggle };
-})();
-
 
   function ensureVideo() {
     const frame = document.getElementById('studioFrame');
@@ -879,5 +779,72 @@ window.StudioFullscreen = (() => {
   }
 
   return { loadVideo, clearVideo, syncState };
+})();
+window.StudioFullscreen = (() => {
+  let active = false, barEl = null, fitCover = true, zoom = 1;
+
+  function applyMedia() {
+    const mode = fitCover ? 'cover' : 'contain';
+    const img = document.getElementById('studioAvatarImg');
+    const vid = document.getElementById('studioAvatarVid');
+    if (img) {
+      img.style.objectFit = mode;
+      img.style.transform = 'scale(' + zoom + ')';
+    }
+    if (vid) {
+      vid.style.objectFit = mode;
+      vid.style.transform = 'scale(' + zoom + ')';
+    }
+    const bFit = document.getElementById('btnFitFullscreenLive');
+    if (bFit) bFit.innerText = fitCover ? '↔️ Pas' : '↕️ Penuh';
+  }
+
+  function ensureControls() {
+    if (barEl) return barEl;
+    barEl = document.createElement('div');
+    barEl.id = 'fullscreenLiveControls';
+    barEl.style.cssText = 'display:none;position:fixed;top:12px;right:12px;z-index:10002;gap:5px;align-items:center;';
+    const mkBtn = (txt, col, fn) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.innerText = txt;
+      b.style.cssText = 'padding:6px 9px;border-radius:8px;cursor:pointer;border:1px solid rgba(255,255,255,0.35);background:rgba(15,23,42,0.7);color:' + col + ';font-size:11px;font-weight:bold;';
+      b.onclick = fn;
+      return b;
+    };
+    const bOut = mkBtn('🔍-', '#e2e8f0', () => { zoom = Math.max(0.7, +(zoom - 0.1).toFixed(1)); applyMedia(); });
+    const bIn = mkBtn('🔍+', '#e2e8f0', () => { zoom = Math.min(1.6, +(zoom + 0.1).toFixed(1)); applyMedia(); });
+    const bFit = mkBtn('↔️ Pas', '#38bdf8', () => { fitCover = !fitCover; applyMedia(); });
+    bFit.id = 'btnFitFullscreenLive';
+    const bExit = mkBtn('✕ Keluar', '#fff', toggle);
+    barEl.append(bOut, bIn, bFit, bExit);
+    document.body.appendChild(barEl);
+    return barEl;
+  }
+
+  function toggle() {
+    const frame = document.getElementById('studioFrame');
+    if (!frame) return;
+    active = !active;
+    const bar = ensureControls();
+    if (active) {
+      frame.dataset.oldStyle = frame.getAttribute('style') || '';
+      frame.style.cssText = 'position:fixed;inset:0;width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;border-radius:0;border:none;z-index:10000;background:#060913;display:flex;flex-direction:column;justify-content:space-between;overflow:hidden;';
+      bar.style.display = 'flex';
+      zoom = 1;
+      fitCover = true;
+      applyMedia();
+      if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(() => {});
+    } else {
+      frame.setAttribute('style', frame.dataset.oldStyle || '');
+      bar.style.display = 'none';
+      zoom = 1;
+      fitCover = true;
+      applyMedia();
+      if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => {});
+    }
+  }
+
+  return { toggle };
 })();
 
