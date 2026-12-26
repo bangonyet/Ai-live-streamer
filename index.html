@@ -409,6 +409,26 @@ async function loadFaceModels() {
   }
 }
 
+async function detectPrimaryFaces(sourceEl) {
+  const opts = new faceapi.TinyFaceDetectorOptions({
+    inputSize: 416,
+    scoreThreshold: 0.52
+  });
+  const raw = await faceapi.detectAllFaces(sourceEl, opts);
+  if (raw.length <= 1) return raw;
+  const sorted = raw.slice().sort((a, b) => {
+    const areaA = a.box.width * a.box.height;
+    const areaB = b.box.width * b.box.height;
+    return areaB - areaA;
+  });
+  const mainArea = sorted[0].box.width * sorted[0].box.height;
+  return sorted.filter((d, idx) => {
+    if (idx === 0) return true;
+    const area = d.box.width * d.box.height;
+    return area >= mainArea * 0.35;
+  });
+}
+
 async function startFaceScan() {
   const st = document.getElementById('scanStat');
   const btn = document.getElementById('btnScan');
@@ -425,17 +445,19 @@ async function startFaceScan() {
     btn.innerText = '🔄 Coba Lagi';
     return;
   }
- st.style.color = '#38bdf8';
-  st.innerText = '📷 Meminta izin kamera HP... Klik "Izinkan / Allow".';
+  st.style.color = '#38bdf8';
+  st.innerText = '📷 Meminta izin kamera HP... Klik Izinkan.';
   try {
-    camStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' } });
+    camStream = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: 'user' }
+    });
     vid.srcObject = camStream;
     vid.style.display = 'block';
     document.getElementById('camPlaceholder').style.display = 'none';
     vid.onloadedmetadata = () => {
       clearInterval(scanInterval);
       scanInterval = setInterval(async () => {
-        const det = await faceapi.detectAllFaces(vid, new faceapi.TinyFaceDetectorOptions({ inputSize: 320, scoreThreshold: 0.3 }));
+        const det = await detectPrimaryFaces(vid);
         if (det.length === 1) {
           clearInterval(scanInterval);
           const sn = document.createElement('canvas');
@@ -444,9 +466,13 @@ async function startFaceScan() {
           sn.getContext('2d').drawImage(vid, 0, 0, sn.width, sn.height);
           const snapUrl = sn.toDataURL('image/jpeg', 0.92);
           const fBox = det[0].box;
-         window.savedAvatarFile = null;
-          window.savedAvatarData = { src: snapUrl, box: fBox, w: sn.width, h: sn.height };
-          if (typeof window.setAvatarPhoto === 'function') window.setAvatarPhoto(snapUrl, fBox, sn.width, sn.height);
+          window.savedAvatarFile = null;
+          window.savedAvatarData = {
+            src: snapUrl, box: fBox, w: sn.width, h: sn.height
+          };
+          if (typeof window.setAvatarPhoto === 'function') {
+            window.setAvatarPhoto(snapUrl, fBox, sn.width, sn.height);
+          }
           if (camStream) camStream.getTracks().forEach(t => t.stop());
           st.style.color = '#34d399';
           st.innerText = '✅ Wajah Terverifikasi! Membuka Studio...';
@@ -464,10 +490,12 @@ async function startFaceScan() {
     btn.disabled = false;
     btn.innerText = '🔄 Coba Kamera Lagi';
     st.style.color = '#f87171';
-    st.innerHTML = '⚠️ <b>Akses Kamera Ditolak!</b> Gunakan tombol <b>Upload / Selfie</b> di samping.';
+    st.innerHTML = [
+      '⚠️ <b>Akses Kamera Ditolak!</b>',
+      'Gunakan tombol <b>Upload / Selfie</b> di samping.'
+    ].join(' ');
   }
 }
-
 async function verifyUpload(inp) {
   const st = document.getElementById('scanStat');
   if (!inp.files || !inp.files[0]) return;
@@ -483,26 +511,36 @@ async function verifyUpload(inp) {
   im.src = URL.createObjectURL(inp.files[0]);
   im.style.display = 'block';
   im.onload = async () => {
-    const det = await faceapi.detectAllFaces(im, new faceapi.TinyFaceDetectorOptions({ inputSize: 320, scoreThreshold: 0.3 }));
+    const det = await detectPrimaryFaces(im);
     if (det.length === 1) {
       const fBox = det[0].box;
-     window.savedAvatarFile = inp.files[0];
-      window.savedAvatarData = { src: im.src, box: fBox, w: im.naturalWidth, h: im.naturalHeight };
-      if (typeof window.setAvatarPhoto === 'function') window.setAvatarPhoto(im.src, fBox, im.naturalWidth, im.naturalHeight);
+      window.savedAvatarFile = inp.files[0];
+      window.savedAvatarData = {
+        src: im.src, box: fBox,
+        w: im.naturalWidth, h: im.naturalHeight
+      };
+      if (typeof window.setAvatarPhoto === 'function') {
+        window.setAvatarPhoto(
+          im.src, fBox, im.naturalWidth, im.naturalHeight
+        );
+      }
       clearInterval(scanInterval);
       if (camStream) camStream.getTracks().forEach(t => t.stop());
       st.style.color = '#34d399';
       st.innerText = '✅ Foto Wajah Valid! Membuka Studio...';
       setTimeout(() => window.go(3), 1200);
     } else if (det.length > 1) {
+      inp.value = '';
       st.style.color = '#ef4444';
       st.innerText = '⚠️ Foto berisi lebih dari 1 wajah!';
     } else {
+      inp.value = '';
       st.style.color = '#ef4444';
-      st.innerText = '❌ Wajah tidak terdeteksi! Gunakan foto jelas.';
+      st.innerText = '❌ Wajah tidak terdeteksi! Gunakan foto lebih jelas.';
     }
   };
 }
+
 </script>
 <script>
 window.onerror = (msg, src, line) => {
