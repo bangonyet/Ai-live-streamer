@@ -280,10 +280,11 @@ function cleanSongTitle(raw) {
     if (st) { st.style.color = col || '#94a3b8'; st.innerText = msg; }
   }
 
-    function selectTrack(it) {
+     function selectTrack(it) {
     setStatus('🎵 Memutar: ' + it.title, '#34d399');
+    const isHiburan = window.data && window.data.niche === 'HIBURAN';
     const mini = document.getElementById('studioKaraokeMini');
-    if (mini) mini.style.display = 'block';
+    if (mini) mini.style.display = isHiburan ? 'block' : 'none';
     if (window.KaraokeLrc) {
       window.KaraokeLrc.resetAll();
       const scr = document.getElementById('karaokeLyricScroll');
@@ -292,10 +293,13 @@ function cleanSongTitle(raw) {
     if (typeof window.playHostMusicTrack === 'function') {
       window.playHostMusicTrack(it.videoId, it.title);
     }
-    const q = cleanSongTitle(it.title) || it.title;
-    if (window.KaraokeLrc) window.KaraokeLrc.searchLrclib(q);
+    if (isHiburan && window.KaraokeLrc) {
+      const q = cleanSongTitle(it.title) || it.title;
+      window.KaraokeLrc.searchLrclib(q);
+    }
     close();
   }
+
 
 
   async function search() {
@@ -891,4 +895,55 @@ zoom = 1;
   }
 
   return { toggle };
+})();
+window.KaraokeDraggable = (() => {
+  let ox = 0, oy = 0, sx = 0, sy = 0, dragging = false;
+
+  function init() {
+    const el = document.getElementById('studioKaraokeMini');
+    if (!el || el.dataset.dragReady) return;
+    el.dataset.dragReady = '1';
+    el.style.touchAction = 'none';
+    el.style.cursor = 'grab';
+    el.style.userSelect = 'none';
+
+    const onStart = (cx, cy) => {
+      dragging = true;
+      el.style.cursor = 'grabbing';
+      sx = cx - ox;
+      sy = cy - oy;
+    };
+    const onMove = (cx, cy) => {
+      if (!dragging) return;
+      const frame = document.getElementById('studioFrame');
+      const maxW = frame ? frame.clientWidth * 0.45 : 160;
+      const maxH = frame ? frame.clientHeight * 0.7 : 380;
+      ox = Math.max(-maxW, Math.min(maxW, cx - sx));
+      oy = Math.max(-maxH, Math.min(80, cy - sy));
+      el.style.transform = 'translate(' + ox + 'px,' + oy + 'px)';
+    };
+    const onEnd = () => { dragging = false; el.style.cursor = 'grab'; };
+
+    el.addEventListener('touchstart', e => {
+      if (e.touches[0]) onStart(e.touches[0].clientX, e.touches[0].clientY);
+    }, { passive: true });
+    el.addEventListener('touchmove', e => {
+      if (e.touches[0]) onMove(e.touches[0].clientX, e.touches[0].clientY);
+    }, { passive: true });
+    el.addEventListener('touchend', onEnd);
+    el.addEventListener('mousedown', e => onStart(e.clientX, e.clientY));
+    window.addEventListener('mousemove', e => onMove(e.clientX, e.clientY));
+    window.addEventListener('mouseup', onEnd);
+  }
+
+  function resetPos() {
+    ox = 0; oy = 0;
+    const el = document.getElementById('studioKaraokeMini');
+    if (el) el.style.transform = '';
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init);
+  } else init();
+  return { init, resetPos };
 })();
