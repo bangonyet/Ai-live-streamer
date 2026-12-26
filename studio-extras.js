@@ -726,6 +726,44 @@ window.StudioVideoLoop = (() => {
     const sx = isMir ? -curScale : curScale;
     vidEl.style.transform = 'scale(' + sx + ', ' + curScale + ')';
   }
+window.StudioFullscreen = (() => {
+  let active = false, exitBtn = null;
+
+  function ensureExitBtn() {
+    if (exitBtn) return exitBtn;
+    exitBtn = document.createElement('button');
+    exitBtn.id = 'btnExitFullscreenLive';
+    exitBtn.type = 'button';
+    exitBtn.innerText = '✕ Keluar Layar Penuh';
+    exitBtn.style.cssText = 'display:none;position:fixed;top:12px;right:12px;z-index:10002;padding:6px 10px;border-radius:8px;border:1px solid rgba(255,255,255,0.35);background:rgba(15,23,42,0.55);color:#fff;font-size:11px;font-weight:bold;cursor:pointer;backdrop-filter:blur(4px);';
+    exitBtn.onclick = toggle;
+    document.body.appendChild(exitBtn);
+    return exitBtn;
+  }
+
+  function toggle() {
+    const frame = document.getElementById('studioFrame');
+    if (!frame) return;
+    active = !active;
+    const btn = ensureExitBtn();
+    if (active) {
+      frame.dataset.oldStyle = frame.getAttribute('style') || '';
+      frame.style.cssText = 'position:fixed;inset:0;width:100vw;height:100vh;max-width:none;aspect-ratio:auto;border-radius:0;border:none;z-index:10000;background-color:#060913;display:flex;flex-direction:column;justify-content:space-between;overflow:hidden;';
+      btn.style.display = 'block';
+      if (document.documentElement.requestFullscreen) {
+        document.documentElement.requestFullscreen().catch(() => {});
+      }
+    } else {
+      frame.setAttribute('style', frame.dataset.oldStyle || '');
+      btn.style.display = 'none';
+      if (document.fullscreenElement && document.exitFullscreen) {
+        document.exitFullscreen().catch(() => {});
+      }
+    }
+  }
+
+  return { toggle };
+})();
 
   function ensureVideo() {
     const frame = document.getElementById('studioFrame');
