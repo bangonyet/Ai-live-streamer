@@ -1375,15 +1375,25 @@ function stopAllSpeech() {
 function testAIVoice() {
   syncLiveMateri();
   const defaultOpening = {
-    EDUKASI: 'Halo semuanya! Selamat datang di live edukasi hari ini. Jangan lupa tap-tap layar dan follow akun ini ya!',
-    HIBURAN: 'Halo guys! Gimana kabarnya hari ini? Yuk ngobrol seru bareng aku di live kali ini!',
-    JUALAN: 'Halo kak! Selamat datang di live shopping kami, stok promo hari ini terbatas banget, yuk cek keranjang kuning sekarang!'
+    EDUKASI: [
+      'Halo semuanya! Selamat datang di live edukasi hari ini.',
+      'Jangan lupa tap-tap layar dan follow akun ini ya!'
+    ].join(' '),
+    HIBURAN: [
+      'Halo guys! Gimana kabarnya hari ini?',
+      'Yuk ngobrol seru bareng aku di live kali ini!'
+    ].join(' '),
+    JUALAN: [
+      'Halo kak! Selamat datang di live shopping kami, stok promo terbatas.',
+      'Cara checkout klik profil di pojok kiri atas lalu buka tab Showcase ya!'
+    ].join(' ')
   };
   const teksOpening = data.opening || defaultOpening[data.niche || 'EDUKASI'];
   document.getElementById('studioSubCaption').innerText = teksOpening;
   speakTextSafe(teksOpening);
   if (window.LiveAutoCta) window.LiveAutoCta.start();
 }
+
 
 function toggleAutoLoopSim() {
   const btn = document.getElementById('btnAutoLoop');
