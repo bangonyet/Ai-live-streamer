@@ -692,22 +692,26 @@ window.TikTokLiveBridge = (() => {
 
   function toggle() {
     if (connected && ws) { ws.close(); return; }
+    const uname = (window.data?.user || '').trim();
     const url = 'ws://' + 'localhost' + ':8081';
     setStatus('⏳ Menghubungkan ke Termux (' + url + ')...', '#38bdf8');
     try {
       ws = new WebSocket(url);
       ws.onopen = () => {
         connected = true;
-        setStatus('🟢 Terhubung ke Live TikTok (Port 8081)', '#34d399');
+        setStatus('🟢 Bridge Aktif • Menyambung ke ' + (uname || 'Live') + '...', '#34d399');
+        if (uname) ws.send(JSON.stringify({ type: 'connect', username: uname }));
       };
       ws.onmessage = (ev) => {
         try {
           const d = JSON.parse(ev.data);
           if (d.type === 'chat') handleChat(d);
           else if (d.type === 'gift') handleGift(d);
+          else if (d.type === 'status') setStatus('🟢 ' + d.text, '#34d399');
+          else if (d.type === 'error') setStatus('⚠️ TikTok: ' + d.text, '#fbbf24');
         } catch (e) {}
       };
-      ws.onerror = () => setStatus('❌ Gagal terhubung! Pastikan server Termux aktif.', '#f87171');
+      ws.onerror = () => setStatus('❌ Gagal terhubung! Pastikan Termux terbuka.', '#f87171');
       ws.onclose = () => {
         connected = false; q = []; busy = false;
         setStatus('⚫ Bridge TikTok terputus (Mode Simulasi Manual)', '#94a3b8');
@@ -717,6 +721,7 @@ window.TikTokLiveBridge = (() => {
 
   return { toggle, enqueueSpeech };
 })();
+
 
 window.StudioVideoLoop = (() => {
   let vidEl = null, curUrl = '', isMir = false, curScale = 1;
