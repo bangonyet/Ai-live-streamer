@@ -193,10 +193,12 @@
           <button type="button" id="btnRatio169" onclick="setStudioAspectRatio('16:9')" style="font-size:10px;padding:3px 7px;border-radius:5px;border:1px solid #475569;background:#1e293b;color:#94a3b8;cursor:pointer;">16:9</button>
         </div>
       </div>
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:10px;">
-        <button type="button" id="btnMirrorRight" onclick="setStudioMirror(false)" style="padding:7px 4px;border-radius:7px;border:1.5px solid #fbbf24;background:rgba(251,191,36,0.2);color:#fff;font-size:10.5px;font-weight:bold;cursor:pointer;">➡️ Normal</button>
-        <button type="button" id="btnMirrorLeft" onclick="setStudioMirror(true)" style="padding:7px 4px;border-radius:7px;border:1px solid #334155;background:#0f172a;color:#cbd5e1;font-size:10.5px;font-weight:bold;cursor:pointer;">⬅️ Mirror</button>
-      </div>
+         <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:6px;">
+      <label class="btn" style="margin:0;padding:8px 4px;font-size:10.5px;border-color:#c084fc;text-align:center;display:block;cursor:pointer;">📥 Upload Hasil Download<input type="file" accept="image/*" onchange="uploadCustomStudioAvatar(this)" style="display:none;"></label>
+      <button type="button" class="btn" style="margin:0;padding:8px 4px;font-size:10.5px;border-color:#94a3b8;" onclick="useOrigAvatarPhoto()">📷 Pakai Foto Asli</button>
+    </div>
+    <label class="btn" style="margin:0;padding:8px;font-size:10.5px;border-color:#f59e0b;background:rgba(245,158,11,0.15);color:#fde68a;text-align:center;display:block;cursor:pointer;">🎬 Upload Video Loop (5-10 dtk • Anti-Statis)<input type="file" accept="video/mp4,video/webm" onchange="if(window.StudioVideoLoop)StudioVideoLoop.loadVideo(this)" style="display:none;"></label>
+
             <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
         <span style="font-size:11.5px;font-weight:bold;color:#34d399;">🔍 Zoom Gambar</span>
         <button type="button" onclick="resetHostTransform()" style="background:#1e293b;border:1px solid #475569;color:#cbd5e1;font-size:10px;padding:3px 7px;border-radius:5px;cursor:pointer;">Reset</button>
@@ -974,7 +976,9 @@ window.openExternalStudioAi = async function () {
 window.open('https://' + 'gemini.google' + '.com/app', '_blank');
 };
 
+
 window.useOrigAvatarPhoto = async function () {
+  if (window.StudioVideoLoop) window.StudioVideoLoop.clearVideo();
   if (window.AvatarStudio) await window.AvatarStudio.useOriginalPhoto();
   const box = document.getElementById('avatarStudioNotice');
   if (box) {
@@ -986,6 +990,7 @@ window.useOrigAvatarPhoto = async function () {
 window.uploadCustomStudioAvatar = async function (inp) {
   if (!inp.files || !inp.files[0] || !window.AvatarStudio) return;
   try {
+    if (window.StudioVideoLoop) window.StudioVideoLoop.clearVideo();
     await window.AvatarStudio.uploadCustomStudioPhoto(inp.files[0]);
     const box = document.getElementById('avatarStudioNotice');
     if (box) {
