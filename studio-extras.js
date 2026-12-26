@@ -856,13 +856,15 @@ window.StudioFullscreen = (() => {
       b.style.cssText = 'padding:5px 8px;border-radius:7px;cursor:pointer;border:1px solid rgba(255,255,255,0.35);background:rgba(15,23,42,0.78);color:' + col + ';font-size:10.5px;font-weight:bold;';
       b.onclick = fn; return b;
     };
+       const bFx = mkBtn('✨ Aura', '#67e8f9', () => { if (window.StudioVisualFx) window.StudioVisualFx.cycleMode(); });
+    bFx.id = 'btnFxFullscreenLive';
     const bSong = mkBtn('🎧 Lagu', '#f0abfc', () => { if (window.HostMusicOverlay) window.HostMusicOverlay.open(); });
     const bProd = mkBtn('🛍️ Produk', '#34d399', () => { if (window.NicheJualan) window.NicheJualan.cycleNextProduct(); });
     bProd.id = 'btnProdFullscreenLive';
     const bFit = mkBtn('↔️ Pas', '#38bdf8', () => { fitCover = !fitCover; applyMedia(); });
     bFit.id = 'btnFitFullscreenLive';
     const bExit = mkBtn('✕ Keluar', '#fff', toggle);
-    barEl.append(bSong, bProd, bFit, bExit);
+    barEl.append(bFx, bSong, bProd, bFit, bExit);
     document.body.appendChild(barEl);
     return barEl;
   }
@@ -871,6 +873,7 @@ window.StudioFullscreen = (() => {
     const frame = document.getElementById('studioFrame');
     if (!frame) return;
     active = !active;
+    window.pauseGalaxyLoop = active;
     const bar = ensureControls();
     const bProd = document.getElementById('btnProdFullscreenLive');
     if (bProd) bProd.style.display = (window.data && window.data.niche === 'JUALAN') ? 'inline-block' : 'none';
@@ -887,6 +890,7 @@ window.StudioFullscreen = (() => {
       if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => {});
     }
   }
+
 
   return { toggle, adjustScreen, resetScreen };
 })();
@@ -945,4 +949,89 @@ window.KaraokeDraggable = (() => {
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
   else init();
   return { init, resetPos, resizeBox, nudgePos };
+})();
+window.StudioVisualFx = (() => {
+  let mode = 'aura', layer = null, styleEl = null;
+
+  function ensureCss() {
+    if (styleEl) return;
+    styleEl = document.createElement('style');
+    styleEl.textContent = [
+      '@keyframes fxPetalFall{0%{transform:translateY(-12%) rotate(0deg);opacity:0}',
+      '15%{opacity:.85}85%{opacity:.85}100%{transform:translateY(112vh) rotate(340deg);opacity:0}}',
+      '@keyframes fxAuraPulse{0%,100%{opacity:.45;transform:scale(1)}50%{opacity:.95;transform:scale(1.03)}}',
+      '@keyframes fxSparkRise{0%{transform:translateY(30px) scale(.7);opacity:0}',
+      '50%{opacity:.9}100%{transform:translateY(-70px) scale(1.2);opacity:0}}'
+    ].join('');
+    document.head.appendChild(styleEl);
+  }
+
+  function ensureLayer() {
+    const frame = document.getElementById('studioFrame');
+    if (!frame) return null;
+    ensureCss();
+    if (!layer) {
+      layer = document.createElement('div');
+      layer.id = 'studioFxLayer';
+      layer.style.cssText = 'position:absolute;inset:0;z-index:2;pointer-events:none;overflow:hidden;';
+      frame.insertBefore(layer, frame.children[1] || null);
+    }
+    return layer;
+  }
+
+  function renderPetals(box) {
+    box.innerHTML = '';
+    const icons = ['🌸', '🌺', '💮', '🍃'];
+    for (let i = 0; i < 11; i++) {
+      const p = document.createElement('span');
+      p.innerText = icons[i % icons.length];
+      const left = (i * 9 + 4) % 95;
+      const dur = 6 + (i % 5) * 1.4;
+      const del = -(i * 0.9);
+      const sz = 12 + (i % 3) * 4;
+      p.style.cssText = 'position:absolute;top:-24px;left:' + left + '%;font-size:' + sz + 'px;' +
+        'animation:fxPetalFall ' + dur + 's linear ' + del + 's infinite;filter:drop-shadow(0 0 4px rgba(244,114,182,.5));';
+      box.appendChild(p);
+    }
+  }
+  function renderAura(box) {
+    box.innerHTML = '';
+    const rim = document.createElement('div');
+    rim.style.cssText = 'position:absolute;inset:0;box-shadow:inset 0 0 28px rgba(56,189,248,.65),inset 0 0 60px rgba(168,85,247,.35);' +
+      'animation:fxAuraPulse 2.6s ease-in-out infinite;';
+    const bodyGlow = document.createElement('div');
+    bodyGlow.style.cssText = 'position:absolute;left:15%;right:15%;top:18%;bottom:8%;border-radius:50%;' +
+      'background:radial-gradient(ellipse at center,rgba(56,189,248,.18) 0%,rgba(192,132,252,.14) 55%,transparent 75%);' +
+      'animation:fxAuraPulse 2s ease-in-out infinite;';
+    box.append(rim, bodyGlow);
+    for (let i = 0; i < 8; i++) {
+      const sp = document.createElement('span');
+      const left = 18 + (i * 9);
+      const top = 35 + (i % 4) * 14;
+      sp.style.cssText = 'position:absolute;left:' + left + '%;top:' + top + '%;width:4px;height:14px;border-radius:4px;' +
+        'background:linear-gradient(180deg,#67e8f9,#c084fc);box-shadow:0 0 8px #38bdf8;' +
+        'animation:fxSparkRise ' + (1.8 + (i % 3) * 0.6) + 's ease-in-out ' + (i * 0.3) + 's infinite;';
+      box.appendChild(sp);
+    }
+  }
+
+  function setMode(nextMode) {
+    mode = nextMode || 'off';
+    const box = ensureLayer();
+    if (!box) return;
+    if (mode === 'bunga') renderPetals(box);
+    else if (mode === 'aura') renderAura(box);
+    else box.innerHTML = '';
+    const lbl = document.getElementById('btnFxFullscreenLive');
+    if (lbl) lbl.innerText = mode === 'aura' ? '✨ Aura' : (mode === 'bunga' ? '🌸 Bunga' : '🚫 Efek');
+  }
+
+  function cycleMode() {
+    const order = ['aura', 'bunga', 'off'];
+    setMode(order[(order.indexOf(mode) + 1) % order.length]);
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => setMode('aura'));
+  else setMode('aura');
+  return { setMode, cycleMode };
 })();
