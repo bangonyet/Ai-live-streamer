@@ -1067,12 +1067,17 @@ window.addEventListener('DOMContentLoaded', async () => {
       window.AvatarStudio.setFaceImage(window.savedAvatarData.src);
     }
   }
-   if (window.StudioFullscreen && window.StudioFullscreen.toggle) {
+
+  if (window.StudioFullscreen && window.StudioFullscreen.toggle) {
     const _origFsToggle = window.StudioFullscreen.toggle;
     window.StudioFullscreen.toggle = function() {
       _origFsToggle();
-      const isFull = !!document.getElementById('fullscreenLiveControls') &&
-        document.getElementById('fullscreenLiveControls').style.display === 'flex';
+      const ctrl = document.getElementById('fullscreenLiveControls');
+      const isFull = ctrl && ctrl.style.display === 'flex';
+      const s6El = document.getElementById('s6');
+      const lockEl = document.getElementById('lockNoticeBar');
+      if (s6El) s6El.style.visibility = isFull ? 'hidden' : 'visible';
+      if (lockEl) lockEl.style.display = 'none';
       const curSlide = document.getElementById('sNum')?.innerText;
       if (window.StudioFrameGesture) {
         window.StudioFrameGesture.setEnabled(isFull || curSlide === '6');
