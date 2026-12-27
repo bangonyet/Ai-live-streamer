@@ -368,65 +368,35 @@
 </div>
 
 <div id="s6" class="slide">
-  <h2>6. Ruang Kontrol Host & Live</h2>
-  <p class="sub">Mode Gratis Aktif • Atur layar HP, kotak lirik & koneksi TikTok</p>
+  <h2>6. Ruang Kontrol Host &amp; Live</h2>
+  <p class="sub">Mode Gratis Aktif • Geser &amp; cubit layar host atau kotak lirik</p>
   <div id="s6PreviewSlot" style="display:flex;justify-content:center;margin-bottom:10px"></div>
   <div class="card" style="margin-bottom:10px;border-color:#2dd4bf;text-align:left;cursor:default;padding:10px">
     <button type="button" onclick="if(window.TikTokLiveBridge)TikTokLiveBridge.toggle()" style="width:100%;padding:8px;border-radius:8px;border:1px solid #2dd4bf;background:rgba(45,212,191,0.18);color:#2dd4bf;font-size:11px;font-weight:bold;cursor:pointer;margin-bottom:4px">📡 Hubungkan / Putus Live TikTok</button>
     <div id="s6BridgeInfo" style="font-size:10px;color:#94a3b8;margin-bottom:8px">⚫ Bridge TikTok belum terhubung</div>
-       <div style="display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-bottom:6px">
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-bottom:6px">
       <button type="button" onclick="if(window.HostMusicOverlay)HostMusicOverlay.open()" style="padding:7px;border-radius:7px;border:1px solid #e879f9;background:rgba(192,38,211,0.2);color:#f0abfc;font-size:10.5px;font-weight:bold;cursor:pointer">🎧 Cari Lagu Manual</button>
       <button type="button" onclick="if(window.StudioFullscreen)StudioFullscreen.toggle()" style="padding:7px;border-radius:7px;border:1px solid #fbbf24;background:rgba(251,191,36,0.2);color:#fde047;font-size:10.5px;font-weight:bold;cursor:pointer">⛶ Layar Penuh</button>
       <button type="button" onclick="toggleAutoLoopSim()" style="padding:7px;border-radius:7px;border:1px solid #10b981;background:rgba(16,185,129,0.15);color:#34d399;font-size:10.5px;font-weight:bold;cursor:pointer">🔁 Auto-Loop</button>
       <button type="button" onclick="stopAllSpeech()" style="padding:7px;border-radius:7px;border:1px solid #475569;background:rgba(30,41,59,0.8);color:#cbd5e1;font-size:10.5px;font-weight:bold;cursor:pointer">⏹️ Stop Suara</button>
     </div>
-    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:4px">
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin-bottom:6px">
       <button type="button" onclick="if(window.StudioVisualFx)StudioVisualFx.setMode('aura')" style="padding:6px 2px;border-radius:6px;border:1px solid #38bdf8;background:rgba(56,189,248,0.18);color:#67e8f9;font-size:10px;font-weight:bold;cursor:pointer">✨ Aura Elektrik</button>
       <button type="button" onclick="if(window.StudioVisualFx)StudioVisualFx.setMode('bunga')" style="padding:6px 2px;border-radius:6px;border:1px solid #f472b6;background:rgba(244,114,182,0.18);color:#f9a8d4;font-size:10px;font-weight:bold;cursor:pointer">🌸 Bunga Jatuh</button>
       <button type="button" onclick="if(window.StudioVisualFx)StudioVisualFx.setMode('off')" style="padding:6px 2px;border-radius:6px;border:1px solid #475569;background:#0f172a;color:#94a3b8;font-size:10px;cursor:pointer">🚫 Tanpa Efek</button>
     </div>
-
-  </div>
-  <div class="card" style="margin-bottom:10px;border-color:#38bdf8;text-align:left;cursor:default;padding:10px">
-    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
-      <b style="font-size:11px;color:#38bdf8">📱 Atur Layar HP Manual</b>
-      <button type="button" onclick="if(window.StudioFullscreen)StudioFullscreen.resetScreen()" style="padding:2px 7px;border-radius:5px;border:1px solid #475569;background:#1e293b;color:#cbd5e1;font-size:9.5px;cursor:pointer">Reset</button>
-    </div>
-    <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:4px">
-      <button type="button" onclick="StudioFullscreen.adjustScreen('zoom',0.1)" style="padding:6px 2px;border-radius:6px;border:1px solid #334155;background:#0f172a;color:#fff;font-size:10px">🔍+</button>
-      <button type="button" onclick="StudioFullscreen.adjustScreen('zoom',-0.1)" style="padding:6px 2px;border-radius:6px;border:1px solid #334155;background:#0f172a;color:#fff;font-size:10px">🔍-</button>
-      <button type="button" onclick="StudioFullscreen.adjustScreen('offY',-15)" style="padding:6px 2px;border-radius:6px;border:1px solid #334155;background:#0f172a;color:#fff;font-size:10px">⬆️ Atas</button>
-      <button type="button" onclick="StudioFullscreen.adjustScreen('offY',15)" style="padding:6px 2px;border-radius:6px;border:1px solid #334155;background:#0f172a;color:#fff;font-size:10px">⬇️ Bawah</button>
-      <button type="button" onclick="StudioFullscreen.adjustScreen('offX',-15)" style="padding:6px 2px;border-radius:6px;border:1px solid #334155;background:#0f172a;color:#fff;font-size:10px">⬅️ Kiri</button>
-      <button type="button" onclick="StudioFullscreen.adjustScreen('offX',15)" style="padding:6px 2px;border-radius:6px;border:1px solid #334155;background:#0f172a;color:#fff;font-size:10px">➡️ Kanan</button>
-      <button type="button" onclick="StudioFullscreen.adjustScreen('wPct',-5)" style="padding:6px 2px;border-radius:6px;border:1px solid #334155;background:#0f172a;color:#38bdf8;font-size:10px">↔️ Lebar-</button>
-      <button type="button" onclick="StudioFullscreen.adjustScreen('wPct',5)" style="padding:6px 2px;border-radius:6px;border:1px solid #334155;background:#0f172a;color:#38bdf8;font-size:10px">↔️ Lebar+</button>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:4px">
+      <button type="button" onclick="if(window.StudioFrameGesture)StudioFrameGesture.reset()" style="padding:6px;border-radius:6px;border:1px solid #475569;background:#1e293b;color:#38bdf8;font-size:10px;font-weight:bold;cursor:pointer">🔄 Reset Layar Host</button>
+      <button type="button" onclick="if(window.KaraokeDraggable)KaraokeDraggable.resetPos()" style="padding:6px;border-radius:6px;border:1px solid #475569;background:#1e293b;color:#f0abfc;font-size:10px;font-weight:bold;cursor:pointer">🔄 Reset Kotak Lirik</button>
     </div>
   </div>
-  <div class="card" style="margin-bottom:10px;border-color:#e879f9;text-align:left;cursor:default;padding:10px">
-    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
-      <b style="font-size:11px;color:#f0abfc">🎤 Ukuran & Letak Kotak Lirik</b>
-      <button type="button" onclick="if(window.KaraokeDraggable)KaraokeDraggable.resetPos()" style="padding:2px 7px;border-radius:5px;border:1px solid #475569;background:#1e293b;color:#cbd5e1;font-size:9.5px;cursor:pointer">Reset</button>
-    </div>
-    <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:4px">
-      <button type="button" onclick="KaraokeDraggable.resizeBox(8,0)" style="padding:6px 2px;border-radius:6px;border:1px solid #334155;background:#0f172a;color:#f0abfc;font-size:10px">↔️ Lebar+</button>
-      <button type="button" onclick="KaraokeDraggable.resizeBox(-8,0)" style="padding:6px 2px;border-radius:6px;border:1px solid #334155;background:#0f172a;color:#f0abfc;font-size:10px">↔️ Lebar-</button>
-      <button type="button" onclick="KaraokeDraggable.resizeBox(0,3)" style="padding:6px 2px;border-radius:6px;border:1px solid #334155;background:#0f172a;color:#34d399;font-size:10px">↕️ Tinggi+</button>
-      <button type="button" onclick="KaraokeDraggable.resizeBox(0,-3)" style="padding:6px 2px;border-radius:6px;border:1px solid #334155;background:#0f172a;color:#34d399;font-size:10px">↕️ Tinggi-</button>
-      <button type="button" onclick="KaraokeDraggable.nudgePos(0,-15)" style="padding:6px 2px;border-radius:6px;border:1px solid #334155;background:#0f172a;color:#fff;font-size:10px">⬆️ Atas</button>
-      <button type="button" onclick="KaraokeDraggable.nudgePos(0,15)" style="padding:6px 2px;border-radius:6px;border:1px solid #334155;background:#0f172a;color:#fff;font-size:10px">⬇️ Bawah</button>
-      <button type="button" onclick="KaraokeDraggable.nudgePos(-15,0)" style="padding:6px 2px;border-radius:6px;border:1px solid #334155;background:#0f172a;color:#fff;font-size:10px">⬅️ Kiri</button>
-      <button type="button" onclick="KaraokeDraggable.nudgePos(15,0)" style="padding:6px 2px;border-radius:6px;border:1px solid #334155;background:#0f172a;color:#fff;font-size:10px">➡️ Kanan</button>
-    </div>
-  </div>
+  <div id="qrBox" style="display:none"></div>
   <button class="btn btn-green" onclick="startLive()">🚀 MULAI LIVE LAYAR PENUH</button>
 </div>
-
-
-
-<div class="bar" style="justify-content:center;gap:8px;color:#94a3b8;font-size:12px">
+<div id="lockNoticeBar" class="bar" style="justify-content:center;gap:8px;color:#94a3b8;font-size:12px">
   <span>🔒 Alur Terkunci Berurutan • Selesaikan tiap tahap untuk lanjut</span>
 </div>
+
 <script src="https://unpkg.com/face-api.js@0.22.2/dist/face-api.min.js"></script>
 <script>
 let camStream = null, modelsLoaded = false, scanInterval = null;
@@ -601,17 +571,21 @@ window.data = window.data || {
   opening: '',
   pkg: 'Paket 2 Jam - Rp 5.500'
 };
+
 window.go = function(n) {
   document.querySelectorAll('.slide').forEach(s => s.classList.remove('active'));
   const target = document.getElementById('s' + n);
   if (target) target.classList.add('active');
   const num = document.getElementById('sNum');
   if (num) num.innerText = n;
+  const lockBar = document.getElementById('lockNoticeBar');
+  if (lockBar) lockBar.style.display = (n === 6) ? 'none' : 'flex';
   const frame = document.getElementById('studioFrame');
   const slot = n === 6 ? document.getElementById('s6PreviewSlot') : (n === 5 ? document.getElementById('s5ReviewPreviewSlot') : null);
   if (frame && slot) slot.appendChild(frame);
+  if (window.StudioFrameGesture) window.StudioFrameGesture.setEnabled(n === 6);
+  if (window.KaraokeDraggable) window.KaraokeDraggable.init();
 };
-
 
 let ytPlayerObj = null;
 let autoLoopTimer = null;
@@ -822,6 +796,22 @@ function pickPkg(el, txt) {
   if (lbl) lbl.innerText = txt;
 }
 
+window.StudioVisualFx = {
+  setMode(m) {
+    if (!window.StudioLiveEffects) return;
+    const map = { aura: 'lamp', bunga: 'flower', both: 'both', off: 'off' };
+    window.StudioLiveEffects.setMode(map[m] || m || 'off');
+  },
+  cycleMode() {
+    if (!window.StudioLiveEffects) return;
+    window.StudioLiveEffects.cycle();
+    const cur = window.StudioLiveEffects.getMode();
+    const lbl = { both: '✨ Aura+Bunga', lamp: '✨ Aura ON', flower: '🌸 Bunga ON', off: '✨ Aura' };
+    const b = document.getElementById('btnFxFullscreenLive');
+    if (b) b.innerText = lbl[cur] || '✨ Aura';
+  }
+};
+
 function startLive() {
   if (!isAutoLooping && typeof toggleAutoLoopSim === 'function') {
     toggleAutoLoopSim();
@@ -829,7 +819,10 @@ function startLive() {
   if (window.StudioFullscreen && typeof window.StudioFullscreen.toggle === 'function') {
     window.StudioFullscreen.toggle();
   }
+  if (window.StudioFrameGesture) window.StudioFrameGesture.setEnabled(true);
+  if (window.KaraokeDraggable) window.KaraokeDraggable.init();
 }
+
 
 </script>
 <script>
@@ -1055,6 +1048,20 @@ window.addEventListener('DOMContentLoaded', async () => {
       window.AvatarStudio.setFaceImage(window.savedAvatarData.src);
     }
   }
+   if (window.StudioFullscreen && window.StudioFullscreen.toggle) {
+    const _origFsToggle = window.StudioFullscreen.toggle;
+    window.StudioFullscreen.toggle = function() {
+      _origFsToggle();
+      const isFull = !!document.getElementById('fullscreenLiveControls') &&
+        document.getElementById('fullscreenLiveControls').style.display === 'flex';
+      const curSlide = document.getElementById('sNum')?.innerText;
+      if (window.StudioFrameGesture) {
+        window.StudioFrameGesture.setEnabled(isFull || curSlide === '6');
+      }
+      if (window.KaraokeDraggable) window.KaraokeDraggable.init();
+    };
+  }
+
   const firstNiche = document.querySelector('.niche-btn.sel');
   if (firstNiche) window.selectNiche(firstNiche, 'EDUKASI');
 });
