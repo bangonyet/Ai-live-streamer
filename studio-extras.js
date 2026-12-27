@@ -792,59 +792,65 @@ window.StudioVideoLoop = (() => {
 
   return { loadVideo, clearVideo, syncState };
 })();
+
 window.StudioFullscreen = (() => {
-  let active = false, barEl = null, fitCover = true;
-  let cfg = { zoom: 1, offX: 0, offY: 0, wPct: 100, hPct: 100 };
+  let active = false, barEl = null, fitCover = true, zoom = 1;
+  let prevParent = null, prevNext = null;
 
   function applyMedia() {
-    const frame = document.getElementById('studioFrame');
-    if (frame && active) {
-      frame.style.width = cfg.wPct + 'vw';
-      frame.style.height = cfg.hPct + 'dvh';
-      frame.style.left = ((100 - cfg.wPct) / 2) + 'vw';
-      frame.style.top = ((100 - cfg.hPct) / 2) + 'dvh';
-    }
     const mode = fitCover ? 'cover' : 'contain';
-    const tr = 'translate(' + cfg.offX + 'px,' + cfg.offY + 'px) scale(' + cfg.zoom + ')';
     ['studioAvatarImg', 'studioAvatarVid'].forEach((id) => {
       const el = document.getElementById(id);
-      if (el) { el.style.objectFit = mode; el.style.transform = tr; }
+      if (el) {
+        el.style.objectFit = mode;
+        el.style.transform = 'scale(' + zoom + ')';
+      }
     });
     const bFit = document.getElementById('btnFitFullscreenLive');
     if (bFit) bFit.innerText = fitCover ? '↔️ Pas' : '↕️ Penuh';
   }
 
-  function adjustScreen(prop, delta) {
-    if (prop === 'zoom') cfg.zoom = Math.max(0.6, Math.min(1.8, +(cfg.zoom + delta).toFixed(2)));
-    if (prop === 'offX') cfg.offX = Math.max(-180, Math.min(180, cfg.offX + delta));
-    if (prop === 'offY') cfg.offY = Math.max(-220, Math.min(220, cfg.offY + delta));
-    if (prop === 'wPct') cfg.wPct = Math.max(60, Math.min(100, cfg.wPct + delta));
-    if (prop === 'hPct') cfg.hPct = Math.max(60, Math.min(100, cfg.hPct + delta));
-    applyMedia();
-  }
-
-  function resetScreen() {
-    cfg = { zoom: 1, offX: 0, offY: 0, wPct: 100, hPct: 100 };
-    fitCover = true; applyMedia();
-  }
   function applyOverlaySafeZone(isFull) {
-    const frame = document.getElementById('studioFrame');
-    if (!frame) return;
-    if (frame.children[0]) frame.children[0].style.padding = isFull ? '52px 14px 6px' : '6px';
-    if (frame.children[1]) {
-      frame.children[1].style.margin = isFull ? 'auto 54px 8px 10px' : 'auto 0 0 0';
-      frame.children[1].style.gap = isFull ? '8px' : '3px';
+    const top = document.getElementById('studioNicheBadge')?.parentElement;
+    const mid = document.getElementById('studioKaraokeMini')?.parentElement;
+    const bot = document.getElementById('studioCaption')?.parentElement;
+    if (top) top.style.padding = isFull ? '52px 14px 6px' : '6px';
+    if (mid) {
+      mid.style.margin = isFull ? 'auto 54px 8px 10px' : 'auto 0 0 0';
+      mid.style.gap = isFull ? '8px' : '3px';
     }
-    if (frame.children[2]) frame.children[2].style.padding = isFull ? '10px 56px 145px 14px' : '6px';
-    const szMap = [
-      ['studioCaption', isFull ? '14px' : '9px'], ['studioSubCaption', isFull ? '12.5px' : '8px'],
-      ['karaokeLyricScroll', isFull ? '13px' : '7.5px'], ['qnaAskUser', isFull ? '11px' : '7px'],
-      ['qnaAskText', isFull ? '12.5px' : '8px'], ['etalaseBadgeTxt', isFull ? '11px' : '7px'],
-      ['etalaseTitleTxt', isFull ? '13px' : '8.5px']
-    ];
-    szMap.forEach(([id, sz]) => { const el = document.getElementById(id); if (el) el.style.fontSize = sz; });
+    if (bot) bot.style.padding = isFull ? '10px 56px 145px 14px' : '6px';
+    const sz = [['studioCaption', 14, 9], ['studioSubCaption', 12.5, 8],
+      ['karaokeLyricScroll', 13, 7.5], ['qnaAskUser', 11, 7],
+      ['qnaAskText', 12.5, 8], ['etalaseBadgeTxt', 11, 7], ['etalaseTitleTxt', 13, 8.5]];
+    sz.forEach(([id, f, n]) => {
+      const el = document.getElementById(id);
+      if (el) el.style.fontSize = (isFull ? f : n) + 'px';
+    });
   }
 
+  function ensureControls() {
+    if (barEl) return barEl;
+    barEl = document.createElement('div');
+    barEl.id = 'fullscreenLiveControls';
+    barEl.style.cssText = 'display:none;position:fixed;top:12px;right:12px;z-index:10002;gap:5px;align-items:center;';
+    const mk = (t, c, fn, id) => {
+      const b = document.createElement('button');
+      b.type = 'button'; b.innerText = t; if (id) b.id = id;
+      b.style.cssText = 'padding:6px 8px;border-radius:8px;cursor:pointer;border:1px solid rgba(255,255,255,0.35);background:rgba(15,23,42,0.75);color:' + c + ';font-size:11px;font-weight:bold;';
+      b.onclick = fn; return b;
+    };
+    barEl.append(
+      mk('🛍️ Produk', '#34d399', () => { if (window.NicheJualan) window.NicheJualan.cycleNextProduct(); }, 'btnProdFullscreenLive'),
+      mk('✨ Efek', '#f0abfc', () => { if (window.StudioLiveEffects) window.StudioLiveEffects.cycle(); }, 'btnFxFullscreenLive'),
+      mk('🔍-', '#e2e8f0', () => { zoom = Math.max(0.7, +(zoom - 0.1).toFixed(1)); applyMedia(); }),
+      mk('🔍+', '#e2e8f0', () => { zoom = Math.min(1.6, +(zoom + 0.1).toFixed(1)); applyMedia(); }),
+      mk('↔️ Pas', '#38bdf8', () => { fitCover = !fitCover; applyMedia(); }, 'btnFitFullscreenLive'),
+      mk('✕ Keluar', '#fff', toggle)
+    );
+    document.body.appendChild(barEl);
+    return barEl;
+  }
   function ensureControls() {
     if (barEl) return barEl;
     barEl = document.createElement('div');
@@ -869,169 +875,200 @@ window.StudioFullscreen = (() => {
     return barEl;
   }
 
-  function toggle() {
+ function toggle() {
     const frame = document.getElementById('studioFrame');
     if (!frame) return;
     active = !active;
-    window.pauseGalaxyLoop = active;
     const bar = ensureControls();
     const bProd = document.getElementById('btnProdFullscreenLive');
     if (bProd) bProd.style.display = (window.data && window.data.niche === 'JUALAN') ? 'inline-block' : 'none';
+    const topU = document.getElementById('topAppBar');
+    const lockU = document.getElementById('lockNoticeBar');
     if (active) {
+      prevParent = frame.parentElement; prevNext = frame.nextSibling;
       frame.dataset.oldStyle = frame.getAttribute('style') || '';
-      frame.style.cssText = 'position:fixed;inset:0;width:100vw;height:100dvh;margin:0;border-radius:0;border:none;z-index:10000;background:#060913;display:flex;flex-direction:column;justify-content:space-between;overflow:hidden;';
-      bar.style.display = 'flex';
+      document.body.appendChild(frame);
+      frame.style.cssText = 'position:fixed;inset:0;width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;border-radius:0;border:none;z-index:10000;background:#060913;display:flex;flex-direction:column;justify-content:space-between;overflow:hidden;touch-action:none;';
+      if (topU) topU.style.display = 'none';
+      if (lockU) lockU.style.display = 'none';
+      bar.style.display = 'flex'; zoom = 1; fitCover = true;
       applyMedia(); applyOverlaySafeZone(true);
+      if (window.StudioFrameGesture) window.StudioFrameGesture.reset();
       if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(() => {});
     } else {
+      if (prevParent) prevParent.insertBefore(frame, prevNext || null);
       frame.setAttribute('style', frame.dataset.oldStyle || '');
-      bar.style.display = 'none';
-      applyOverlaySafeZone(false);
+      if (topU) topU.style.display = 'flex';
+      if (lockU && document.getElementById('sNum')?.innerText !== '6') lockU.style.display = 'flex';
+      bar.style.display = 'none'; zoom = 1; fitCover = true;
+      applyMedia(); applyOverlaySafeZone(false);
       if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => {});
     }
   }
 
-
-  return { toggle, adjustScreen, resetScreen };
+  return { toggle };
 })();
-
 window.KaraokeDraggable = (() => {
-  let ox = 0, oy = 0, sx = 0, sy = 0, dragging = false;
-  let wScale = 100, hPad = 4, fontSz = 10;
+  let ox = 0, oy = 0, sc = 1, sx = 0, sy = 0, drag = false, pDist = 0, sSc = 1;
+  const dist = (t) => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
 
-  function applyBox() {
+  function apply() {
     const el = document.getElementById('studioKaraokeMini');
-    const bar = document.getElementById('karaokeEqBar');
-    const scr = document.getElementById('karaokeLyricScroll');
-    if (!el) return;
-    el.style.width = wScale + '%';
-    el.style.margin = '0 auto';
-    el.style.transform = 'translate(' + ox + 'px,' + oy + 'px)';
-    if (bar) bar.style.padding = hPad + 'px 6px';
-    if (scr) scr.style.fontSize = fontSz + 'px';
-  }
-
-  function resizeBox(dw, dh) {
-    wScale = Math.max(55, Math.min(115, wScale + dw));
-    hPad = Math.max(2, Math.min(26, hPad + dh));
-    fontSz = Math.max(7.5, Math.min(20, +(fontSz + (dh * 0.4)).toFixed(1)));
-    applyBox();
-  }
-
-  function nudgePos(dx, dy) {
-    ox = Math.max(-180, Math.min(180, ox + dx));
-    oy = Math.max(-420, Math.min(120, oy + dy));
-    applyBox();
+    if (el) el.style.transform = 'translate(' + ox + 'px,' + oy + 'px) scale(' + sc + ')';
   }
 
   function init() {
     const el = document.getElementById('studioKaraokeMini');
     if (!el || el.dataset.dragReady) return;
     el.dataset.dragReady = '1';
-    const onStart = (cx, cy) => { dragging = true; sx = cx - ox; sy = cy - oy; };
-    const onMove = (cx, cy) => { if (dragging) { ox = cx - sx; oy = cy - sy; applyBox(); } };
-    const onEnd = () => { dragging = false; };
-    el.addEventListener('touchstart', e => { if (e.touches[0]) onStart(e.touches[0].clientX, e.touches[0].clientY); }, { passive: true });
-    el.addEventListener('touchmove', e => { if (e.touches[0]) onMove(e.touches[0].clientX, e.touches[0].clientY); }, { passive: true });
-    el.addEventListener('touchend', onEnd);
-    el.addEventListener('mousedown', e => onStart(e.clientX, e.clientY));
-    window.addEventListener('mousemove', e => onMove(e.clientX, e.clientY));
-    window.addEventListener('mouseup', onEnd);
+    el.style.cssText += ';touch-action:none;cursor:grab;user-select:none;transform-origin:center center;';
+    el.addEventListener('touchstart', (e) => {
+      e.stopPropagation();
+      if (e.touches.length === 2) { drag = false; pDist = dist(e.touches); sSc = sc; }
+      else if (e.touches.length === 1) { drag = true; sx = e.touches[0].clientX - ox; sy = e.touches[0].clientY - oy; }
+    }, { passive: false });
+    el.addEventListener('touchmove', (e) => {
+      e.stopPropagation();
+      if (e.touches.length === 2 && pDist > 0) {
+        e.preventDefault();
+        sc = Math.max(0.6, Math.min(2.2, +(sSc * (dist(e.touches) / pDist)).toFixed(2)));
+        apply();
+      } else if (drag && e.touches.length === 1) {
+        e.preventDefault();
+        const f = document.getElementById('studioFrame');
+        const mw = f ? f.clientWidth * 0.45 : 160, mh = f ? f.clientHeight * 0.75 : 380;
+        ox = Math.max(-mw, Math.min(mw, e.touches[0].clientX - sx));
+        oy = Math.max(-mh, Math.min(100, e.touches[0].clientY - sy));
+        apply();
+      }
+    }, { passive: false });
+    el.addEventListener('touchend', (e) => {
+      if (e.touches.length < 2) pDist = 0;
+      if (e.touches.length === 0) drag = false;
+    });
+    el.addEventListener('mousedown', (e) => {
+      e.stopPropagation(); drag = true; sx = e.clientX - ox; sy = e.clientY - oy;
+    });
+    window.addEventListener('mousemove', (e) => {
+      if (!drag) return; ox = e.clientX - sx; oy = e.clientY - sy; apply();
+    });
+    window.addEventListener('mouseup', () => { drag = false; });
   }
 
-  function resetPos() {
-    ox = 0; oy = 0; wScale = 100; hPad = 4; fontSz = 10;
-    const el = document.getElementById('studioKaraokeMini');
-    if (el) { el.style.width = ''; el.style.transform = ''; }
-    applyBox();
-  }
-
+  function resetPos() { ox = 0; oy = 0; sc = 1; apply(); }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
   else init();
-  return { init, resetPos, resizeBox, nudgePos };
+  return { init, resetPos };
 })();
-window.StudioVisualFx = (() => {
-  let mode = 'aura', layer = null, styleEl = null;
+window.StudioFrameGesture = (() => {
+  let enabled = false, tx = 0, ty = 0, sc = 1, sx = 0, sy = 0, drag = false, pDist = 0, sSc = 1;
+  const dist = (t) => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
+
+  function apply() {
+    const f = document.getElementById('studioFrame');
+    if (!f) return;
+    f.style.transformOrigin = 'center center';
+    f.style.transform = (tx || ty || sc !== 1) ? ('translate(' + tx + 'px,' + ty + 'px) scale(' + sc + ')') : '';
+    f.style.zIndex = (tx || ty || sc !== 1) ? '30' : '';
+  }
+
+  function bind() {
+    const f = document.getElementById('studioFrame');
+    if (!f || f.dataset.fgReady) return;
+    f.dataset.fgReady = '1';
+    f.addEventListener('touchstart', (e) => {
+      if (!enabled) return;
+      if (e.touches.length === 2) { drag = false; pDist = dist(e.touches); sSc = sc; }
+      else if (e.touches.length === 1) { drag = true; sx = e.touches[0].clientX - tx; sy = e.touches[0].clientY - ty; }
+    }, { passive: false });
+    f.addEventListener('touchmove', (e) => {
+      if (!enabled) return;
+      if (e.touches.length === 2 && pDist > 0) {
+        e.preventDefault();
+        sc = Math.max(0.55, Math.min(2.4, +(sSc * (dist(e.touches) / pDist)).toFixed(2)));
+        apply();
+      } else if (drag && e.touches.length === 1) {
+        e.preventDefault();
+        tx = Math.max(-180, Math.min(180, e.touches[0].clientX - sx));
+        ty = Math.max(-240, Math.min(240, e.touches[0].clientY - sy));
+        apply();
+      }
+    }, { passive: false });
+    f.addEventListener('touchend', (e) => {
+      if (e.touches.length < 2) pDist = 0;
+      if (e.touches.length === 0) drag = false;
+    });
+  }
+
+  function setEnabled(on) {
+    enabled = Boolean(on); bind();
+    const f = document.getElementById('studioFrame');
+    if (f) f.style.touchAction = enabled ? 'none' : 'auto';
+  }
+  function reset() { tx = 0; ty = 0; sc = 1; apply(); }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bind);
+  else bind();
+  return { setEnabled, reset };
+})();
+window.StudioLiveEffects = (() => {
+  let mode = 'off';
+  const order = ['both', 'lamp', 'flower', 'off'];
+  const labels = { both: '✨ Lampu+Bunga', lamp: '💡 Lampu ON', flower: '🌸 Bunga ON', off: '✨ Efek: Off' };
 
   function ensureCss() {
-    if (styleEl) return;
-    styleEl = document.createElement('style');
-    styleEl.textContent = [
-      '@keyframes fxPetalFall{0%{transform:translateY(-12%) rotate(0deg);opacity:0}',
-      '15%{opacity:.85}85%{opacity:.85}100%{transform:translateY(112vh) rotate(340deg);opacity:0}}',
-      '@keyframes fxAuraPulse{0%,100%{opacity:.45;transform:scale(1)}50%{opacity:.95;transform:scale(1.03)}}',
-      '@keyframes fxSparkRise{0%{transform:translateY(30px) scale(.7);opacity:0}',
-      '50%{opacity:.9}100%{transform:translateY(-70px) scale(1.2);opacity:0}}'
+    if (document.getElementById('studioFxCss')) return;
+    const st = document.createElement('style');
+    st.id = 'studioFxCss';
+    st.textContent = [
+      '@keyframes sfxGlow{0%,100%{box-shadow:inset 0 0 22px 4px rgba(56,189,248,.65),inset 0 0 42px rgba(236,72,153,.35);opacity:.65}',
+      '50%{box-shadow:inset 0 0 34px 8px rgba(232,121,249,.9),inset 0 0 58px rgba(251,191,36,.5);opacity:1}}',
+      '@keyframes sfxFall{0%{top:-8%;transform:translateX(0) rotate(0deg);opacity:0}',
+      '15%{opacity:.95}50%{transform:translateX(14px) rotate(160deg)}',
+      '85%{opacity:.95}100%{top:105%;transform:translateX(-10px) rotate(320deg);opacity:0}}'
     ].join('');
-    document.head.appendChild(styleEl);
+    document.head.appendChild(st);
   }
 
   function ensureLayer() {
-    const frame = document.getElementById('studioFrame');
-    if (!frame) return null;
     ensureCss();
+    const f = document.getElementById('studioFrame');
+    if (!f) return null;
+    let layer = document.getElementById('studioFxLayer');
     if (!layer) {
       layer = document.createElement('div');
       layer.id = 'studioFxLayer';
-      layer.style.cssText = 'position:absolute;inset:0;z-index:2;pointer-events:none;overflow:hidden;';
-      frame.insertBefore(layer, frame.children[1] || null);
+      layer.style.cssText = 'position:absolute;inset:0;pointer-events:none;z-index:2;overflow:hidden;border-radius:inherit;';
+      const glow = document.createElement('div');
+      glow.id = 'sfxLampGlow';
+      glow.style.cssText = 'display:none;position:absolute;inset:0;border-radius:inherit;animation:sfxGlow 2.2s ease-in-out infinite;';
+      const flw = document.createElement('div');
+      flw.id = 'sfxFlowers';
+      flw.style.cssText = 'display:none;position:absolute;inset:0;';
+      for (let i = 0; i < 10; i++) {
+        const sp = document.createElement('span');
+        sp.innerText = i % 3 === 0 ? '🌺' : (i % 2 === 0 ? '🌸' : '💮');
+        sp.style.cssText = 'position:absolute;top:-8%;left:' + (6 + i * 9) + '%;font-size:' + (11 + (i % 3) * 3) + 'px;animation:sfxFall ' + (3.6 + (i % 4) * 0.8) + 's linear ' + (i * 0.45) + 's infinite;';
+        flw.appendChild(sp);
+      }
+      layer.append(glow, flw);
+      f.appendChild(layer);
     }
     return layer;
   }
 
-  function renderPetals(box) {
-    box.innerHTML = '';
-    const icons = ['🌸', '🌺', '💮', '🍃'];
-    for (let i = 0; i < 11; i++) {
-      const p = document.createElement('span');
-      p.innerText = icons[i % icons.length];
-      const left = (i * 9 + 4) % 95;
-      const dur = 6 + (i % 5) * 1.4;
-      const del = -(i * 0.9);
-      const sz = 12 + (i % 3) * 4;
-      p.style.cssText = 'position:absolute;top:-24px;left:' + left + '%;font-size:' + sz + 'px;' +
-        'animation:fxPetalFall ' + dur + 's linear ' + del + 's infinite;filter:drop-shadow(0 0 4px rgba(244,114,182,.5));';
-      box.appendChild(p);
-    }
-  }
-  function renderAura(box) {
-    box.innerHTML = '';
-    const rim = document.createElement('div');
-    rim.style.cssText = 'position:absolute;inset:0;box-shadow:inset 0 0 28px rgba(56,189,248,.65),inset 0 0 60px rgba(168,85,247,.35);' +
-      'animation:fxAuraPulse 2.6s ease-in-out infinite;';
-    const bodyGlow = document.createElement('div');
-    bodyGlow.style.cssText = 'position:absolute;left:15%;right:15%;top:18%;bottom:8%;border-radius:50%;' +
-      'background:radial-gradient(ellipse at center,rgba(56,189,248,.18) 0%,rgba(192,132,252,.14) 55%,transparent 75%);' +
-      'animation:fxAuraPulse 2s ease-in-out infinite;';
-    box.append(rim, bodyGlow);
-    for (let i = 0; i < 8; i++) {
-      const sp = document.createElement('span');
-      const left = 18 + (i * 9);
-      const top = 35 + (i % 4) * 14;
-      sp.style.cssText = 'position:absolute;left:' + left + '%;top:' + top + '%;width:4px;height:14px;border-radius:4px;' +
-        'background:linear-gradient(180deg,#67e8f9,#c084fc);box-shadow:0 0 8px #38bdf8;' +
-        'animation:fxSparkRise ' + (1.8 + (i % 3) * 0.6) + 's ease-in-out ' + (i * 0.3) + 's infinite;';
-      box.appendChild(sp);
-    }
+  function setMode(m) {
+    mode = order.includes(m) ? m : 'off';
+    ensureLayer();
+    const g = document.getElementById('sfxLampGlow');
+    const fl = document.getElementById('sfxFlowers');
+    if (g) g.style.display = (mode === 'lamp' || mode === 'both') ? 'block' : 'none';
+    if (fl) fl.style.display = (mode === 'flower' || mode === 'both') ? 'block' : 'none';
+    ['btnFxFullscreenLive', 'btnS6Fx'].forEach((id) => {
+      const b = document.getElementById(id);
+      if (b) b.innerText = labels[mode];
+    });
   }
 
-  function setMode(nextMode) {
-    mode = nextMode || 'off';
-    const box = ensureLayer();
-    if (!box) return;
-    if (mode === 'bunga') renderPetals(box);
-    else if (mode === 'aura') renderAura(box);
-    else box.innerHTML = '';
-    const lbl = document.getElementById('btnFxFullscreenLive');
-    if (lbl) lbl.innerText = mode === 'aura' ? '✨ Aura' : (mode === 'bunga' ? '🌸 Bunga' : '🚫 Efek');
-  }
-
-  function cycleMode() {
-    const order = ['aura', 'bunga', 'off'];
-    setMode(order[(order.indexOf(mode) + 1) % order.length]);
-  }
-
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => setMode('aura'));
-  else setMode('aura');
-  return { setMode, cycleMode };
+  function cycle() { setMode(order[(order.indexOf(mode) + 1) % order.length]); }
+  return { setMode, cycle, getMode: () => mode };
 })();
