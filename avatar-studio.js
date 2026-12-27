@@ -62,6 +62,8 @@ const AvatarStudio = (() => {
     return null;
   }
 
+
+
     async function clearCachedAvatar(nicheOpt) {
     const n = nicheOpt || state.niche || 'EDUKASI';
     delete state.aiMap[n];
