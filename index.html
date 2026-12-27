@@ -544,9 +544,7 @@ async function verifyUpload(inp) {
       if (camStream) camStream.getTracks().forEach(t => t.stop());
       st.style.color = '#34d399';
       st.innerText = '✅ Foto Wajah Valid! Membuka Studio...';
-      setTimeout(() => window.go(3), 1200);
-    }
-
+      setTimeout(() => window.go(3), 1200);   
     } else if (det.length > 1) {
       inp.value = '';
       st.style.color = '#ef4444';
