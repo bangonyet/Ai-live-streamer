@@ -1,15 +1,17 @@
 const AvatarStudio = (() => {
-  const LS_CACHE = 'AVATAR_STUDIO_CACHE_V1';
+  const LS_PREFIX = 'AVATAR_STUDIO_CACHE_V1_';
+  const LS_ORIG_FACE = 'AVATAR_ORIG_FACE_V1';
   const DB_NAME = 'AVATAR_STUDIO_IDB_V1';
   const STORE_NAME = 'avatars';
-  const CACHE_KEY = 'studio_main';
 
   const state = {
-    frameEl: null, imgEl: null, faceSrc: '', aiSrc: '',
+    frameEl: null, imgEl: null, faceSrc: '', aiMap: {},
     mirror: false, scale: 1, posX: 0, posY: 0,
     ratio: '9:16', niche: 'EDUKASI',
     style: 'Mentor Edukasi', speaking: false
   };
+
+  const getKey = (n) => 'studio_' + (n || state.niche || 'EDUKASI');
 
   function openDb() {
     return new Promise((resolve, reject) => {
@@ -24,35 +26,38 @@ const AvatarStudio = (() => {
     });
   }
 
-  async function saveCacheDb(val) {
-    state.aiSrc = val || '';
-    try { localStorage.setItem(LS_CACHE, val || ''); } catch (e) {}
+  async function saveCacheDb(val, nicheOpt) {
+    const n = nicheOpt || state.niche || 'EDUKASI';
+    const key = getKey(n);
+    state.aiMap[n] = val || '';
+    try { localStorage.setItem(LS_PREFIX + n, val || ''); } catch (e) {}
     try {
       const db = await openDb();
       await new Promise((res, rej) => {
         const tx = db.transaction(STORE_NAME, 'readwrite');
-        tx.objectStore(STORE_NAME).put(val, CACHE_KEY);
+        tx.objectStore(STORE_NAME).put(val, key);
         tx.oncomplete = () => res();
         tx.onerror = () => rej(tx.error);
       });
     } catch (e) {}
   }
 
-  async function getCachedAvatar() {
-    if (state.aiSrc) return state.aiSrc;
+  async function getCachedAvatar(nicheOpt) {
+    const n = nicheOpt || state.niche || 'EDUKASI';
+    if (state.aiMap[n]) return state.aiMap[n];
     try {
-      const lsVal = localStorage.getItem(LS_CACHE);
-      if (lsVal) { state.aiSrc = lsVal; return lsVal; }
+      const lsVal = localStorage.getItem(LS_PREFIX + n);
+      if (lsVal) { state.aiMap[n] = lsVal; return lsVal; }
     } catch (e) {}
     try {
       const db = await openDb();
       const val = await new Promise((res) => {
         const tx = db.transaction(STORE_NAME, 'readonly');
-        const req = tx.objectStore(STORE_NAME).get(CACHE_KEY);
+        const req = tx.objectStore(STORE_NAME).get(getKey(n));
         req.onsuccess = () => res(req.result || null);
         req.onerror = () => res(null);
       });
-      if (val) { state.aiSrc = val; return val; }
+      if (val) { state.aiMap[n] = val; return val; }
     } catch (e) {}
     return null;
   }
