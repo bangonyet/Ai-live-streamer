@@ -57,19 +57,21 @@ const AvatarStudio = (() => {
     return null;
   }
 
-  async function clearCachedAvatar() {
-    state.aiSrc = '';
-    try { localStorage.removeItem(LS_CACHE); } catch (e) {}
+    async function clearCachedAvatar(nicheOpt) {
+    const n = nicheOpt || state.niche || 'EDUKASI';
+    delete state.aiMap[n];
+    try { localStorage.removeItem(LS_PREFIX + n); } catch (e) {}
     try {
       const db = await openDb();
       await new Promise((res) => {
         const tx = db.transaction(STORE_NAME, 'readwrite');
-        tx.objectStore(STORE_NAME).delete(CACHE_KEY);
+        tx.objectStore(STORE_NAME).delete(getKey(n));
         tx.oncomplete = () => res();
         tx.onerror = () => res();
       });
     } catch (e) {}
   }
+
 
   function buildStudioPrompt(opts) {
     const cfg = (typeof opts === 'string') ? { username: opts } : (opts || {});
@@ -181,11 +183,14 @@ const AvatarStudio = (() => {
     });
   }
 
-  async function init(sel) {
+   async function init(sel) {
     const cvs = sel ? document.querySelector(sel) : null;
     if (cvs) cvs.remove();
     ensureFrame();
-    const cached = await getCachedAvatar();
+    if (!state.faceSrc) {
+      try { state.faceSrc = localStorage.getItem(LS_ORIG_FACE) || ''; } catch (e) {}
+    }
+    const cached = await getCachedAvatar(state.niche);
     if (cached) setDisplayImage(cached);
     else if (state.faceSrc) setDisplayImage(state.faceSrc);
   }
@@ -193,12 +198,16 @@ const AvatarStudio = (() => {
   async function setFaceImage(src) {
     state.faceSrc = src || '';
     if (!src) return;
-    const cached = await getCachedAvatar();
+    try { localStorage.setItem(LS_ORIG_FACE, src); } catch (e) {}
+    const cached = await getCachedAvatar(state.niche);
     if (!cached) setDisplayImage(src);
   }
 
   async function useOriginalPhoto() {
-    await clearCachedAvatar();
+    await clearCachedAvatar(state.niche);
+    if (!state.faceSrc) {
+      try { state.faceSrc = localStorage.getItem(LS_ORIG_FACE) || ''; } catch (e) {}
+    }
     if (state.faceSrc) setDisplayImage(state.faceSrc);
     return state.faceSrc;
   }
@@ -207,11 +216,18 @@ const AvatarStudio = (() => {
     return new Promise((resolve, reject) => {
       if (!file) return reject(new Error('File kosong'));
       resizeToBase64(file, 1080).then(async (b64) => {
-        await saveCacheDb(b64);
+        await saveCacheDb(b64, state.niche);
         setDisplayImage(b64);
         resolve(b64);
       }).catch(reject);
     });
+  }
+
+  async function setNiche(n) {
+    state.niche = n || 'EDUKASI';
+    const cached = await getCachedAvatar(state.niche);
+    if (cached) setDisplayImage(cached);
+    else if (state.faceSrc) setDisplayImage(state.faceSrc);
   }
 
   function setAspectRatio(ratio) {
@@ -265,12 +281,11 @@ const AvatarStudio = (() => {
     const frame = ensureFrame();
     if (frame) frame.style.boxShadow = 'none';
   }
-
   return {
     getCachedAvatar, clearCachedAvatar, buildStudioPrompt, copyStudioPrompt,
     init, setFaceImage, useOriginalPhoto, uploadCustomStudioPhoto,
     setAspectRatio, setBackground, bindAudioElement, startSpeaking, stopSpeaking,
-    setNiche: (n) => { state.niche = n || 'EDUKASI'; },
+    setNiche,
     setHostStyle: (s) => { state.style = s || 'Mentor Edukasi'; },
     setMirror: (isLeft) => { state.mirror = Boolean(isLeft); applyImgCss(); },
     setTransform: (t) => {
@@ -283,3 +298,4 @@ const AvatarStudio = (() => {
   };
 })();
 window.AvatarStudio = AvatarStudio;
+
