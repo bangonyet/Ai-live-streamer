@@ -2,403 +2,509 @@
 <html lang="id">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>AI Live Streamer</title>
-<link rel="manifest" href="/manifest.json"> 
+<link rel="manifest" href="/manifest.json">
 <link rel="apple-touch-icon" href="/api/icon">
 <meta name="theme-color" content="#060913">
 <script>if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js');</script>
 <style>
-
-  *{box-sizing:border-box;margin:0;padding:0;font-family:sans-serif}
-  body{background:#060913;color:#fff;min-height:100vh;display:flex;flex-direction:column;justify-content:space-between;overflow-x:hidden}
+  *{box-sizing:border-box;margin:0;padding:0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif}
+  body{background:#060913;color:#fff;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;overflow-x:hidden}
   #galaxy{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}
-  .bar{position:relative;z-index:2;max-width:900px;width:94%;margin:12px auto;background:rgba(15,23,42,.88);border:1px solid rgba(45,212,191,.4);border-radius:12px;padding:12px 16px;display:flex;justify-content:space-between;align-items:center;font-size:13px}
-  .slide{display:none;position:relative;z-index:2;max-width:850px;width:92%;margin:auto;background:rgba(15,23,42,.9);border:1px solid rgba(255,255,255,.15);border-radius:18px;padding:24px;backdrop-filter:blur(8px)}
-  .slide.active{display:block}
-  #s1.active{max-width:420px;background:rgba(13,20,38,.42);border:1.5px solid rgba(45,212,191,.7);box-shadow:0 0 30px rgba(45,212,191,.25);text-align:center}
-  h2{font-size:20px;margin-bottom:8px;text-align:center}
-  .sub{font-size:12px;color:#94a3b8;text-align:center;margin-bottom:18px}
-  input[type=text], input[type=password]{width:100%;padding:13px;border-radius:10px;border:1px solid #2d354f;background:rgba(15,23,42,.75);color:#fff;text-align:center;margin-bottom:12px}
-  .btn{width:100%;padding:12px;border-radius:10px;border:1px solid #2dd4bf;background:rgba(15,23,42,.75);color:#fff;font-weight:600;cursor:pointer;margin-bottom:10px;font-size:14px}
+
+  .app-shell{position:relative;z-index:2;width:100%;max-width:540px;margin:0 auto;padding:12px 12px 96px;flex:1;display:flex;flex-direction:column}
+  .slide,.app-view{display:none;width:100%}
+  .slide.active,.app-view.active{display:block}
+
+  #s1.active{max-width:420px;margin:auto;background:rgba(13,20,38,.55);border:1.5px solid rgba(45,212,191,.7);box-shadow:0 0 30px rgba(45,212,191,.25);border-radius:18px;padding:24px;text-align:center;backdrop-filter:blur(10px)}
+  #s2.active{max-width:520px;margin:auto;background:rgba(15,23,42,.92);border:1px solid rgba(56,189,248,.35);border-radius:18px;padding:20px;backdrop-filter:blur(10px)}
+
+  /* Layar Persiapan Live Penuh */
+  #viewLivePrep.active{position:fixed;inset:0;z-index:60;background:rgba(6,9,19,.97);backdrop-filter:blur(10px);display:flex;flex-direction:column;overflow:hidden}
+  .live-prep-header{display:flex;justify-content:space-between;align-items:center;padding:12px 14px;border-bottom:1px solid rgba(255,255,255,.1);background:rgba(15,23,42,.92);flex-shrink:0}
+  .live-prep-body{flex:1;overflow-y:auto;padding:12px 14px 16px;max-width:540px;width:100%;margin:0 auto}
+  .live-prep-footer{flex-shrink:0;padding:10px 14px calc(12px + env(safe-area-inset-bottom));background:rgba(10,15,30,.98);border-top:1px solid rgba(45,212,191,.28);max-width:540px;width:100%;margin:0 auto}
+
+  h2{font-size:19px;margin-bottom:6px;text-align:center}
+  .sub{font-size:12px;color:#94a3b8;text-align:center;margin-bottom:16px}
+  input[type=text],input[type=password],input[type=email],input[type=number],textarea{
+    width:100%;padding:11px 12px;border-radius:10px;border:1px solid #2d354f;
+    background:rgba(15,23,42,.82);color:#fff;margin-bottom:10px;font-size:13px
+  }
+  #s1 input[type=text],#s1 input[type=password],#s1 input[type=email]{text-align:center}
+
+  .btn{width:100%;padding:11px;border-radius:10px;border:1px solid #2dd4bf;background:rgba(15,23,42,.8);color:#fff;font-weight:600;cursor:pointer;margin-bottom:8px;font-size:13.5px;transition:.2s}
+  .btn:disabled{opacity:.45;cursor:not-allowed}
   .btn-purple{border-color:#c084fc}
-  .btn-green{background:#34d399;color:#064e3b;border:none;font-weight:700}
-  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px}
-  .card{background:rgba(30,41,59,.85);border:1px solid #475569;border-radius:12px;padding:16px;text-align:center;cursor:pointer;transition:.2s}
-  .card:hover{border-color:#2dd4bf}
-  .card.sel{border:2px solid #34d399;background:rgba(16,185,129,.18)}
+  .btn-green{background:#10b981;color:#052e22;border:none;font-weight:700}
+  .btn-red{background:rgba(239,68,68,.18);border:1px solid #ef4444;color:#fca5a5;font-weight:700}
+  .btn-live-go{background:linear-gradient(135deg,#ec4899,#8b5cf6);color:#fff;border:none;font-weight:800;font-size:15px;padding:13px;border-radius:12px;box-shadow:0 6px 22px rgba(236,72,153,.38);margin-bottom:0}
+  .btn-live-go:disabled{background:#1e293b;color:#64748b;box-shadow:none;border:1px solid #334155;cursor:not-allowed}
+
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+  .card{background:rgba(15,23,42,.88);border:1px solid rgba(71,85,105,.7);border-radius:14px;padding:13px;margin-bottom:10px;transition:.2s}
+  .card-click{cursor:pointer;text-align:center}
+  .card-click:hover{border-color:#2dd4bf}
+  .card-click.sel,.niche-btn.sel,.fx-btn.sel,.style-pick-btn.sel{border:2px solid #34d399 !important;background:rgba(16,185,129,.2) !important;color:#fff !important}
+
+  .sticky-preview{position:sticky;top:6px;z-index:20;background:rgba(6,9,19,.92);padding:10px;border-radius:16px;border:1px solid rgba(45,212,191,.35);margin-bottom:12px;backdrop-filter:blur(8px)}
+
+  /* Navigasi Bawah Gaya Media Sosial (3 Ikon Besar) */
+  #bottomNav{
+    display:none;position:fixed;bottom:0;left:0;right:0;z-index:50;
+    background:rgba(9,13,26,.96);backdrop-filter:blur(14px);
+    border-top:1px solid rgba(45,212,191,.28);
+    padding:6px 10px calc(8px + env(safe-area-inset-bottom));
+    justify-content:center
+  }
+  .bottom-nav-inner{display:grid;grid-template-columns:1fr 1.15fr 1fr;gap:8px;align-items:end;width:100%;max-width:540px}
+  .nav-item{background:transparent;border:none;color:#94a3b8;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:6px 4px;border-radius:12px;cursor:pointer;transition:.2s}
+  .nav-item .nav-ico{font-size:22px;line-height:1}
+  .nav-item .nav-lbl{font-size:11px;font-weight:700}
+  .nav-item.active{color:#2dd4bf;background:rgba(45,212,191,.12)}
+
+  .nav-item-center{
+    background:linear-gradient(135deg,#ec4899,#8b5cf6);color:#fff;
+    border:2px solid rgba(255,255,255,.25);border-radius:16px;
+    padding:8px 6px;margin-top:-12px;
+    box-shadow:0 6px 20px rgba(236,72,153,.45)
+  }
+  .nav-item-center .nav-ico{font-size:24px}
+  .nav-item-center .nav-lbl{font-size:11.5px;font-weight:800;letter-spacing:.3px}
+
+  /* Kontrol Host Saat Live Berlangsung + Mode Bersih */
+  #liveHostBar{
+    display:none;position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom));transform:translateX(-50%);
+    z-index:10003;background:rgba(10,15,30,.86);backdrop-filter:blur(10px);
+    border:1px solid rgba(255,255,255,.22);border-radius:18px;padding:8px;
+    gap:8px;align-items:center;max-width:95vw
+  }
+  .live-ctrl-btn{
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;
+    min-width:66px;padding:8px 10px;border-radius:12px;border:1px solid rgba(255,255,255,.2);
+    background:rgba(30,41,59,.85);color:#fff;font-size:10.5px;font-weight:700;cursor:pointer
+  }
+  .live-ctrl-btn span.ico{font-size:18px;line-height:1}
+  .live-ctrl-stop{background:rgba(220,38,38,.88);border-color:#f87171}
+
+  #btnCleanModeEye{
+    display:none;position:fixed;top:calc(14px + env(safe-area-inset-top));right:14px;
+    z-index:10004;width:40px;height:40px;border-radius:50%;
+    border:1px solid rgba(255,255,255,.35);background:rgba(15,23,42,.72);
+    color:#fff;font-size:18px;cursor:pointer;align-items:center;justify-content:center;
+    backdrop-filter:blur(6px);transition:opacity .25s
+  }
+  #cleanModeToast{
+    display:none;position:fixed;top:64px;left:50%;transform:translateX(-50%);
+    z-index:10004;background:rgba(15,23,42,.92);border:1px solid #38bdf8;
+    color:#e0f2fe;font-size:11px;padding:6px 12px;border-radius:20px;pointer-events:none
+  }
 </style>
- </head>
- <body>
+</head>
+<body>
 <canvas id="galaxy"></canvas>
-<div id="topAppBar" class="bar">
-  <b style="color:#2dd4bf">● AI Live Streamer</b>
-  <span style="display:flex;align-items:center;gap:6px">
-    <span id="uLabel">@creatortiktok</span>
-    <button type="button" id="btnLogout" onclick="if(window.logoutApp)logoutApp()" style="display:none;background:#1e293b;border:1px solid #ef4444;color:#f87171;font-size:10px;padding:2px 6px;border-radius:5px;cursor:pointer">Keluar</button>
-  </span>
-  <span>Tahap <b id="sNum">1</b> / 6</span>
-</div>
-<div id="s1" class="slide active">
-  <h2>1. Masuk ke Studio AI Live</h2>
-  <p class="sub">Login sekali untuk menyimpan akun &amp; studio avatar Anda</p>
-  <input type="text" id="uIn" placeholder="Username TikTok (contoh: @creatortiktok)" oninput="uLabel.innerText=this.value||'@creatortiktok'">
-  <div id="authMenu">
-    <button class="btn" onclick="showBox('emailBox')">✉️ Masuk / Daftar dengan Email</button>
-    <button class="btn btn-purple" onclick="loginTikTokGoogle()">🎵 Masuk dengan TikTok (Google Sync)</button>
-  </div>
-  <div id="emailBox" style="display:none;margin-top:8px">
-    <input type="email" id="emailIn" placeholder="Alamat Email (contoh: nama@gmail.com)" style="width:100%;padding:11px;border-radius:10px;border:1px solid #2dd4bf;background:rgba(15,23,42,.85);color:#fff;margin-bottom:8px">
-    <div style="position:relative;margin-bottom:12px">
-      <input type="password" id="passIn" placeholder="Password (min. 6 karakter)" style="padding-right:42px;margin-bottom:0">
-      <span onclick="passIn.type = passIn.type === 'password' ? 'text' : 'password'" style="position:absolute;right:14px;top:50%;transform:translateY(-50%);cursor:pointer;font-size:16px">👁️</span>
-    </div>
-    <button class="btn btn-green" onclick="if(window.loginEmail){loginEmail()}else{authMsg.style.color='#f87171';authMsg.innerText='Fungsi loginEmail belum aktif!'}">Masuk / Daftar Email</button>
-    <button class="btn" style="font-size:12px;padding:8px" onclick="showBox('authMenu')">← Pilih Metode Lain</button>
-  </div>
-  <p id="authMsg" style="font-size:12px;color:#34d399;margin-top:8px"></p>
-</div>
 
+<div class="app-shell" id="appShell">
+
+  <!-- SLIDE 1: LOGIN / SIGN UP (Menu bawah disembunyikan) -->
+  <div id="s1" class="slide active">
+    <h2>AI Live Streamer</h2>
+    <p class="sub">Login sekali untuk menyimpan akun &amp; studio avatar Anda</p>
+    <input type="text" id="uIn" placeholder="Username TikTok (contoh: @creatortiktok)" oninput="if(window.data)data.user=this.value||'@creatortiktok'">
+    <div id="authMenu">
+      <button type="button" class="btn" onclick="showBox('emailBox')">✉️ Masuk / Daftar dengan Email</button>
+      <button type="button" class="btn btn-purple" onclick="loginTikTokGoogle()">🎵 Masuk dengan TikTok (Google Sync)</button>
+    </div>
+    <div id="emailBox" style="display:none;margin-top:8px">
+      <input type="email" id="emailIn" placeholder="Alamat Email (contoh: nama@gmail.com)">
+      <div style="position:relative;margin-bottom:12px">
+        <input type="password" id="passIn" placeholder="Password (min. 6 karakter)" style="padding-right:42px;margin-bottom:0">
+        <span onclick="passIn.type = passIn.type === 'password' ? 'text' : 'password'" style="position:absolute;right:14px;top:50%;transform:translateY(-50%);cursor:pointer;font-size:16px">👁️</span>
+      </div>
+      <button type="button" class="btn btn-green" onclick="if(window.loginEmail){loginEmail()}else{authMsg.style.color='#f87171';authMsg.innerText='Fungsi loginEmail belum aktif!'}">Masuk / Daftar Email</button>
+      <button type="button" class="btn" style="font-size:12px;padding:8px" onclick="showBox('authMenu')">← Pilih Metode Lain</button>
+    </div>
+    <p id="authMsg" style="font-size:12px;color:#34d399;margin-top:8px"></p>
+  </div>
+
+  <!-- SLIDE 2: SCAN WAJAH (Otomatis muncul sekali saat tekan MULAI LIVE jika belum verifikasi) -->
   <div id="s2" class="slide">
-  <h2>2. Verifikasi & Scan Wajah Wajib</h2>
-  <p class="sub">Wajah wajib dipindai agar AI Avatar aktif & lolos moderasi</p>
-  <div style="background:rgba(56,189,248,0.12);border:1px solid #38bdf8;border-radius:8px;padding:8px 10px;margin-bottom:12px;font-size:11px;color:#e0f2fe;text-align:left;line-height:1.4">
-    📱 <b>Info Kamera HP:</b> Pastikan <b>Izin Kamera (Allow)</b> di browser HP sudah aktif & halaman dibuka lewat link <b>HTTPS</b>. Jika terblokir, klik ikon <b>Gembok / Setelan Situs</b> di atas browser lalu izinkan Kamera.
-  </div>
-  <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px">
-    <div class="card" style="text-align:center">
-      <p style="font-weight:bold;margin-bottom:8px">📷 Kamera Deteksi Live</p>
-      <div id="camBox" style="width:140px;height:140px;margin:0 auto 10px;background:#0f172a;border:2px solid #334155;border-radius:12px;overflow:hidden;display:flex;align-items:center;justify-content:center">
-        <video id="camVid" autoplay playsinline muted style="width:100%;height:100%;object-fit:cover;display:none"></video>
-        <span id="camPlaceholder" style="font-size:11px;color:#64748b">Kamera Siap</span>
-      </div>
-      <button id="btnScan" type="button" class="btn btn-green" onclick="startFaceScan()">🔍 Mulai Scan Wajah</button>
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+      <button type="button" onclick="cancelFaceScan()" style="background:#1e293b;border:1px solid #475569;color:#cbd5e1;font-size:11px;padding:5px 10px;border-radius:8px;cursor:pointer">← Kembali</button>
+      <span style="font-size:11px;color:#38bdf8;font-weight:bold">Verifikasi Wajah 1x</span>
     </div>
-   <div class="card" style="text-align:center;display:flex;flex-direction:column;justify-content:center">
-      <p style="font-weight:bold;margin-bottom:6px">🖼️ Alternatif Upload / Selfie</p>
-      <p style="font-size:11px;color:#94a3b8;margin-bottom:10px">Ambil foto selfie atau pilih dari galeri (wajah menghadap depan)</p>
-      <input type="file" id="faceFileIn" accept="image/*" onchange="verifyUpload(this)" style="font-size:12px;margin:0 auto;max-width:200px">
-      <img id="previewImg" style="display:none;width:80px;height:80px;object-fit:cover;border-radius:8px;margin:10px auto 0;border:1px solid #38bdf8">
+    <h2>Verifikasi &amp; Scan Wajah</h2>
+    <p class="sub">Wajah wajib dipindai satu kali agar AI Avatar aktif &amp; lolos moderasi</p>
+    <div style="background:rgba(56,189,248,0.12);border:1px solid #38bdf8;border-radius:8px;padding:8px 10px;margin-bottom:12px;font-size:11px;color:#e0f2fe;text-align:left;line-height:1.4">
+      📱 <b>Info Kamera HP:</b> Pastikan <b>Izin Kamera (Allow)</b> aktif &amp; halaman dibuka lewat <b>HTTPS</b>. Jika terblokir, gunakan alternatif Upload / Selfie di samping.
     </div>
-  </div>
-  <div style="margin-top:14px;text-align:left;background:rgba(15,23,42,0.6);padding:10px 12px;border-radius:8px;border:1px solid #334155">
-    <label style="display:flex;align-items:flex-start;gap:8px;font-size:11.5px;color:#cbd5e1;cursor:pointer;line-height:1.4">
-      <input type="checkbox" id="agreeFace" style="margin-top:3px;accent-color:#10b981" onchange="if(this.checked&&document.getElementById('faceFileIn').files.length){verifyUpload(document.getElementById('faceFileIn'))}">
-      <span>Saya menyatakan wajah ini adalah <b>wajah saya sendiri</b> dan bersedia mengaktifkan <b>label Konten AI</b> saat live.</span>
-    </label>
-  </div>
-  <p id="scanStat" style="margin-top:12px;font-size:12.5px;font-weight:bold;color:#fbbf24">⚠️ Centang persetujuan di atas, lalu scan atau upload foto wajah.</p>
-</div>
-  
-<div id="s3" class="slide">
-  <h2>3. Studio Avatar AI</h2>
-  <p class="sub">Generate foto studio AI dengan neon username Anda & atur karakter host</p>
-
-  <div id="s3AvatarPreviewSlot" style="display:flex;justify-content:center;margin-bottom:12px;">
-    <div id="studioFrame" style="position:relative;width:176px;aspect-ratio:9/16;border-radius:14px;overflow:hidden;border:2px solid #38bdf8;background-color:#0f172a;flex-shrink:0;display:flex;flex-direction:column;justify-content:space-between;">
-      <div style="display:flex;justify-content:space-between;align-items:center;padding:6px;z-index:3;">
-        <span style="background:#ef4444;color:#fff;font-size:8px;font-weight:bold;padding:2px 5px;border-radius:4px;">● LIVE</span>
-        <span id="studioNicheBadge" style="background:rgba(15,23,42,0.85);color:#38bdf8;font-size:8px;font-weight:bold;padding:2px 5px;border-radius:4px;">EDUKASI</span>
-      </div>
-      <div style="position:relative;z-index:3;margin-top:auto;display:flex;flex-direction:column;gap:3px;">
-        <div id="studioQnaOverlay" style="display:none;margin:0 6px;background:rgba(15,23,42,0.94);border:1px solid #38bdf8;border-radius:7px;padding:4px 6px;text-align:left;">
-          <div id="qnaAskUser" style="font-size:7px;font-weight:bold;color:#38bdf8;">💬 Q&A Penonton</div>
-          <div id="qnaAskText" style="font-size:8px;color:#fff;line-height:1.2;max-height:22px;overflow:hidden;">Pertanyaan penonton</div>
+    <div class="grid">
+      <div class="card" style="text-align:center;margin-bottom:0">
+        <p style="font-weight:bold;margin-bottom:8px;font-size:13px">📷 Kamera Deteksi Live</p>
+        <div id="camBox" style="width:140px;height:140px;margin:0 auto 10px;background:#0f172a;border:2px solid #334155;border-radius:12px;overflow:hidden;display:flex;align-items:center;justify-content:center">
+          <video id="camVid" autoplay playsinline muted style="width:100%;height:100%;object-fit:cover;display:none"></video>
+          <span id="camPlaceholder" style="font-size:11px;color:#64748b">Kamera Siap</span>
         </div>
-        <div id="studioEtalaseOverlay" style="display:none;margin:0 6px;background:rgba(15,23,42,0.94);border:1px solid #fbbf24;border-radius:7px;padding:4px 6px;text-align:left;">
-          <div style="display:flex;gap:5px;align-items:center;">
-            <img id="etalaseProdImg" src="" style="display:none;width:24px;height:24px;object-fit:cover;border-radius:4px;border:1px solid #fbbf24;flex-shrink:0;">
-            <div style="min-width:0;flex:1;">
-              <div id="etalaseBadgeTxt" style="font-size:7px;font-weight:bold;color:#fbbf24;">👇 Cek Keranjang • Etalase No. 1</div>
-              <div id="etalaseTitleTxt" style="font-size:8.5px;font-weight:bold;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Nama Produk</div>
-            </div>
-          </div>
-        </div>
-          
-        <div id="studioKaraokeMini" style="display:none;margin:0 6px;background:rgba(24,24,27,0.94);border:1px solid #e879f9;border-radius:6px;padding:4px 5px;text-align:center;touch-action:none;cursor:grab;user-select:none;">
-          <div style="display:flex;justify-content:space-between;align-items:center;font-size:7px;color:#f0abfc;font-weight:bold;margin-bottom:2px;"><span>🎤 KARAOKE</span><span style="color:#cbd5e1;">✥ Geser</span><span style="color:#34d399;">● ON</span></div>
-          <div id="karaokeEqBar" style="min-height:18px;border-radius:3px;background:linear-gradient(90deg,#701a75,#3b0764);display:flex;align-items:center;justify-content:center;padding:2px 4px;">
-            <div id="karaokeLyricScroll" style="font-size:7.5px;line-height:1.2;color:#fde047;font-weight:bold;word-break:break-word;">♪ Siap memutar lagu... ♪</div>
-          </div>
-        </div>
-
+        <button id="btnScan" type="button" class="btn btn-green" onclick="startFaceScan()">🔍 Mulai Scan Wajah</button>
       </div>
-      <div style="position:relative;z-index:3;padding:6px;background:linear-gradient(0deg,rgba(0,0,0,0.92) 0%,transparent 100%);text-align:left;">
-        <div id="studioCaption" style="font-size:9px;font-weight:bold;color:#f8fafc;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Mode: Mentor Edukasi</div>
-        <div id="studioSubCaption" style="font-size:8px;color:#94a3b8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Avatar AI siap diatur...</div>
+      <div class="card" style="text-align:center;display:flex;flex-direction:column;justify-content:center;margin-bottom:0">
+        <p style="font-weight:bold;margin-bottom:6px;font-size:13px">🖼️ Alternatif Upload / Selfie</p>
+        <p style="font-size:11px;color:#94a3b8;margin-bottom:10px">Ambil foto selfie atau pilih dari galeri (wajah menghadap depan)</p>
+        <input type="file" id="faceFileIn" accept="image/*" onchange="verifyUpload(this)" style="font-size:12px;margin:0 auto;max-width:200px">
+        <img id="previewImg" style="display:none;width:80px;height:80px;object-fit:cover;border-radius:8px;margin:10px auto 0;border:1px solid #38bdf8">
       </div>
     </div>
-  </div>
-   <div class="card" style="padding:12px;margin-bottom:10px;cursor:default;text-align:left;">
-    <div style="font-size:12px;font-weight:bold;color:#38bdf8;margin-bottom:6px;">🎯 1. Pilih Niche Live</div>
-    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;">
-      <div class="card niche-btn sel" onclick="selectNiche(this,'EDUKASI')" style="padding:8px 4px;text-align:center;"><div style="font-size:16px;">🎓</div><div style="font-size:10.5px;font-weight:bold;">EDUKASI</div></div>
-      <div class="card niche-btn" onclick="selectNiche(this,'HIBURAN')" style="padding:8px 4px;text-align:center;"><div style="font-size:16px;">🎭</div><div style="font-size:10.5px;font-weight:bold;">HIBURAN</div></div>
-      <div class="card niche-btn" onclick="selectNiche(this,'JUALAN')" style="padding:8px 4px;text-align:center;"><div style="font-size:16px;">🛍️</div><div style="font-size:10.5px;font-weight:bold;">JUALAN</div></div>
-    </div>
-  </div>
-
-  <div class="card" style="padding:12px;margin-bottom:10px;text-align:left;border-color:#38bdf8;cursor:default;">
-    <div style="font-size:12px;font-weight:bold;color:#38bdf8;margin-bottom:4px;">🎨 2. Atur Avatar Anda</div>
-    <div style="font-size:10.5px;color:#94a3b8;margin-bottom:8px;line-height:1.4;">Klik <b>Generate Studio AI</b> untuk menyalin prompt sesuai niche &amp; membuka Gemini. Upload foto wajah Anda di Gemini, download hasilnya, lalu masukkan di bawah.</div>
-    <button type="button" id="btnGenStudio" class="btn btn-green" style="margin:0 0 6px;padding:10px;font-size:11.5px;" onclick="openExternalStudioAi()">✨ Generate Studio AI (Salin Prompt &amp; Buka Gemini)</button>
-    <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
-      <label class="btn" style="margin:0;padding:8px 4px;font-size:10.5px;border-color:#c084fc;text-align:center;display:block;cursor:pointer;">📥 Upload Hasil Download<input type="file" accept="image/*" onchange="uploadCustomStudioAvatar(this)" style="display:none;"></label>
-      <button type="button" class="btn" style="margin:0;padding:8px 4px;font-size:10.5px;border-color:#94a3b8;" onclick="useOrigAvatarPhoto()">📷 Pakai Foto Asli</button>
-    </div>
-    <div id="avatarStudioNotice" style="display:none;margin-top:8px;padding:8px;border-radius:8px;background:rgba(16,185,129,0.15);border:1px solid #34d399;color:#a7f3d0;font-size:11px;line-height:1.4;"></div>
-  </div>
-
-  <div class="card" style="padding:12px;margin-bottom:10px;cursor:default;text-align:left;">
-    <div style="font-size:12px;font-weight:bold;color:#34d399;margin-bottom:6px;">🎭 3. Gaya Pembawa Acara (<span id="s3StyleNicheLbl">EDUKASI</span>)</div>
-    <div id="s3StyleGrid" style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:10px;"></div>
-
-    <div style="font-size:12px;font-weight:bold;color:#c084fc;margin-bottom:6px;">🗣️ 4. Karakter Suara Host</div>
-    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:6px;">
-      <button type="button" id="btnVoiceFemale" onclick="selectVoiceMode('female',this)" style="padding:8px 4px;border-radius:8px;border:1.5px solid #c084fc;background:rgba(192,132,252,0.25);color:#fff;font-size:11px;font-weight:bold;cursor:pointer;">👩 AI Wanita</button>
-      <button type="button" id="btnVoiceMale" onclick="selectVoiceMode('male',this)" style="padding:8px 4px;border-radius:8px;border:1px solid #334155;background:rgba(15,23,42,0.85);color:#cbd5e1;font-size:11px;font-weight:bold;cursor:pointer;">👨 AI Pria</button>
-      <button type="button" id="btnVoiceCustom" onclick="selectVoiceMode('custom',this)" style="padding:8px 4px;border-radius:8px;border:1px solid #334155;background:rgba(15,23,42,0.85);color:#cbd5e1;font-size:11px;font-weight:bold;cursor:pointer;">🎙️ Suara Asli</button>
-    </div>
-    <div id="voiceStatusTxt" style="font-size:11px;color:#34d399;">● Aktif: Suara AI Wanita</div>
-    <div id="customVoiceBox" style="display:none;background:rgba(15,23,42,0.9);border:1px solid #10b981;border-radius:10px;padding:10px;margin-top:8px;">
-      <div style="font-size:11.5px;font-weight:bold;color:#34d399;margin-bottom:4px;">🎙️ Rekam Contoh Suara Asli Anda</div>
-      <div style="display:flex;gap:6px;margin-bottom:8px;">
-        <button type="button" id="btnRecStart" onclick="startUserVoiceRec()" style="flex:1;padding:8px;border-radius:8px;border:none;background:#ef4444;color:#fff;font-size:11px;font-weight:bold;cursor:pointer;">🔴 Mulai Rekam</button>
-        <button type="button" id="btnRecStop" onclick="stopUserVoiceRec()" disabled style="flex:1;padding:8px;border-radius:8px;border:1px solid #475569;background:#1e293b;color:#94a3b8;font-size:11px;font-weight:bold;cursor:pointer;">⏹️ Selesai</button>
-      </div>
-      <div id="recTimerTxt" style="font-size:11px;color:#fbbf24;margin-bottom:6px;">Siap merekam via mikrofon HP...</div>
-      <audio id="userCustomAudio" controls style="display:none;width:100%;height:34px;"></audio>
-    </div>
-  </div>
-  <button type="button" class="btn btn-green" style="margin-top:6px;" onclick="finishSlide3Avatar()">Simpan Avatar & Atur Posisi / Materi →</button>
-</div>
-  
-<div id="s4" class="slide">
-  <h2>4. Framing, Materi & Audio Live</h2>
-  <p class="sub">Sesuaikan rasio layar, posisi gambar, naskah materi, dan audio latar</p>
-
-  <div style="position:sticky;top:6px;z-index:20;background:rgba(6,9,19,0.92);padding:8px;border-radius:14px;border:1px solid rgba(45,212,191,0.35);margin-bottom:12px;backdrop-filter:blur(6px);">
-    <div id="s4StudioPreviewSlot" style="display:flex;justify-content:center;align-items:center;"></div>
-  </div>
-
-  <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:12px;">
-    <button type="button" class="s4-tab sel" onclick="switchS4Tab(this,'tabStudio')" style="padding:8px 4px;border-radius:8px;border:1px solid #2dd4bf;background:rgba(45,212,191,0.2);color:#fff;font-size:11px;font-weight:bold;cursor:pointer;">🖼️ 1. Framing</button>
-    <button type="button" class="s4-tab" onclick="switchS4Tab(this,'tabMateri')" style="padding:8px 4px;border-radius:8px;border:1px solid #334155;background:rgba(15,23,42,0.8);color:#94a3b8;font-size:11px;font-weight:bold;cursor:pointer;">📝 2. Materi</button>
-    <button type="button" class="s4-tab" onclick="switchS4Tab(this,'tabAudio')" style="padding:8px 4px;border-radius:8px;border:1px solid #334155;background:rgba(15,23,42,0.8);color:#94a3b8;font-size:11px;font-weight:bold;cursor:pointer;">🎵 3. Audio</button>
-  </div>
-
-  <div id="tabStudio" class="s4-panel" style="text-align:left;">
-    <div class="card" style="padding:12px;margin-bottom:10px;cursor:default;text-align:left;">
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
-        <span style="font-size:12px;font-weight:bold;color:#38bdf8;">📐 Rasio Layar & Arah Hadap</span>
-        <div style="display:flex;gap:4px;">
-          <button type="button" id="btnRatio916" onclick="setStudioAspectRatio('9:16')" style="font-size:10px;padding:3px 7px;border-radius:5px;border:1px solid #38bdf8;background:rgba(56,189,248,0.25);color:#fff;cursor:pointer;">9:16</button>
-          <button type="button" id="btnRatio169" onclick="setStudioAspectRatio('16:9')" style="font-size:10px;padding:3px 7px;border-radius:5px;border:1px solid #475569;background:#1e293b;color:#94a3b8;cursor:pointer;">16:9</button>
-        </div>
-      </div>
-         <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:6px;">
-      <label class="btn" style="margin:0;padding:8px 4px;font-size:10.5px;border-color:#c084fc;text-align:center;display:block;cursor:pointer;">📥 Upload Hasil Download<input type="file" accept="image/*" onchange="uploadCustomStudioAvatar(this)" style="display:none;"></label>
-      <button type="button" class="btn" style="margin:0;padding:8px 4px;font-size:10.5px;border-color:#94a3b8;" onclick="useOrigAvatarPhoto()">📷 Pakai Foto Asli</button>
-    </div>
-    <label class="btn" style="margin:0;padding:8px;font-size:10.5px;border-color:#f59e0b;background:rgba(245,158,11,0.15);color:#fde68a;text-align:center;display:block;cursor:pointer;">🎬 Upload Video Loop (5-10 dtk • Anti-Statis)<input type="file" accept="video/mp4,video/webm" onchange="if(window.StudioVideoLoop)StudioVideoLoop.loadVideo(this)" style="display:none;"></label>
-
-            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
-        <span style="font-size:11.5px;font-weight:bold;color:#34d399;">🔍 Zoom Gambar</span>
-        <button type="button" onclick="resetHostTransform()" style="background:#1e293b;border:1px solid #475569;color:#cbd5e1;font-size:10px;padding:3px 7px;border-radius:5px;cursor:pointer;">Reset</button>
-      </div>
-      <div style="font-size:10.5px;margin-bottom:10px;">
-        <input type="range" id="rngHostScale" min="80" max="160" value="100" oninput="updateHostTransform()" style="width:100%;accent-color:#34d399;">
-      </div>
-
-      <label style="display:block;text-align:center;padding:7px;border-radius:8px;border:1px dashed #fbbf24;background:rgba(251,191,36,0.12);color:#fbbf24;font-size:11px;font-weight:bold;cursor:pointer;">
-        🖼️ Upload Background Lapisan Belakang (Opsional)
-        <input type="file" accept="image/*" onchange="uploadStudioBg(this)" style="display:none;">
+    <div style="margin-top:12px;text-align:left;background:rgba(15,23,42,0.6);padding:10px 12px;border-radius:8px;border:1px solid #334155">
+      <label style="display:flex;align-items:flex-start;gap:8px;font-size:11.5px;color:#cbd5e1;cursor:pointer;line-height:1.4">
+        <input type="checkbox" id="agreeFace" style="margin-top:3px;accent-color:#10b981;width:auto" onchange="if(this.checked&&document.getElementById('faceFileIn').files.length){verifyUpload(document.getElementById('faceFileIn'))}">
+        <span>Saya menyatakan wajah ini adalah <b>wajah saya sendiri</b> dan bersedia mengaktifkan <b>label Konten AI</b> saat live.</span>
       </label>
     </div>
-  </div>
-  <div id="tabMateri" class="s4-panel" style="display:none;text-align:left;">
-    <div class="card" style="padding:12px;margin-bottom:10px;cursor:default;text-align:left;">
-      <div style="font-size:12px;font-weight:bold;color:#fbbf24;margin-bottom:6px;">👋 Monolog Opening Live</div>
-      <textarea id="openingScriptInput" rows="2" oninput="syncLiveMateri()" placeholder="Contoh: Halo semuanya selamat datang di live akun kami! Jangan lupa tap-tap layar dulu ya..." style="width:100%;padding:9px;border-radius:8px;border:1px solid #475569;background:rgba(15,23,42,0.85);color:#fff;font-size:12px;"></textarea>
-    </div>
-
-      <div id="boxFiturEdukasi" class="card" style="padding:12px;margin-bottom:10px;cursor:default;text-align:left;border-color:#38bdf8;">
-      <div style="font-size:12px;font-weight:bold;color:#38bdf8;margin-bottom:6px;">💬 Simulasi Q&A Penonton</div>
-      <div style="display:flex;gap:6px;margin-bottom:6px;">
-        <input type="text" id="qnaUserIn" placeholder="@penonton" value="@belajar_yuk" style="width:34%;text-align:left;font-size:11px;padding:7px;margin-bottom:0;">
-        <input type="text" id="qnaQuestionIn" placeholder="Tulis pertanyaan..." style="flex:1;text-align:left;font-size:11px;padding:7px;margin-bottom:0;">
-      </div>
-      <button type="button" onclick="triggerQnaAnswer()" style="width:100%;padding:8px;border-radius:8px;border:none;background:#0284c7;color:#fff;font-size:11px;font-weight:bold;cursor:pointer;">🎙️ Tampilkan & Jawab Otomatis</button>
-    </div>
-
-
-    <div id="boxMateriUmum" class="card" style="padding:12px;margin-bottom:10px;cursor:default;text-align:left;">
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;gap:6px;">
-        <span id="materiBoxTitle" style="font-size:12px;font-weight:bold;color:#38bdf8;">📚 Materi & Poin Pembahasan</span>
-        <label id="lblUploadTxt" style="font-size:10px;background:#0284c7;color:#fff;padding:4px 8px;border-radius:6px;font-weight:bold;cursor:pointer;">📄 Upload .TXT<input type="file" accept=".txt,text/plain" onchange="if(window.NicheEdukasi)NicheEdukasi.loadTxtFile(this)" style="display:none;"></label>
-      </div>
-      <input type="text" id="liveTitleInput" oninput="syncLiveMateri()" placeholder="Judul Materi Live" style="text-align:left;font-size:12px;padding:9px;margin-bottom:8px;">
-      <textarea id="liveScriptInput" rows="5" oninput="syncLiveMateri();if(window.NicheEdukasi)NicheEdukasi.updateStats()" placeholder="Tulis atau tempel naskah materi di sini..." style="width:100%;padding:9px;border-radius:8px;border:1px solid #475569;background:rgba(15,23,42,0.85);color:#fff;font-size:12px;"></textarea>
-      <div id="eduMateriStats" style="font-size:10.5px;color:#34d399;margin-top:6px;">📊 Mendukung naskah panjang untuk live berjam-jam</div>
-    </div>
-
-    <div id="boxMateriJualan" class="card" style="display:none;padding:12px;margin-bottom:10px;cursor:default;text-align:left;">
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
-        <span style="font-size:12px;font-weight:bold;color:#34d399;">🛍️ Daftar Produk Etalase</span>
-        <button type="button" onclick="addProductRow()" style="padding:4px 8px;border-radius:6px;border:none;background:#10b981;color:#064e3b;font-size:11px;font-weight:bold;cursor:pointer;">+ Tambah Produk</button>
-      </div>
-      <div id="productListContainer" style="display:flex;flex-direction:column;gap:8px;"></div>
-    </div>
-  </div>
-  <div id="tabAudio" class="s4-panel" style="display:none;text-align:left;">
-    <div class="card" style="padding:12px;margin-bottom:10px;cursor:default;text-align:left;border-color:#2dd4bf;">
-      <div style="font-size:12px;font-weight:bold;color:#2dd4bf;margin-bottom:8px;">🎚️ Mixer Volume & Jeda Bicara</div>
-      <div style="margin-bottom:8px;">
-        <div style="display:flex;justify-content:space-between;font-size:11px;margin-bottom:3px;"><span>🎙️ Volume Host</span><b id="lblHostVol" style="color:#34d399;">100%</b></div>
-        <input type="range" id="rngHostVol" min="0" max="100" value="100" oninput="updateAudioMixer()" style="width:100%;accent-color:#34d399;">
-      </div>
-      <div style="margin-bottom:8px;">
-        <div style="display:flex;justify-content:space-between;font-size:11px;margin-bottom:3px;"><span>🎵 Volume Musik</span><b id="lblMusicVol" style="color:#38bdf8;">65%</b></div>
-        <input type="range" id="rngMusicVol" min="0" max="100" value="65" oninput="updateAudioMixer()" style="width:100%;accent-color:#38bdf8;">
-      </div>
-      <label style="font-size:11px;color:#94a3b8;">Jeda Antar Materi (Detik):</label>
-      <input type="number" value="10" min="3" onchange="data.loopDelay=(this.value||10)*1000" style="width:100%;padding:8px;border-radius:8px;border:1px solid #475569;background:rgba(15,23,42,0.85);color:#fff;margin-top:4px;">
-    </div>
-
-    <div id="boxMusicEdukasi" class="card" style="padding:12px;margin-bottom:10px;cursor:default;text-align:left;border-color:#38bdf8;">
-      <div style="font-size:12px;font-weight:bold;color:#38bdf8;margin-bottom:6px;">🎼 Instrumen Latar Edukasi</div>
-      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin-bottom:6px;">
-        <button type="button" class="edu-inst-btn" onclick="selectEduInstrument(this,'none')" style="padding:7px 4px;border-radius:7px;border:1px solid #38bdf8;background:rgba(56,189,248,0.25);color:#fff;font-size:10px;font-weight:bold;cursor:pointer;">🔇 Off</button>
-        <button type="button" class="edu-inst-btn" onclick="selectEduInstrument(this,'lofi')" style="padding:7px 4px;border-radius:7px;border:1px solid #334155;background:#0f172a;color:#cbd5e1;font-size:10px;font-weight:bold;cursor:pointer;">🎧 Lo-Fi</button>
-        <button type="button" class="edu-inst-btn" onclick="selectEduInstrument(this,'piano')" style="padding:7px 4px;border-radius:7px;border:1px solid #334155;background:#0f172a;color:#cbd5e1;font-size:10px;font-weight:bold;cursor:pointer;">🎹 Piano</button>
-        <button type="button" class="edu-inst-btn" onclick="selectEduInstrument(this,'ambient')" style="padding:7px 4px;border-radius:7px;border:1px solid #334155;background:#0f172a;color:#cbd5e1;font-size:10px;font-weight:bold;cursor:pointer;">🌌 Ambient</button>
-        <button type="button" class="edu-inst-btn" onclick="selectEduInstrument(this,'zen')" style="padding:7px 4px;border-radius:7px;border:1px solid #334155;background:#0f172a;color:#cbd5e1;font-size:10px;font-weight:bold;cursor:pointer;">🔔 Zen Bell</button>
-        <button type="button" class="edu-inst-btn" onclick="selectEduInstrument(this,'acoustic')" style="padding:7px 4px;border-radius:7px;border:1px solid #334155;background:#0f172a;color:#cbd5e1;font-size:10px;font-weight:bold;cursor:pointer;">🎸 Acoustic</button>
-      </div>
-      <div id="eduInstStatus" style="font-size:10.5px;color:#94a3b8;">Musik latar tenang otomatis mengecil saat host berbicara.</div>
-    </div>
-
-  
-    <div id="boxMusicHiburan" class="card" style="display:none;padding:12px;margin-bottom:10px;cursor:default;text-align:left;border-color:#e879f9;">
-      <div style="font-size:12px;font-weight:bold;color:#f87171;margin-bottom:6px;">🎵 Cari & Putar Lagu Karaoke</div>
-      <div style="display:flex;gap:6px;margin-bottom:6px;">
-        <input type="text" id="ytMusicUrl" placeholder="Ketik judul lagu (mis: Bahtera cinta karaoke)..." onkeydown="if(event.key==='Enter')searchOrPlayMusic()" style="flex:1;text-align:left;font-size:11px;padding:8px;margin-bottom:0;">
-        <button type="button" onclick="searchOrPlayMusic()" style="padding:0 12px;border-radius:8px;border:none;background:#c026d3;color:#fff;font-size:11px;font-weight:bold;cursor:pointer;">🔍 Cari</button>
-      </div>
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
-        <span id="ytMusicStatus" style="font-size:10.5px;color:#94a3b8;">Ketik judul lagu lalu klik Cari</span>
-        <button type="button" onclick="stopYoutubeMusic()" style="background:none;border:none;color:#f87171;font-size:10.5px;cursor:pointer;">Stop Lagu</button>
-      </div>
-      <div id="inlineMusicResults" style="display:flex;flex-direction:column;gap:6px;margin-bottom:6px;"></div>
-      <div id="ytPlayer" style="display:none;"></div>
-    </div>
-
-    <div id="boxFiturHiburan" class="card" style="display:none;padding:12px;margin-bottom:10px;cursor:default;text-align:left;border-color:#e879f9;">
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;gap:6px;">
-        <span style="font-size:12px;font-weight:bold;color:#e879f9;">🎤 Lirik Lagu Karaoke</span>
-        <label style="font-size:10px;background:#7e22ce;color:#fff;padding:4px 8px;border-radius:6px;font-weight:bold;cursor:pointer;">📂 Upload .LRC<input type="file" accept=".lrc,.txt,text/plain" onchange="if(window.KaraokeLrc)KaraokeLrc.loadLrcFile(this)" style="display:none;"></label>
-      </div>
-      <div id="lrcSearchStatus" style="font-size:10.5px;color:#94a3b8;margin-bottom:6px;">Lirik otomatis diambil saat lagu diputar, atau tempel manual.</div>
-      <div id="karaokeInputWarn" style="display:none;font-size:10.5px;color:#fbbf24;background:rgba(251,191,36,0.12);border:1px solid #fbbf24;border-radius:6px;padding:6px;margin-bottom:6px;"></div>
-      <textarea id="karaokeLyricsIn" rows="4" oninput="updateKaraokeLyrics()" placeholder="Lirik sinkron akan muncul otomatis di sini..." style="width:100%;padding:8px;border-radius:8px;border:1px solid #c084fc;background:rgba(15,23,42,0.85);color:#fff;font-size:11.5px;"></textarea>
-    </div>
-
-
-    <div id="boxMusicJualan" class="card" style="display:none;padding:10px;margin-bottom:10px;cursor:default;text-align:left;border-color:#334155;">
-      <div style="font-size:11px;color:#94a3b8;">🛍️ Mode Jualan fokus pada suara host & promo etalase.</div>
-    </div>
+    <p id="scanStat" style="margin-top:10px;font-size:12px;font-weight:bold;color:#fbbf24;text-align:center">⚠️ Centang persetujuan di atas, lalu scan atau upload foto wajah.</p>
   </div>
 
-  <button type="button" class="btn btn-green" style="margin-top:8px;" onclick="finishSlide4Studio()">Simpan & Lanjut Review Live →</button>
+  <!-- TAB KIRI: ATUR STUDIO (Otomatis terbuka pertama kali setelah login) -->
+  <div id="viewStudio" class="app-view">
+    <div class="sticky-preview">
+      <div id="studioPreviewSlot" style="display:flex;justify-content:center;align-items:center;margin-bottom:8px">
+        <div id="studioFrame" style="position:relative;width:176px;aspect-ratio:9/16;border-radius:14px;overflow:hidden;border:2px solid #38bdf8;background-color:#0f172a;flex-shrink:0;display:flex;flex-direction:column;justify-content:space-between;">
+          <div style="display:flex;justify-content:space-between;align-items:center;padding:6px;z-index:3;">
+            <span style="background:#ef4444;color:#fff;font-size:8px;font-weight:bold;padding:2px 5px;border-radius:4px;">● LIVE</span>
+            <span id="studioNicheBadge" style="background:rgba(15,23,42,0.85);color:#38bdf8;font-size:8px;font-weight:bold;padding:2px 5px;border-radius:4px;">PILIH NICHE</span>
+          </div>
+          <div style="position:relative;z-index:3;margin-top:auto;display:flex;flex-direction:column;gap:3px;">
+            <div id="studioQnaOverlay" style="display:none;margin:0 6px;background:rgba(15,23,42,0.94);border:1px solid #38bdf8;border-radius:7px;padding:4px 6px;text-align:left;">
+              <div id="qnaAskUser" style="font-size:7px;font-weight:bold;color:#38bdf8;">💬 Q&amp;A Penonton</div>
+              <div id="qnaAskText" style="font-size:8px;color:#fff;line-height:1.2;max-height:22px;overflow:hidden;">Pertanyaan penonton</div>
+            </div>
+            <div id="studioEtalaseOverlay" style="display:none;margin:0 6px;background:rgba(15,23,42,0.94);border:1px solid #fbbf24;border-radius:7px;padding:4px 6px;text-align:left;">
+              <div style="display:flex;gap:5px;align-items:center;">
+                <img id="etalaseProdImg" src="" style="display:none;width:24px;height:24px;object-fit:cover;border-radius:4px;border:1px solid #fbbf24;flex-shrink:0;">
+                <div style="min-width:0;flex:1;">
+                  <div id="etalaseBadgeTxt" style="font-size:7px;font-weight:bold;color:#fbbf24;">👇 Cek Keranjang • Etalase No. 1</div>
+                  <div id="etalaseTitleTxt" style="font-size:8.5px;font-weight:bold;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Nama Produk</div>
+                </div>
+              </div>
+            </div>
+            <div id="studioKaraokeMini" style="display:none;margin:0 6px;background:rgba(24,24,27,0.94);border:1px solid #e879f9;border-radius:6px;padding:4px 5px;text-align:center;touch-action:none;cursor:grab;user-select:none;">
+              <div style="display:flex;justify-content:space-between;align-items:center;font-size:7px;color:#f0abfc;font-weight:bold;margin-bottom:2px;"><span>🎤 KARAOKE</span><span style="color:#cbd5e1;">✥ Geser</span><span style="color:#34d399;">● ON</span></div>
+              <div id="karaokeEqBar" style="min-height:18px;border-radius:3px;background:linear-gradient(90deg,#701a75,#3b0764);display:flex;align-items:center;justify-content:center;padding:2px 4px;">
+                <div id="karaokeLyricScroll" style="font-size:7.5px;line-height:1.2;color:#fde047;font-weight:bold;word-break:break-word;">♪ Siap memutar lagu... ♪</div>
+              </div>
+            </div>
+          </div>
+          <div style="position:relative;z-index:3;padding:6px;background:linear-gradient(0deg,rgba(0,0,0,0.92) 0%,transparent 100%);text-align:left;">
+            <div id="studioCaption" style="font-size:9px;font-weight:bold;color:#f8fafc;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Mode: Mentor Edukasi</div>
+            <div id="studioSubCaption" style="font-size:8px;color:#94a3b8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Avatar AI siap diatur...</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Kontrol Cepat Rasio & Framing Preview -->
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap">
+        <div style="display:flex;gap:4px;align-items:center">
+          <span style="font-size:10.5px;color:#94a3b8">Rasio:</span>
+          <button type="button" id="btnRatio916" onclick="setStudioAspectRatio('9:16')" style="font-size:10px;padding:4px 8px;border-radius:6px;border:1px solid #38bdf8;background:rgba(56,189,248,0.25);color:#fff;cursor:pointer;font-weight:bold">9:16</button>
+          <button type="button" id="btnRatio169" onclick="setStudioAspectRatio('16:9')" style="font-size:10px;padding:4px 8px;border-radius:6px;border:1px solid #475569;background:#1e293b;color:#94a3b8;cursor:pointer;font-weight:bold">16:9</button>
+        </div>
+        <div style="display:flex;gap:4px;align-items:center">
+          <button type="button" id="btnMirrorRight" onclick="setStudioMirror(false)" style="font-size:10px;padding:4px 7px;border-radius:6px;border:1px solid #fbbf24;background:rgba(251,191,36,0.2);color:#fff;cursor:pointer">Normal</button>
+          <button type="button" id="btnMirrorLeft" onclick="setStudioMirror(true)" style="font-size:10px;padding:4px 7px;border-radius:6px;border:1px solid #334155;background:#0f172a;color:#cbd5e1;cursor:pointer">Balik</button>
+          <button type="button" onclick="resetHostTransform()" style="font-size:10px;padding:4px 7px;border-radius:6px;border:1px solid #475569;background:#1e293b;color:#cbd5e1;cursor:pointer">Reset</button>
+        </div>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px;margin-top:6px">
+        <span style="font-size:10.5px;color:#34d399;white-space:nowrap">🔍 Zoom</span>
+        <input type="range" id="rngHostScale" min="80" max="160" value="100" oninput="updateHostTransform()" style="flex:1;accent-color:#34d399;margin:0">
+      </div>
+    </div>
+
+    <!-- Tema Preview & Pengaturan Wajah/Avatar -->
+    <div class="card" style="border-color:#38bdf8">
+      <div style="font-size:12px;font-weight:bold;color:#38bdf8;margin-bottom:6px">🎯 Tema Studio &amp; Tampilan Avatar</div>
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:10px">
+        <div class="card-click niche-btn" data-niche="EDUKASI" onclick="selectNiche(this,'EDUKASI')" style="padding:7px 4px;border-radius:8px;border:1px solid #334155;background:#0f172a"><div style="font-size:14px">🎓</div><div style="font-size:10px;font-weight:bold">EDUKASI</div></div>
+        <div class="card-click niche-btn" data-niche="HIBURAN" onclick="selectNiche(this,'HIBURAN')" style="padding:7px 4px;border-radius:8px;border:1px solid #334155;background:#0f172a"><div style="font-size:14px">🎭</div><div style="font-size:10px;font-weight:bold">HIBURAN</div></div>
+        <div class="card-click niche-btn" data-niche="JUALAN" onclick="selectNiche(this,'JUALAN')" style="padding:7px 4px;border-radius:8px;border:1px solid #334155;background:#0f172a"><div style="font-size:14px">🛍️</div><div style="font-size:10px;font-weight:bold">JUALAN</div></div>
+      </div>
+
+      <button type="button" id="btnGenStudio" class="btn btn-green" style="margin-bottom:6px;padding:10px;font-size:12px" onclick="openExternalStudioAi()">✨ Generate Studio AI Gemini (Salin Prompt &amp; Buka)</button>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:6px">
+        <label class="btn" style="margin:0;padding:8px 4px;font-size:11px;border-color:#c084fc;text-align:center;display:block;cursor:pointer">📥 Upload Hasil AI<input type="file" accept="image/*" onchange="uploadCustomStudioAvatar(this)" style="display:none"></label>
+        <button type="button" class="btn" style="margin:0;padding:8px 4px;font-size:11px;border-color:#94a3b8" onclick="useOrigAvatarPhoto()">📷 Pakai Foto Asli</button>
+      </div>
+      <label style="display:block;text-align:center;padding:7px;border-radius:8px;border:1px dashed #fbbf24;background:rgba(251,191,36,0.1);color:#fbbf24;font-size:11px;font-weight:bold;cursor:pointer">
+        🖼️ Upload Background Lapisan Belakang (Opsional)
+        <input type="file" accept="image/*" onchange="uploadStudioBg(this)" style="display:none">
+      </label>
+      <div id="avatarStudioNotice" style="display:none;margin-top:8px;padding:8px;border-radius:8px;background:rgba(16,185,129,0.15);border:1px solid #34d399;color:#a7f3d0;font-size:11px;line-height:1.4"></div>
+    </div>
+
+    <!-- Gaya Pembawa Acara & Karakter Suara -->
+    <div class="card">
+      <div style="font-size:12px;font-weight:bold;color:#34d399;margin-bottom:6px">🎭 Gaya Pembawa Acara (<span id="s3StyleNicheLbl">EDUKASI</span>)</div>
+      <div id="s3StyleGrid" style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:12px"></div>
+
+      <div style="font-size:12px;font-weight:bold;color:#c084fc;margin-bottom:6px">🗣️ Karakter Suara Host</div>
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:6px">
+        <button type="button" id="btnVoiceFemale" onclick="selectVoiceMode('female',this)" style="padding:8px 4px;border-radius:8px;border:1.5px solid #c084fc;background:rgba(192,132,252,0.25);color:#fff;font-size:11px;font-weight:bold;cursor:pointer">👩 AI Wanita</button>
+        <button type="button" id="btnVoiceMale" onclick="selectVoiceMode('male',this)" style="padding:8px 4px;border-radius:8px;border:1px solid #334155;background:rgba(15,23,42,0.85);color:#cbd5e1;font-size:11px;font-weight:bold;cursor:pointer">👨 AI Pria</button>
+        <button type="button" id="btnVoiceCustom" onclick="selectVoiceMode('custom',this)" style="padding:8px 4px;border-radius:8px;border:1px solid #334155;background:rgba(15,23,42,0.85);color:#cbd5e1;font-size:11px;font-weight:bold;cursor:pointer">🎙️ Suara Asli</button>
+      </div>
+      <div id="voiceStatusTxt" style="font-size:11px;color:#34d399">● Aktif: Suara AI Wanita</div>
+      <div id="customVoiceBox" style="display:none;background:rgba(15,23,42,0.9);border:1px solid #10b981;border-radius:10px;padding:10px;margin-top:8px">
+        <div style="font-size:11.5px;font-weight:bold;color:#34d399;margin-bottom:4px">🎙️ Rekam Contoh Suara Asli Anda</div>
+        <div style="display:flex;gap:6px;margin-bottom:8px">
+          <button type="button" id="btnRecStart" onclick="startUserVoiceRec()" style="flex:1;padding:8px;border-radius:8px;border:none;background:#ef4444;color:#fff;font-size:11px;font-weight:bold;cursor:pointer">🔴 Mulai Rekam</button>
+          <button type="button" id="btnRecStop" onclick="stopUserVoiceRec()" disabled style="flex:1;padding:8px;border-radius:8px;border:1px solid #475569;background:#1e293b;color:#94a3b8;font-size:11px;font-weight:bold;cursor:pointer">⏹️ Selesai</button>
+        </div>
+        <div id="recTimerTxt" style="font-size:11px;color:#fbbf24;margin-bottom:6px">Siap merekam via mikrofon HP...</div>
+        <audio id="userCustomAudio" controls style="display:none;width:100%;height:34px"></audio>
+      </div>
+      <button type="button" onclick="testAIVoice()" style="width:100%;margin-top:8px;padding:7px;border-radius:8px;border:1px solid #38bdf8;background:rgba(56,189,248,0.12);color:#e0f2fe;font-size:11px;font-weight:bold;cursor:pointer">🔊 Tes Suara Host</button>
+    </div>
+
+    <!-- Mesin Pencarian Musik YouTube API Tunggal (Untuk Semua Tema) + Auto-Ducking -->
+    <div id="boxMusicUnified" class="card" style="border-color:#2dd4bf">
+      <div style="font-size:12px;font-weight:bold;color:#2dd4bf;margin-bottom:6px">🎵 Musik Latar YouTube (Semua Tema) &amp; Volume Auto-Ducking</div>
+      <div style="display:flex;gap:6px;margin-bottom:6px">
+        <input type="text" id="ytMusicUrl" placeholder="Cari lagu / musik latar di YouTube..." onkeydown="if(event.key==='Enter')searchOrPlayMusic()" style="flex:1;font-size:11.5px;padding:8px;margin-bottom:0">
+        <button type="button" onclick="searchOrPlayMusic()" style="padding:0 12px;border-radius:8px;border:none;background:#c026d3;color:#fff;font-size:11px;font-weight:bold;cursor:pointer">🔍 Cari</button>
+      </div>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+        <span id="ytMusicStatus" style="font-size:10.5px;color:#94a3b8">Ketik judul lagu lalu klik Cari (musik mengecil otomatis saat host bicara)</span>
+        <button type="button" onclick="stopYoutubeMusic()" style="background:none;border:none;color:#f87171;font-size:10.5px;font-weight:bold;cursor:pointer">⏹ Stop</button>
+      </div>
+      <div id="inlineMusicResults" style="display:flex;flex-direction:column;gap:6px;margin-bottom:8px"></div>
+      <div id="ytPlayer" style="display:none"></div>
+
+      <div style="border-top:1px dashed #334155;padding-top:8px;margin-top:4px">
+        <div style="margin-bottom:6px">
+          <div style="display:flex;justify-content:space-between;font-size:11px;margin-bottom:2px"><span>🎙️ Volume Host</span><b id="lblHostVol" style="color:#34d399">100%</b></div>
+          <input type="range" id="rngHostVol" min="0" max="100" value="100" oninput="updateAudioMixer()" style="width:100%;accent-color:#34d399">
+        </div>
+        <div style="margin-bottom:6px">
+          <div style="display:flex;justify-content:space-between;font-size:11px;margin-bottom:2px"><span>🎵 Volume Musik (Auto-Ducking)</span><b id="lblMusicVol" style="color:#38bdf8">65%</b></div>
+          <input type="range" id="rngMusicVol" min="0" max="100" value="65" oninput="updateAudioMixer()" style="width:100%;accent-color:#38bdf8">
+        </div>
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
+          <label style="font-size:11px;color:#94a3b8">Jeda Antar Materi (Detik):</label>
+          <input type="number" value="10" min="3" onchange="data.loopDelay=(this.value||10)*1000" style="width:84px;padding:6px;margin:0;text-align:center">
+        </div>
+      </div>
+    </div>
+
+    <!-- Kotak Lirik Karaoke (Muncul KHUSUS saat tema HIBURAN aktif) -->
+    <div id="boxFiturHiburan" class="card" style="display:none;border-color:#e879f9">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;gap:6px">
+        <span style="font-size:12px;font-weight:bold;color:#e879f9">🎤 Lirik Lagu Karaoke (Khusus Hiburan)</span>
+        <label style="font-size:10px;background:#7e22ce;color:#fff;padding:4px 8px;border-radius:6px;font-weight:bold;cursor:pointer">📂 Upload .LRC<input type="file" accept=".lrc,.txt,text/plain" onchange="if(window.KaraokeLrc)KaraokeLrc.loadLrcFile(this)" style="display:none"></label>
+      </div>
+      <div id="lrcSearchStatus" style="font-size:10.5px;color:#94a3b8;margin-bottom:6px">Lirik otomatis diambil saat lagu diputar, atau tempel manual.</div>
+      <div id="karaokeInputWarn" style="display:none;font-size:10.5px;color:#fbbf24;background:rgba(251,191,36,0.12);border:1px solid #fbbf24;border-radius:6px;padding:6px;margin-bottom:6px"></div>
+      <textarea id="karaokeLyricsIn" rows="4" oninput="updateKaraokeLyrics();validateGoLiveReady()" placeholder="Lirik sinkron akan muncul otomatis di sini..." style="margin-bottom:0;border-color:#c084fc;font-size:11.5px"></textarea>
+    </div>
+  </div>
+
+  <!-- TAB KANAN: AKUN SAYA (PROFIL) -->
+  <div id="viewAccount" class="app-view">
+    <div class="card" style="text-align:center;border-color:#2dd4bf">
+      <div style="width:86px;height:86px;margin:0 auto 10px;border-radius:50%;overflow:hidden;border:2.5px solid #2dd4bf;background:#0f172a;display:flex;align-items:center;justify-content:center">
+        <img id="profileAvatarImg" src="" style="display:none;width:100%;height:100%;object-fit:cover">
+        <span id="profileAvatarFallback" style="font-size:34px">👤</span>
+      </div>
+      <div id="profileUsername" style="font-size:18px;font-weight:800;color:#fff;margin-bottom:6px">@creatortiktok</div>
+      <button type="button" id="btnEditName" onclick="toggleEditNameBox(true)" style="padding:6px 14px;border-radius:20px;border:1px solid #38bdf8;background:rgba(56,189,248,.16);color:#7dd3fc;font-size:11.5px;font-weight:bold;cursor:pointer">✏️ Ubah Nama</button>
+      <div id="nameCooldownTxt" style="font-size:11px;color:#fbbf24;margin-top:6px;display:none"></div>
+
+      <div id="editNameBox" style="display:none;margin-top:10px;padding-top:10px;border-top:1px dashed #334155">
+        <input type="text" id="newUsernameIn" placeholder="Username TikTok baru (mis: @nama_baru)" style="text-align:center;margin-bottom:6px">
+        <div style="font-size:10.5px;color:#94a3b8;margin-bottom:8px">⚠️ Sesuai aturan TikTok, setelah disimpan nama terkunci selama <b>7 hari</b>.</div>
+        <div style="display:flex;gap:6px">
+          <button type="button" onclick="saveNewUsername()" class="btn btn-green" style="margin:0;padding:8px;font-size:12px">Simpan Nama</button>
+          <button type="button" onclick="toggleEditNameBox(false)" class="btn" style="margin:0;padding:8px;font-size:12px;border-color:#475569">Batal</button>
+        </div>
+        <div id="editNameMsg" style="font-size:11px;margin-top:6px"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div style="font-size:12.5px;font-weight:bold;color:#38bdf8;margin-bottom:8px">🔐 Informasi Login Akun</div>
+      <div style="margin-bottom:8px">
+        <div style="font-size:11px;color:#94a3b8;margin-bottom:3px">Email Akun:</div>
+        <div id="profileEmail" style="padding:9px 11px;border-radius:8px;background:rgba(2,6,23,.65);border:1px solid #334155;font-size:12.5px;color:#e2e8f0;word-break:break-all">-</div>
+      </div>
+      <div>
+        <div style="font-size:11px;color:#94a3b8;margin-bottom:3px">Password Tersimpan:</div>
+        <div style="position:relative">
+          <input type="password" id="profilePassInput" readonly value="" style="margin:0;padding-right:40px;background:rgba(2,6,23,.65);border-color:#334155;font-size:12.5px">
+          <span id="btnToggleProfilePass" onclick="toggleProfilePass()" style="position:absolute;right:12px;top:50%;transform:translateY(-50%);cursor:pointer;font-size:16px">👁️</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+        <span style="font-size:12.5px;font-weight:bold;color:#34d399">🪪 Status Verifikasi Wajah</span>
+        <span id="profileFaceBadge" style="font-size:11px;font-weight:bold;padding:3px 8px;border-radius:6px;background:rgba(251,191,36,.15);color:#fbbf24">Belum Verifikasi</span>
+      </div>
+      <button type="button" id="btnRescanFace" onclick="openFaceScanFromProfile()" class="btn" style="margin:0;border-color:#38bdf8;font-size:12.5px">🔍 Scan Wajah Ulang</button>
+    </div>
+
+    <button type="button" id="btnLogoutMain" onclick="if(window.logoutApp)logoutApp()" class="btn btn-red" style="padding:13px;font-size:14px;margin-top:6px">🚪 Keluar Akun (Log Out)</button>
+  </div>
 </div>
 
-
-<div id="s5" class="slide">
-  <h2>5. Review Live & Simulasi</h2>
-  <p class="sub">Uji coba tampilan akhir, suara, dan komentar sebelum pembayaran</p>
-
-  <div style="display:flex; gap:10px; align-items:center; justify-content:center; flex-wrap:wrap; margin-bottom:12px;">
-    <div id="s5ReviewPreviewSlot" style="display:flex; justify-content:center;"></div>
-    <div style="flex:1; min-width:170px; display:flex; flex-direction:column; gap:6px; text-align:left;">
-    <div style="font-size:11px; color:#cbd5e1; font-weight:bold;">⚡ Tes Siaran Sebelum Live</div>
-      <button type="button" onclick="testAIVoice()" style="padding:8px; border-radius:8px; border:1px solid #38bdf8; background:rgba(56,189,248,0.15); color:#fff; font-size:11px; font-weight:bold; cursor:pointer;">🔊 Tes Suara & Opening</button>
-      <button type="button" id="btnAutoLoop" onclick="toggleAutoLoopSim()" style="padding:8px; border-radius:8px; border:1px solid #10b981; background:rgba(16,185,129,0.15); color:#34d399; font-size:11px; font-weight:bold; cursor:pointer;">🔁 Simulasi Auto-Loop</button>
-           <button type="button" onclick="if(window.StudioFullscreen)StudioFullscreen.toggle()" style="padding:8px; border-radius:8px; border:1px solid #fbbf24; background:rgba(251,191,36,0.2); color:#fde047; font-size:11px; font-weight:bold; cursor:pointer;">⛶ Mode Layar Penuh (Live)</button>
-
-     <button type="button" onclick="if(window.HostMusicOverlay)HostMusicOverlay.open()" style="padding:7px; border-radius:8px; border:1px solid #e879f9; background:rgba(192,38,211,0.2); color:#f0abfc; font-size:11px; font-weight:bold; cursor:pointer;">🎧 Cari / Ganti Lagu (Host)</button>
-      <button type="button" onclick="stopAllSpeech()" style="padding:6px; border-radius:8px; border:1px solid #475569; background:rgba(30,41,59,0.8); color:#94a3b8; font-size:10.5px; cursor:pointer;">⏹️ Hentikan Suara</button>
-    </div>
+<!-- TAB TENGAH: LAYAR PERSIAPAN LIVE PENUH -->
+<div id="viewLivePrep" class="app-view">
+  <div class="live-prep-header">
+    <button type="button" onclick="switchAppView('studio')" style="background:#1e293b;border:1px solid #475569;color:#e2e8f0;font-size:11.5px;padding:6px 10px;border-radius:8px;cursor:pointer;font-weight:bold">← Atur Studio</button>
+    <b style="font-size:13.5px;color:#f472b6">📡 Persiapan Siaran Live</b>
+    <button type="button" onclick="testAIVoice()" style="background:rgba(56,189,248,.18);border:1px solid #38bdf8;color:#7dd3fc;font-size:11px;padding:6px 9px;border-radius:8px;cursor:pointer;font-weight:bold">🔊 Tes</button>
   </div>
 
-    <div class="card" style="padding:12px; margin-bottom:10px; cursor:default; text-align:left; border-color:#a855f7;">
-    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
-      <span style="font-size:11.5px; font-weight:bold; color:#c084fc;">🤖 Autopilot Komentar Penonton</span>
-      <span style="font-size:9px; background:#065f46; color:#34d399; padding:2px 6px; border-radius:4px;">● POLICY GUARD ON</span>
+  <div class="live-prep-body">
+    <!-- Pratinjau Mini Saat Persiapan -->
+    <div style="display:flex;justify-content:center;margin-bottom:10px">
+      <div id="livePrepPreviewSlot" style="display:flex;justify-content:center;align-items:center"></div>
     </div>
-    <button type="button" onclick="if(window.TikTokLiveBridge)TikTokLiveBridge.toggle()" style="width:100%; padding:8px; border-radius:8px; border:1px solid #2dd4bf; background:rgba(45,212,191,0.18); color:#2dd4bf; font-size:11px; font-weight:bold; cursor:pointer; margin-bottom:4px;">📡 Hubungkan / Putus Live TikTok (Real-Time)</button>
-    <div id="ttBridgeStatus" style="font-size:10px; color:#94a3b8; margin-bottom:8px;">⚫ Bridge TikTok nonaktif (Mode Simulasi Manual)</div>
-    <div style="display:flex; gap:6px; margin-bottom:6px;">
-      <input type="text" id="liveChatUser" placeholder="@penonton" value="@kak_sari" style="width:32%; text-align:left; font-size:11px; padding:7px; margin-bottom:0;">
-      <input type="text" id="liveChatMsg" placeholder="Komen: req lagu / spill no 1 / apa itu..." style="flex:1; text-align:left; font-size:11px; padding:7px; margin-bottom:0;">
-    </div>
-    <button type="button" onclick="handleIncomingComment()" style="width:100%; padding:8px; border-radius:8px; border:none; background:#7e22ce; color:#fff; font-size:11px; font-weight:bold; cursor:pointer;">⚡ Proses Komentar Otomatis</button>
 
-    <div id="karaokeQueueBox" style="display:none; margin-top:8px; padding-top:8px; border-top:1px dashed #475569; font-size:10.5px; color:#f0abfc;">
-      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
-        <b>🎶 Antrean Lagu</b>
-        <button type="button" id="btnHostKaraokeMode" onclick="if(window.KaraokeQueue)KaraokeQueue.toggleKaraokeMode(this)" style="padding:3px 8px; border:none; border-radius:5px; background:#0284c7; color:#fff; font-size:10px; font-weight:bold; cursor:pointer;">🎵 Versi Asli: ON</button>
+    <!-- TENGAH LAYAR: Kotak Materi / Produk Etalase -->
+    <div id="livePrepNicheNotice" class="card" style="text-align:center;border-color:#fbbf24;color:#fde68a;font-size:12px">
+      👇 Silakan pilih <b>Niche (EDUKASI / HIBURAN / JUALAN)</b> di bagian bawah untuk mengisi materi atau produk etalase.
+    </div>
+
+    <div class="card" style="padding:11px">
+      <div style="font-size:11.5px;font-weight:bold;color:#fbbf24;margin-bottom:5px">👋 Monolog Opening Live (Opsional)</div>
+      <textarea id="openingScriptInput" rows="2" oninput="syncLiveMateri()" placeholder="Contoh: Halo semuanya selamat datang di live akun kami!" style="margin-bottom:0;font-size:12px"></textarea>
+    </div>
+
+    <div id="boxMateriUmum" class="card" style="display:none">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;gap:6px">
+        <span id="materiBoxTitle" style="font-size:12px;font-weight:bold;color:#38bdf8">📚 Materi &amp; Poin Pembahasan</span>
+        <label id="lblUploadTxt" style="font-size:10px;background:#0284c7;color:#fff;padding:4px 8px;border-radius:6px;font-weight:bold;cursor:pointer">📄 Upload .TXT<input type="file" accept=".txt,text/plain" onchange="if(window.NicheEdukasi)NicheEdukasi.loadTxtFile(this);validateGoLiveReady()" style="display:none"></label>
       </div>
-      <div id="karaokeQueueList" style="display:flex; flex-direction:column; gap:5px; max-height:140px; overflow-y:auto;">
-        <div style="color:#94a3b8;">Belum ada antrean lagu</div>
+      <input type="text" id="liveTitleInput" oninput="syncLiveMateri();validateGoLiveReady()" placeholder="Judul Materi Live" style="font-size:12px;padding:9px;margin-bottom:8px">
+      <textarea id="liveScriptInput" rows="4" oninput="syncLiveMateri();if(window.NicheEdukasi)NicheEdukasi.updateStats();validateGoLiveReady()" placeholder="Tulis atau tempel naskah materi / topik obrolan di sini..." style="margin-bottom:4px;font-size:12px"></textarea>
+      <div id="eduMateriStats" style="font-size:10.5px;color:#34d399">📊 Mendukung naskah panjang untuk live berjam-jam</div>
+    </div>
+
+    <div id="boxFiturEdukasi" class="card" style="display:none;border-color:#38bdf8">
+      <div style="font-size:11.5px;font-weight:bold;color:#38bdf8;margin-bottom:6px">💬 Simulasi Q&amp;A Penonton</div>
+      <div style="display:flex;gap:6px;margin-bottom:6px">
+        <input type="text" id="qnaUserIn" placeholder="@penonton" value="@belajar_yuk" style="width:34%;font-size:11px;padding:7px;margin-bottom:0">
+        <input type="text" id="qnaQuestionIn" placeholder="Tulis pertanyaan..." style="flex:1;font-size:11px;padding:7px;margin-bottom:0">
+      </div>
+      <button type="button" onclick="triggerQnaAnswer()" style="width:100%;padding:7px;border-radius:8px;border:none;background:#0284c7;color:#fff;font-size:11px;font-weight:bold;cursor:pointer">🎙️ Jawab Q&amp;A Otomatis</button>
+    </div>
+
+    <div id="boxMateriJualan" class="card" style="display:none">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+        <span style="font-size:12px;font-weight:bold;color:#34d399">🛍️ Daftar Produk Etalase</span>
+        <button type="button" onclick="addProductRow();validateGoLiveReady()" style="padding:5px 9px;border-radius:6px;border:none;background:#10b981;color:#064e3b;font-size:11px;font-weight:bold;cursor:pointer">+ Tambah Produk</button>
+      </div>
+      <div id="productListContainer" style="display:flex;flex-direction:column;gap:8px"></div>
+    </div>
+
+    <!-- Tombol Upload Video Looping & Pilihan Efek Visual -->
+    <div class="card" style="border-color:#f59e0b">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+        <span style="font-size:12px;font-weight:bold;color:#fbbf24">🎬 Visual Live &amp; Anti-Statis</span>
+        <span id="visualLoopStatus" style="font-size:10.5px;color:#94a3b8">Memeriksa visual...</span>
+      </div>
+      <label class="btn" style="margin:0 0 10px;padding:9px;font-size:11.5px;border-color:#f59e0b;background:rgba(245,158,11,0.16);color:#fde68a;text-align:center;display:block;cursor:pointer">
+        🎬 Upload Video Looping (5-10 detik anti-statis)
+        <input type="file" id="prepVideoLoopIn" accept="video/mp4,video/webm" onchange="onVideoLoopUploaded(this)" style="display:none">
+      </label>
+
+      <div style="font-size:12px;font-weight:bold;color:#e879f9;margin-bottom:6px">✨ Pilihan Efek Visual</div>
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px">
+        <button type="button" id="fxBtnAura" class="fx-btn" onclick="pickVisualEffect('aura',this)" style="padding:8px 4px;border-radius:8px;border:1px solid #38bdf8;background:rgba(56,189,248,0.14);color:#67e8f9;font-size:11px;font-weight:bold;cursor:pointer">✨ Aura Elektrik</button>
+        <button type="button" id="fxBtnBunga" class="fx-btn" onclick="pickVisualEffect('bunga',this)" style="padding:8px 4px;border-radius:8px;border:1px solid #f472b6;background:rgba(244,114,182,0.14);color:#f9a8d4;font-size:11px;font-weight:bold;cursor:pointer">🌸 Bunga Jatuh</button>
+        <button type="button" id="fxBtnOff" class="fx-btn sel" onclick="pickVisualEffect('off',this)" style="padding:8px 4px;border-radius:8px;border:1px solid #475569;background:#0f172a;color:#cbd5e1;font-size:11px;font-weight:bold;cursor:pointer">🚫 Tanpa Efek</button>
       </div>
     </div>
 
-  </div>
-
-  <div class="card" style="padding:12px; margin-bottom:12px; cursor:default; text-align:left; font-size:12.5px; line-height:1.9;">
-    <div style="font-weight:bold; color:#2dd4bf; margin-bottom:4px;">📋 Ringkasan Kesiapan Live: <span id="summaryTxt">EDUKASI • Mentor Edukasi</span></div>
-    <label><input type="checkbox" checked> Wajah Avatar Terverifikasi & Sinkron Bibir</label><br>
-    <label><input type="checkbox" checked> Studio, Dekorasi & Rasio Layar Siap</label><br>
-    <label><input type="checkbox" checked> Materi Live & Auto-Guard Komentar Aktif</label>
-  </div>
-
-  <button type="button" class="btn btn-green" onclick="stopAllSpeech(); go(6)">Konfirmasi & Lanjut Pembayaran →</button>
-</div>
-
-<div id="s6" class="slide">
-  <h2>6. Ruang Kontrol Host &amp; Live</h2>
-  <p class="sub">Mode Gratis Aktif • Geser &amp; cubit layar host atau kotak lirik</p>
-  <div id="s6PreviewSlot" style="display:flex;justify-content:center;margin-bottom:10px"></div>
-  <div class="card" style="margin-bottom:10px;border-color:#2dd4bf;text-align:left;cursor:default;padding:10px">
-    <button type="button" onclick="if(window.TikTokLiveBridge)TikTokLiveBridge.toggle()" style="width:100%;padding:8px;border-radius:8px;border:1px solid #2dd4bf;background:rgba(45,212,191,0.18);color:#2dd4bf;font-size:11px;font-weight:bold;cursor:pointer;margin-bottom:4px">📡 Hubungkan / Putus Live TikTok</button>
-    <div id="s6BridgeInfo" style="font-size:10px;color:#94a3b8;margin-bottom:8px">⚫ Bridge TikTok belum terhubung</div>
-    <div style="display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-bottom:6px">
-      <button type="button" onclick="if(window.HostMusicOverlay)HostMusicOverlay.open()" style="padding:7px;border-radius:7px;border:1px solid #e879f9;background:rgba(192,38,211,0.2);color:#f0abfc;font-size:10.5px;font-weight:bold;cursor:pointer">🎧 Cari Lagu Manual</button>
-      <button type="button" onclick="if(window.StudioFullscreen)StudioFullscreen.toggle()" style="padding:7px;border-radius:7px;border:1px solid #fbbf24;background:rgba(251,191,36,0.2);color:#fde047;font-size:10.5px;font-weight:bold;cursor:pointer">⛶ Layar Penuh</button>
-      <button type="button" onclick="toggleAutoLoopSim()" style="padding:7px;border-radius:7px;border:1px solid #10b981;background:rgba(16,185,129,0.15);color:#34d399;font-size:10.5px;font-weight:bold;cursor:pointer">🔁 Auto-Loop</button>
-      <button type="button" onclick="stopAllSpeech()" style="padding:7px;border-radius:7px;border:1px solid #475569;background:rgba(30,41,59,0.8);color:#cbd5e1;font-size:10.5px;font-weight:bold;cursor:pointer">⏹️ Stop Suara</button>
-    </div>
-    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin-bottom:6px">
-      <button type="button" onclick="if(window.StudioVisualFx)StudioVisualFx.setMode('aura')" style="padding:6px 2px;border-radius:6px;border:1px solid #38bdf8;background:rgba(56,189,248,0.18);color:#67e8f9;font-size:10px;font-weight:bold;cursor:pointer">✨ Aura Elektrik</button>
-      <button type="button" onclick="if(window.StudioVisualFx)StudioVisualFx.setMode('bunga')" style="padding:6px 2px;border-radius:6px;border:1px solid #f472b6;background:rgba(244,114,182,0.18);color:#f9a8d4;font-size:10px;font-weight:bold;cursor:pointer">🌸 Bunga Jatuh</button>
-      <button type="button" onclick="if(window.StudioVisualFx)StudioVisualFx.setMode('off')" style="padding:6px 2px;border-radius:6px;border:1px solid #475569;background:#0f172a;color:#94a3b8;font-size:10px;cursor:pointer">🚫 Tanpa Efek</button>
-    </div>
-    <div style="display:grid;grid-template-columns:1fr 1fr;gap:4px">
-      <button type="button" onclick="if(window.StudioFrameGesture)StudioFrameGesture.reset()" style="padding:6px;border-radius:6px;border:1px solid #475569;background:#1e293b;color:#38bdf8;font-size:10px;font-weight:bold;cursor:pointer">🔄 Reset Layar Host</button>
-      <button type="button" onclick="if(window.KaraokeDraggable)KaraokeDraggable.resetPos()" style="padding:6px;border-radius:6px;border:1px solid #475569;background:#1e293b;color:#f0abfc;font-size:10px;font-weight:bold;cursor:pointer">🔄 Reset Kotak Lirik</button>
+    <!-- Bridge TikTok & Simulasi Komentar Opsional -->
+    <div class="card" style="border-color:#a855f7;padding:10px">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+        <span style="font-size:11.5px;font-weight:bold;color:#c084fc">📡 Bridge TikTok &amp; Simulasi</span>
+        <span style="font-size:9px;background:#065f46;color:#34d399;padding:2px 6px;border-radius:4px">● POLICY GUARD</span>
+      </div>
+      <button type="button" onclick="if(window.TikTokLiveBridge)TikTokLiveBridge.toggle()" style="width:100%;padding:7px;border-radius:8px;border:1px solid #2dd4bf;background:rgba(45,212,191,0.15);color:#2dd4bf;font-size:11px;font-weight:bold;cursor:pointer;margin-bottom:4px">📡 Hubungkan / Putus Live TikTok (Real-Time)</button>
+      <div id="ttBridgeStatus" style="font-size:10px;color:#94a3b8;margin-bottom:6px">⚫ Bridge TikTok nonaktif (Mode Simulasi Manual)</div>
+      <div id="s6BridgeInfo" style="display:none"></div>
+      <div style="display:flex;gap:6px;margin-bottom:6px">
+        <input type="text" id="liveChatUser" placeholder="@penonton" value="@kak_sari" style="width:32%;font-size:11px;padding:7px;margin-bottom:0">
+        <input type="text" id="liveChatMsg" placeholder="Komen: req lagu / spill no 1..." style="flex:1;font-size:11px;padding:7px;margin-bottom:0">
+        <button type="button" onclick="handleIncomingComment()" style="padding:0 10px;border-radius:8px;border:none;background:#7e22ce;color:#fff;font-size:11px;font-weight:bold;cursor:pointer">⚡ Tes</button>
+      </div>
+      <div id="karaokeQueueBox" style="display:none;margin-top:6px;padding-top:6px;border-top:1px dashed #475569;font-size:10.5px;color:#f0abfc">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px">
+          <b>🎶 Antrean Lagu</b>
+          <button type="button" id="btnHostKaraokeMode" onclick="if(window.KaraokeQueue)KaraokeQueue.toggleKaraokeMode(this)" style="padding:3px 8px;border:none;border-radius:5px;background:#0284c7;color:#fff;font-size:10px;font-weight:bold;cursor:pointer">🎵 Versi Asli: ON</button>
+        </div>
+        <div id="karaokeQueueList" style="display:flex;flex-direction:column;gap:4px;max-height:110px;overflow-y:auto">
+          <div style="color:#94a3b8">Belum ada antrean lagu</div>
+        </div>
+      </div>
     </div>
   </div>
-  <div id="qrBox" style="display:none"></div>
-  <button class="btn btn-green" onclick="startLive()">🚀 MULAI LIVE LAYAR PENUH</button>
+
+  <!-- BAWAH LAYAR: Pilihan Niche Horizontal + Tombol Utama SIARKAN LIVE -->
+  <div class="live-prep-footer">
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:8px">
+      <div class="card-click niche-btn" data-niche="EDUKASI" onclick="selectNiche(this,'EDUKASI')" style="padding:7px 4px;border-radius:9px;border:1px solid #475569;background:rgba(30,41,59,.85)"><span style="font-size:13px">🎓</span> <span style="font-size:11px;font-weight:bold">EDUKASI</span></div>
+      <div class="card-click niche-btn" data-niche="HIBURAN" onclick="selectNiche(this,'HIBURAN')" style="padding:7px 4px;border-radius:9px;border:1px solid #475569;background:rgba(30,41,59,.85)"><span style="font-size:13px">🎭</span> <span style="font-size:11px;font-weight:bold">HIBURAN</span></div>
+      <div class="card-click niche-btn" data-niche="JUALAN" onclick="selectNiche(this,'JUALAN')" style="padding:7px 4px;border-radius:9px;border:1px solid #475569;background:rgba(30,41,59,.85)"><span style="font-size:13px">🛍️</span> <span style="font-size:11px;font-weight:bold">JUALAN</span></div>
+    </div>
+    <div id="liveValidationHint" style="font-size:10.5px;color:#fbbf24;text-align:center;margin-bottom:6px">⚠️ Lengkapi Niche, Materi/Produk, dan Visual untuk memulai Live</div>
+    <button type="button" id="btnStartBroadcast" class="btn btn-live-go" disabled onclick="startLiveBroadcast()">🚀 SIARKAN LIVE</button>
+  </div>
 </div>
-<div id="lockNoticeBar" class="bar" style="justify-content:center;gap:8px;color:#94a3b8;font-size:12px">
-  <span>🔒 Alur Terkunci Berurutan • Selesaikan tiap tahap untuk lanjut</span>
+
+<!-- NAVIGASI BAWAH (3 IKON BESAR TANPA BILAH BERTUMPUK) -->
+<nav id="bottomNav">
+  <div class="bottom-nav-inner">
+    <button type="button" id="navStudio" class="nav-item active" onclick="switchAppView('studio')">
+      <span class="nav-ico">🎛️</span>
+      <span class="nav-lbl">Atur Studio</span>
+    </button>
+    <button type="button" id="navLive" class="nav-item nav-item-center" onclick="handleMulaiLiveTap()">
+      <span class="nav-ico">📡</span>
+      <span class="nav-lbl">MULAI LIVE</span>
+    </button>
+    <button type="button" id="navAccount" class="nav-item" onclick="switchAppView('account')">
+      <span class="nav-ico">👤</span>
+      <span class="nav-lbl">Akun Saya</span>
+    </button>
+  </div>
+</nav>
+
+<!-- 4 TOMBOL KONTROL KHUSUS HOST SAAT LIVE BERLANGSUNG + IKON MATA (MODE BERSIH) -->
+<div id="liveHostBar">
+  <button type="button" id="btnLiveLagu" class="live-ctrl-btn" onclick="if(window.HostMusicOverlay)HostMusicOverlay.open()">
+    <span class="ico">🎧</span><span>Lagu</span>
+  </button>
+  <button type="button" id="btnLiveEfek" class="live-ctrl-btn" onclick="cycleBroadcastFx()">
+    <span class="ico">✨</span><span>Efek</span>
+  </button>
+  <button type="button" id="btnLiveMute" class="live-ctrl-btn" onclick="toggleMuteAI()">
+    <span class="ico">🔊</span><span>Mute AI</span>
+  </button>
+  <button type="button" id="btnLiveStop" class="live-ctrl-btn live-ctrl-stop" onclick="stopLiveBroadcast()">
+    <span class="ico">⏹️</span><span>Berhenti</span>
+  </button>
 </div>
+<button type="button" id="btnCleanModeEye" onclick="toggleCleanMode()" title="Mode Bersih">👁️</button>
+<div id="cleanModeToast">Mode Bersih Aktif • Ketuk 👁️ untuk tampilkan kontrol</div>
 
 <script src="https://unpkg.com/face-api.js@0.22.2/dist/face-api.min.js"></script>
 <script>
 let camStream = null, modelsLoaded = false, scanInterval = null;
 const MODEL_URL = 'https://justadudewhohacks.github.io/face-api.js/models';
+window.faceScanReturnTarget = 'live';
 
 async function loadFaceModels() {
   const st = document.getElementById('scanStat');
@@ -422,23 +528,33 @@ async function loadFaceModels() {
 }
 
 async function detectPrimaryFaces(sourceEl) {
-  const opts = new faceapi.TinyFaceDetectorOptions({
-    inputSize: 416,
-    scoreThreshold: 0.52
-  });
+  const opts = new faceapi.TinyFaceDetectorOptions({ inputSize: 416, scoreThreshold: 0.52 });
   const raw = await faceapi.detectAllFaces(sourceEl, opts);
   if (raw.length <= 1) return raw;
-  const sorted = raw.slice().sort((a, b) => {
-    const areaA = a.box.width * a.box.height;
-    const areaB = b.box.width * b.box.height;
-    return areaB - areaA;
-  });
+  const sorted = raw.slice().sort((a, b) => (b.box.width * b.box.height) - (a.box.width * a.box.height));
   const mainArea = sorted[0].box.width * sorted[0].box.height;
-  return sorted.filter((d, idx) => {
-    if (idx === 0) return true;
-    const area = d.box.width * d.box.height;
-    return area >= mainArea * 0.35;
-  });
+  return sorted.filter((d, idx) => idx === 0 || (d.box.width * d.box.height) >= mainArea * 0.35);
+}
+
+function onFaceVerifiedSuccess(permUrl, fBox, w, h, fileObj) {
+  try { localStorage.setItem('AVATAR_FACE_VERIFIED_V1', '1'); } catch (e) {}
+  window.savedAvatarFile = fileObj || null;
+  window.savedAvatarData = { src: permUrl, box: fBox, w, h };
+  if (typeof window.setAvatarPhoto === 'function') window.setAvatarPhoto(permUrl, fBox, w, h);
+  if (camStream) camStream.getTracks().forEach(t => t.stop());
+  clearInterval(scanInterval);
+  if (typeof refreshAccountProfile === 'function') refreshAccountProfile();
+  if (typeof validateGoLiveReady === 'function') validateGoLiveReady();
+
+  const st = document.getElementById('scanStat');
+  if (st) {
+    st.style.color = '#34d399';
+    st.innerText = '✅ Wajah Terverifikasi! Melanjutkan...';
+  }
+  setTimeout(() => {
+    const dest = window.faceScanReturnTarget === 'profile' ? 'account' : 'livePrep';
+    window.switchAppView(dest);
+  }, 1000);
 }
 
 async function startFaceScan() {
@@ -460,9 +576,7 @@ async function startFaceScan() {
   st.style.color = '#38bdf8';
   st.innerText = '📷 Meminta izin kamera HP... Klik Izinkan.';
   try {
-    camStream = await navigator.mediaDevices.getUserMedia({
-      video: { facingMode: 'user' }
-    });
+    camStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' } });
     vid.srcObject = camStream;
     vid.style.display = 'block';
     document.getElementById('camPlaceholder').style.display = 'none';
@@ -477,18 +591,9 @@ async function startFaceScan() {
           sn.height = vid.videoHeight || 640;
           sn.getContext('2d').drawImage(vid, 0, 0, sn.width, sn.height);
           const snapUrl = sn.toDataURL('image/jpeg', 0.92);
-          const fBox = det[0].box;
-          window.savedAvatarFile = null;
-          window.savedAvatarData = {
-            src: snapUrl, box: fBox, w: sn.width, h: sn.height
-          };
-          if (typeof window.setAvatarPhoto === 'function') {
-            window.setAvatarPhoto(snapUrl, fBox, sn.width, sn.height);
-          }
-          if (camStream) camStream.getTracks().forEach(t => t.stop());
-          st.style.color = '#34d399';
-          st.innerText = '✅ Wajah Terverifikasi! Membuka Studio...';
-          setTimeout(() => window.go(3), 1200);
+          btn.disabled = false;
+          btn.innerText = '🔍 Mulai Scan Wajah';
+          onFaceVerifiedSuccess(snapUrl, det[0].box, sn.width, sn.height, null);
         } else if (det.length > 1) {
           st.style.color = '#ef4444';
           st.innerText = '⚠️ Terdeteksi lebih dari 1 wajah!';
@@ -502,12 +607,10 @@ async function startFaceScan() {
     btn.disabled = false;
     btn.innerText = '🔄 Coba Kamera Lagi';
     st.style.color = '#f87171';
-    st.innerHTML = [
-      '⚠️ <b>Akses Kamera Ditolak!</b>',
-      'Gunakan tombol <b>Upload / Selfie</b> di samping.'
-    ].join(' ');
+    st.innerHTML = '⚠️ <b>Akses Kamera Ditolak!</b> Gunakan tombol <b>Upload / Selfie</b> di samping.';
   }
 }
+
 async function verifyUpload(inp) {
   const st = document.getElementById('scanStat');
   if (!inp.files || !inp.files[0]) return;
@@ -524,27 +627,14 @@ async function verifyUpload(inp) {
   im.style.display = 'block';
   im.onload = async () => {
     const det = await detectPrimaryFaces(im);
-      if (det.length === 1) {
+    if (det.length === 1) {
       const fBox = det[0].box;
       const c = document.createElement('canvas');
       c.width = im.naturalWidth || 480;
       c.height = im.naturalHeight || 640;
       c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
-      const permUrl = c.toDataURL('image/' + 'jpeg', 0.9);
-      try { localStorage.setItem('AVATAR_FACE_VERIFIED_V1', '1'); } catch (e) {}
-      window.savedAvatarFile = inp.files[0];
-      window.savedAvatarData = {
-        src: permUrl, box: fBox,
-        w: c.width, h: c.height
-      };
-      if (typeof window.setAvatarPhoto === 'function') {
-        window.setAvatarPhoto(permUrl, fBox, c.width, c.height);
-      }
-      clearInterval(scanInterval);
-      if (camStream) camStream.getTracks().forEach(t => t.stop());
-      st.style.color = '#34d399';
-      st.innerText = '✅ Foto Wajah Valid! Membuka Studio...';
-      setTimeout(() => window.go(3), 1200);   
+      const permUrl = c.toDataURL('image/jpeg', 0.9);
+      onFaceVerifiedSuccess(permUrl, fBox, c.width, c.height, inp.files[0]);
     } else if (det.length > 1) {
       inp.value = '';
       st.style.color = '#ef4444';
@@ -557,61 +647,111 @@ async function verifyUpload(inp) {
   };
 }
 
+function cancelFaceScan() {
+  clearInterval(scanInterval);
+  if (camStream) camStream.getTracks().forEach(t => t.stop());
+  window.switchAppView(window.faceScanReturnTarget === 'profile' ? 'account' : 'studio');
+}
 </script>
+
 <script>
 window.onerror = (msg, src, line) => {
   const el = document.getElementById('authMsg');
   if (el) el.innerText = 'Error JS Baris ' + line + ': ' + msg;
 };
+
 window.data = window.data || {
   user: '@creatortiktok',
-  niche: 'EDUKASI',
+  niche: '',
   style: 'Mentor Edukasi',
   voice: 'female',
   products: [],
   loopDelay: 10000,
   opening: '',
-  pkg: 'Paket 2 Jam - Rp 5.500'
+  hasVideoLoop: false,
+  fxMode: 'off'
 };
 
-window.go = function(n) {
-  document.querySelectorAll('.slide').forEach(s => s.classList.remove('active'));
-  const target = document.getElementById('s' + n);
-  if (target) target.classList.add('active');
-  const num = document.getElementById('sNum');
-  if (num) num.innerText = n;
-  const lockBar = document.getElementById('lockNoticeBar');
-  if (lockBar) lockBar.style.display = (n === 6) ? 'none' : 'flex';
-  const frame = document.getElementById('studioFrame');
-  const slot = n === 6 ? document.getElementById('s6PreviewSlot') : (n === 5 ? document.getElementById('s5ReviewPreviewSlot') : null);
-  if (frame && slot) slot.appendChild(frame);
-  if (window.StudioFrameGesture) window.StudioFrameGesture.setEnabled(n === 6);
-  if (window.KaraokeDraggable) window.KaraokeDraggable.init();
-};
+window.avConfig = window.avConfig || { isSpeaking: false, mouthOpen: 0 };
+window.mixerState = { hostVol: 1.0, musicVol: 65 };
+window.isAiMuted = false;
 
 let ytPlayerObj = null;
 let autoLoopTimer = null;
 let loopIndex = 0;
 let isAutoLooping = false;
-window.avConfig = window.avConfig || { isSpeaking: false, mouthOpen: 0 };
-window.mixerState = { hostVol: 1.0, musicVol: 65 };
+let isBroadcasting = false;
+let isCleanMode = false;
+let cleanToastTimer = null;
 let mediaRec = null, audioChunks = [], recSec = 0, recTimerInt = null;
-function switchS3Tab(btn, panelId) {
-  document.querySelectorAll('.s3-tab').forEach(t => {
-    t.style.borderColor = '#334155';
-    t.style.background = 'rgba(15,23,42,0.8)';
-    t.style.color = '#94a3b8';
-  });
-  btn.style.borderColor = '#2dd4bf';
-  btn.style.background = 'rgba(45,212,191,0.2)';
-  btn.style.color = '#fff';
-  document.querySelectorAll('.s3-panel').forEach(p => p.style.display = 'none');
-  document.getElementById(panelId).style.display = 'block';
-}
- 
 
+window.switchAppView = function(view) {
+  document.querySelectorAll('.slide, .app-view').forEach(el => el.classList.remove('active'));
+  const nav = document.getElementById('bottomNav');
 
+  if (view === 'login' || view === 's1') {
+    document.getElementById('s1')?.classList.add('active');
+    if (nav) nav.style.display = 'none';
+    return;
+  }
+  if (view === 'scan' || view === 's2') {
+    document.getElementById('s2')?.classList.add('active');
+    if (nav) nav.style.display = 'none';
+    return;
+  }
 
+  if (view === 'livePrep') {
+    document.getElementById('viewLivePrep')?.classList.add('active');
+    if (nav) nav.style.display = 'none';
+    const frame = document.getElementById('studioFrame');
+    const slot = document.getElementById('livePrepPreviewSlot');
+    if (frame && slot) slot.appendChild(frame);
+    if (window.StudioFrameGesture) window.StudioFrameGesture.setEnabled(false);
+    validateGoLiveReady();
+    return;
+  }
+
+  if (nav) nav.style.display = 'flex';
+  document.querySelectorAll('#bottomNav .nav-item').forEach(b => b.classList.remove('active'));
+
+  if (view === 'account') {
+    document.getElementById('viewAccount')?.classList.add('active');
+    document.getElementById('navAccount')?.classList.add('active');
+    refreshAccountProfile();
+  } else {
+    document.getElementById('viewStudio')?.classList.add('active');
+    document.getElementById('navStudio')?.classList.add('active');
+    const frame = document.getElementById('studioFrame');
+    const slot = document.getElementById('studioPreviewSlot');
+    if (frame && slot) slot.appendChild(frame);
+    if (window.StudioFrameGesture) window.StudioFrameGesture.setEnabled(false);
+    if (window.KaraokeDraggable) window.KaraokeDraggable.init();
+  }
+};
+
+window.go = function(n) {
+  if (n === 1) switchAppView('login');
+  else if (n === 2) switchAppView('scan');
+  else if (n === 3 || n === 4) switchAppView('studio');
+  else switchAppView('livePrep');
+};
+
+window.handleMulaiLiveTap = function() {
+  const verified = localStorage.getItem('AVATAR_FACE_VERIFIED_V1') === '1';
+  if (!verified) {
+    window.faceScanReturnTarget = 'live';
+    switchAppView('scan');
+  } else {
+    switchAppView('livePrep');
+  }
+};
+
+window.openFaceScanFromProfile = function() {
+  window.faceScanReturnTarget = 'profile';
+  switchAppView('scan');
+};
+
+/* --- ATUR SUARA & REKAM SUARA ASLI --- */
 function selectVoiceMode(mode, btn) {
   data.voice = mode;
   ['btnVoiceFemale', 'btnVoiceMale', 'btnVoiceCustom'].forEach(id => {
@@ -665,6 +805,15 @@ async function startUserVoiceRec() {
     if (st) st.innerText = '❌ Izin mikrofon ditolak browser!';
   }
 }
+
+function stopUserVoiceRec() {
+  if (mediaRec && mediaRec.state !== 'inactive') mediaRec.stop();
+  clearInterval(recTimerInt);
+  document.getElementById('btnRecStart').disabled = false;
+  document.getElementById('btnRecStop').disabled = true;
+}
+
+/* --- BACKGROUND, MATERI & AUTO-LOOP --- */
 function setStudioBg(type, val) {
   const frame = document.getElementById('studioFrame');
   if (frame) {
@@ -673,9 +822,7 @@ function setStudioBg(type, val) {
     frame.style.backgroundPosition = 'center';
   }
   data.studioBg = val;
-  if (window.AvatarStudio) {
-    window.AvatarStudio.setBackground(type === 'image' ? val : null);
-  }
+  if (window.AvatarStudio) window.AvatarStudio.setBackground(type === 'image' ? val : null);
 }
 
 function uploadStudioBg(input) {
@@ -690,7 +837,7 @@ function syncLiveMateri() {
   data.title = document.getElementById('liveTitleInput')?.value.trim() || '';
   data.script = document.getElementById('liveScriptInput')?.value.trim() || '';
   const cap = document.getElementById('studioCaption');
-  if (cap) cap.innerText = data.title || ('Mode: ' + (data.niche || 'EDUKASI'));
+  if (cap) cap.innerText = data.title || ('Mode: ' + (data.style || data.niche || 'AI Live'));
 }
 
 function scheduleNextLoop() {
@@ -707,12 +854,13 @@ function scheduleNextLoop() {
         ? lines[(loopIndex++) % lines.length]
         : 'Terima kasih yang sudah bergabung, tulis pertanyaan di komentar ya!';
     }
-    document.getElementById('studioSubCaption').innerText = nextText;
+    const sub = document.getElementById('studioSubCaption');
+    if (sub) sub.innerText = nextText;
     speakTextSafe(nextText, () => scheduleNextLoop());
   }, data.loopDelay || 10000);
 }
 
-
+/* --- MUSIK YOUTUBE API TUNGGAL (SEMUA TEMA) + AUTO-DUCKING --- */
 function extractYouTubeID(url) {
   const reg = /(?:youtube\.com\/(?:[^\/]+\/.+\/|(?:v|e(?:mbed)?)\/|.*[?&]v=)|youtu\.be\/)([^"&?\/\s]{11})/;
   const match = url.match(reg);
@@ -732,26 +880,22 @@ function playYoutubeById(vidId, title) {
     }
   } else createYTPlayer(vidId, title);
 }
-window.playHostMusicTrack = function (vidId, title) {
-  const mini = document.getElementById('studioKaraokeMini');
-  if (mini && window.data?.niche === 'HIBURAN') mini.style.display = 'block';
-  playYoutubeById(vidId, title);
-};
 
-function loadYoutubeMusic() {
-  const url = (document.getElementById('ytMusicUrl')?.value || '').trim();
-  const vidId = extractYouTubeID(url);
-  const stat = document.getElementById('ytMusicStatus');
-  if (!vidId) { stat.style.color = '#f87171'; stat.innerText = 'Link YouTube tidak valid!'; return; }
-  playYoutubeById(vidId, '');
-}
+window.playHostMusicTrack = function(vidId, title) {
+  const mini = document.getElementById('studioKaraokeMini');
+  if (mini) mini.style.display = (window.data?.niche === 'HIBURAN') ? 'block' : 'none';
+  window.data.hasActiveMusic = true;
+  playYoutubeById(vidId, title);
+  validateGoLiveReady();
+};
 
 function createYTPlayer(vidId, title) {
   const stat = document.getElementById('ytMusicStatus');
   const mVol = window.mixerState ? window.mixerState.musicVol : 65;
   const label = '🎵 Aktif' + (title ? (': ' + title) : ' (Auto-Ducking siap)');
   if (ytPlayerObj && ytPlayerObj.loadVideoById) {
-    ytPlayerObj.loadVideoById(vidId); ytPlayerObj.setVolume(mVol);
+    ytPlayerObj.loadVideoById(vidId);
+    ytPlayerObj.setVolume(mVol);
     if (stat) { stat.style.color = '#34d399'; stat.innerText = label; }
     if (window.KaraokeLrc) window.KaraokeLrc.startSync(() => ytPlayerObj);
     return;
@@ -774,10 +918,8 @@ function createYTPlayer(vidId, title) {
         if (stat) { stat.style.color = '#f87171'; stat.innerText = msg; }
         if (window.KaraokeQueue) window.KaraokeQueue.handleTrackError();
       }
-
     }
   });
-
 }
 
 function setYoutubeVolume(vol) {
@@ -786,18 +928,12 @@ function setYoutubeVolume(vol) {
 
 function stopYoutubeMusic() {
   if (ytPlayerObj && typeof ytPlayerObj.stopVideo === 'function') ytPlayerObj.stopVideo();
+  window.data.hasActiveMusic = false;
   const stat = document.getElementById('ytMusicStatus');
   if (stat) { stat.style.color = '#94a3b8'; stat.innerText = 'Musik dihentikan'; }
 }
 
-function pickPkg(el, txt) {
-  el.parentElement.querySelectorAll('.card').forEach(c => c.classList.remove('sel'));
-  el.classList.add('sel');
-  data.pkg = txt;
-  const lbl = document.getElementById('pkgLbl');
-  if (lbl) lbl.innerText = txt;
-}
-
+/* --- EFEK VISUAL & VALIDASI LAYAR PERSIAPAN LIVE --- */
 window.StudioVisualFx = (() => {
   function setupElectricAura() {
     if (!document.getElementById('electricNeonCss')) {
@@ -833,30 +969,231 @@ window.StudioVisualFx = (() => {
       window.StudioLiveEffects.cycle();
       setupElectricAura();
       const cur = window.StudioLiveEffects.getMode();
-      const lbl = { both: '⚡ Aura+Bunga', lamp: '⚡ Aura ON', flower: '🌸 Bunga ON', off: '✨ Aura' };
-      const b = document.getElementById('btnFxFullscreenLive');
-      if (b) b.innerText = lbl[cur] || '✨ Aura';
+      const lbl = { both: 'Aura+Bunga', lamp: 'Aura ON', flower: 'Bunga ON', off: 'Efek' };
+      const b = document.getElementById('btnLiveEfek');
+      if (b) {
+        const sp = b.querySelector('span:last-child');
+        if (sp) sp.innerText = lbl[cur] || 'Efek';
+      }
     }
   };
 })();
 
+window.pickVisualEffect = function(mode, btn) {
+  window.data.fxMode = mode;
+  document.querySelectorAll('.fx-btn').forEach(b => b.classList.remove('sel'));
+  if (btn) btn.classList.add('sel');
+  if (window.StudioVisualFx) window.StudioVisualFx.setMode(mode);
+};
 
+window.onVideoLoopUploaded = function(inp) {
+  if (!inp || !inp.files || !inp.files[0]) return;
+  if (window.StudioVideoLoop) window.StudioVideoLoop.loadVideo(inp);
+  window.data.hasVideoLoop = true;
+  validateGoLiveReady();
+};
 
-
-function startLive() {
-  if (!isAutoLooping && typeof toggleAutoLoopSim === 'function') {
-    toggleAutoLoopSim();
-  }
-  if (window.StudioFullscreen && typeof window.StudioFullscreen.toggle === 'function') {
-    window.StudioFullscreen.toggle();
-  }
-  if (window.StudioFrameGesture) window.StudioFrameGesture.setEnabled(true);
-  if (window.KaraokeDraggable) window.KaraokeDraggable.init();
+function hasVisualReady() {
+  const vid = document.getElementById('studioAvatarVid');
+  const img = document.getElementById('studioAvatarImg');
+  const hasVid = vid && vid.src && vid.style.display !== 'none';
+  const hasImg = img && img.src && img.src.length > 5 && img.style.display !== 'none';
+  const hasSaved = Boolean(window.savedAvatarData?.src || localStorage.getItem('AVATAR_ORIG_FACE_V1'));
+  return Boolean(hasVid || hasImg || hasSaved || window.data.hasVideoLoop);
 }
 
+function hasMateriReady() {
+  const niche = window.data?.niche || '';
+  if (!niche) return false;
+  if (niche === 'JUALAN') {
+    const prods = window.data.products || [];
+    const hasNameInData = prods.some(p => (p.name || '').trim().length > 0);
+    if (hasNameInData) return true;
+    const inputs = document.querySelectorAll('#productListContainer input[id^="prodName_"]');
+    return Array.from(inputs).some(el => el.value.trim().length > 0);
+  }
+  if (niche === 'HIBURAN') {
+    const script = (document.getElementById('liveScriptInput')?.value || '').trim();
+    const title = (document.getElementById('liveTitleInput')?.value || '').trim();
+    const lrc = (document.getElementById('karaokeLyricsIn')?.value || '').trim();
+    return Boolean(script || title || lrc || window.data.hasActiveMusic);
+  }
+  const scriptEdu = (document.getElementById('liveScriptInput')?.value || '').trim();
+  return scriptEdu.length > 0;
+}
 
+window.validateGoLiveReady = function() {
+  const btn = document.getElementById('btnStartBroadcast');
+  const hint = document.getElementById('liveValidationHint');
+  const vStat = document.getElementById('visualLoopStatus');
+
+  const vid = document.getElementById('studioAvatarVid');
+  const img = document.getElementById('studioAvatarImg');
+  const isVidActive = vid && vid.src && vid.style.display !== 'none';
+  const isImgActive = img && img.src && img.src.length > 5 && img.style.display !== 'none';
+  if (vStat) {
+    if (isVidActive) { vStat.style.color = '#34d399'; vStat.innerText = '✅ Video Loop Aktif'; }
+    else if (isImgActive) { vStat.style.color = '#38bdf8'; vStat.innerText = '✅ Foto Avatar Aktif'; }
+    else { vStat.style.color = '#fbbf24'; vStat.innerText = '⚠️ Belum ada Foto/Video'; }
+  }
+
+  const okNiche = Boolean(window.data?.niche);
+  const okMateri = hasMateriReady();
+  const okVisual = hasVisualReady();
+  const allReady = okNiche && okMateri && okVisual;
+
+  if (btn) btn.disabled = !allReady;
+  if (hint) {
+    if (allReady) {
+      hint.style.color = '#34d399';
+      hint.innerText = '✅ Semua siap! Ketuk SIARKAN LIVE untuk mulai.';
+    } else {
+      const missing = [];
+      if (!okNiche) missing.push('Pilih Niche');
+      if (!okMateri) missing.push(window.data?.niche === 'JUALAN' ? 'Nama Produk Etalase' : 'Materi/Naskah');
+      if (!okVisual) missing.push('Foto/Video Looping');
+      hint.style.color = '#fbbf24';
+      hint.innerText = '🔒 Terkunci • Lengkapi: ' + missing.join(', ');
+    }
+  }
+  return allReady;
+};
+
+/* --- SIARAN LIVE BERLANGSUNG (4 TOMBOL HOST + MODE BERSIH) --- */
+function applyLiveOverlayScale(isFull) {
+  const top = document.getElementById('studioNicheBadge')?.parentElement;
+  const mid = document.getElementById('studioKaraokeMini')?.parentElement;
+  const bot = document.getElementById('studioCaption')?.parentElement;
+  if (top) top.style.padding = isFull ? 'calc(18px + env(safe-area-inset-top)) 60px 6px 14px' : '6px';
+  if (mid) {
+    mid.style.margin = isFull ? 'auto 16px 10px 16px' : 'auto 0 0 0';
+    mid.style.gap = isFull ? '8px' : '3px';
+  }
+  if (bot) bot.style.padding = isFull ? '12px 16px calc(92px + env(safe-area-inset-bottom)) 16px' : '6px';
+  const sz = [
+    ['studioCaption', 15, 9], ['studioSubCaption', 13, 8],
+    ['karaokeLyricScroll', 14, 7.5], ['qnaAskUser', 11.5, 7],
+    ['qnaAskText', 13, 8], ['etalaseBadgeTxt', 11.5, 7], ['etalaseTitleTxt', 14, 8.5]
+  ];
+  sz.forEach(([id, f, n]) => {
+    const el = document.getElementById(id);
+    if (el) el.style.fontSize = (isFull ? f : n) + 'px';
+  });
+}
+
+window.startLiveBroadcast = function() {
+  if (!validateGoLiveReady()) return;
+  syncLiveMateri();
+  const frame = document.getElementById('studioFrame');
+  if (!frame) return;
+
+  isBroadcasting = true;
+  isCleanMode = false;
+  window.isAiMuted = false;
+
+  frame.dataset.oldStyle = frame.getAttribute('style') || '';
+  document.body.appendChild(frame);
+  frame.style.cssText = 'position:fixed;inset:0;width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;border-radius:0;border:none;z-index:10000;background:#060913;display:flex;flex-direction:column;justify-content:space-between;overflow:hidden;touch-action:none;';
+  applyLiveOverlayScale(true);
+
+  const bar = document.getElementById('liveHostBar');
+  const eye = document.getElementById('btnCleanModeEye');
+  const muteBtn = document.getElementById('btnLiveMute');
+  if (bar) bar.style.display = 'flex';
+  if (eye) { eye.style.display = 'flex'; eye.style.opacity = '1'; }
+  if (muteBtn) muteBtn.innerHTML = '<span class="ico">🔊</span><span>Mute AI</span>';
+
+  if (window.StudioFrameGesture) {
+    window.StudioFrameGesture.reset();
+    window.StudioFrameGesture.setEnabled(true);
+  }
+  if (window.KaraokeDraggable) window.KaraokeDraggable.init();
+  if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(() => {});
+
+  if (!isAutoLooping) startBroadcastLoop();
+};
+
+function startBroadcastLoop() {
+  syncLiveMateri();
+  isAutoLooping = true;
+  loopIndex = 0;
+  if (window.LiveAutoCta) window.LiveAutoCta.start();
+  const defaultOpening = {
+    EDUKASI: 'Halo semuanya! Selamat datang di live edukasi hari ini.',
+    HIBURAN: 'Halo guys! Yuk ramaikan live hiburan kita kali ini!',
+    JUALAN: 'Halo kak! Selamat datang di live shopping kami, yuk cek etalase!'
+  };
+  const intro = data.opening || defaultOpening[data.niche || 'EDUKASI'];
+  const sub = document.getElementById('studioSubCaption');
+  if (sub) sub.innerText = intro;
+  speakTextSafe(intro, () => scheduleNextLoop());
+}
+
+window.cycleBroadcastFx = function() {
+  if (window.StudioVisualFx) window.StudioVisualFx.cycleMode();
+};
+
+window.toggleMuteAI = function() {
+  window.isAiMuted = !window.isAiMuted;
+  const btn = document.getElementById('btnLiveMute');
+  const mVol = window.mixerState ? window.mixerState.musicVol : 65;
+  if (window.isAiMuted) {
+    if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+    const aud = document.getElementById('userCustomAudio');
+    if (aud) { aud.pause(); aud.currentTime = 0; }
+    window.avConfig.isSpeaking = false;
+    setYoutubeVolume(mVol);
+    if (btn) btn.innerHTML = '<span class="ico">🔇</span><span>AI Mute</span>';
+  } else {
+    if (btn) btn.innerHTML = '<span class="ico">🔊</span><span>Mute AI</span>';
+  }
+};
+
+window.toggleCleanMode = function() {
+  isCleanMode = !isCleanMode;
+  const bar = document.getElementById('liveHostBar');
+  const eye = document.getElementById('btnCleanModeEye');
+  const toast = document.getElementById('cleanModeToast');
+  if (bar) bar.style.display = isCleanMode ? 'none' : 'flex';
+  if (eye) eye.style.opacity = isCleanMode ? '0.28' : '1';
+  if (toast) {
+    clearTimeout(cleanToastTimer);
+    if (isCleanMode) {
+      toast.style.display = 'block';
+      cleanToastTimer = setTimeout(() => { toast.style.display = 'none'; }, 1800);
+    } else {
+      toast.style.display = 'none';
+    }
+  }
+};
+
+window.stopLiveBroadcast = function() {
+  isBroadcasting = false;
+  isCleanMode = false;
+  stopAllSpeech();
+
+  const bar = document.getElementById('liveHostBar');
+  const eye = document.getElementById('btnCleanModeEye');
+  const toast = document.getElementById('cleanModeToast');
+  if (bar) bar.style.display = 'none';
+  if (eye) eye.style.display = 'none';
+  if (toast) toast.style.display = 'none';
+
+  const frame = document.getElementById('studioFrame');
+  const slot = document.getElementById('livePrepPreviewSlot');
+  if (frame && slot) {
+    slot.appendChild(frame);
+    frame.setAttribute('style', frame.dataset.oldStyle || '');
+    applyLiveOverlayScale(false);
+  }
+  if (window.StudioFrameGesture) window.StudioFrameGesture.setEnabled(false);
+  if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => {});
+  switchAppView('livePrep');
+};
 </script>
+
 <script>
+/* --- GALAXY CANVAS BACKGROUND --- */
 const c = document.getElementById('galaxy'), x = c.getContext('2d');
 let w, h, st = [], mt = [];
 function rs() {
@@ -910,7 +1247,6 @@ for (let i = 0; i < 9; i++) { addM(); mt[i].y = Math.random() * h; mt[i].x = Mat
   if (window.pauseGalaxyLoop) { requestAnimationFrame(loop); return; }
   drawGalaxy();
   st.forEach(s => {
-
     s.a += .03;
     x.globalAlpha = .45 + Math.abs(Math.sin(s.a)) * .55;
     x.fillStyle = s.c; x.beginPath(); x.arc(s.x, s.y, s.r, 0, 7); x.fill();
@@ -937,15 +1273,24 @@ function showBox(id) {
   document.getElementById('authMsg').innerText = '';
 }
 </script>
+
+<!-- FIREBASE AUTH, FIRESTORE & PROFIL AKUN SAYA (COOLDOWN 7 HARI) -->
 <script type="module">
   (async function() {
     const authMsg = document.getElementById('authMsg');
     const LS_USER_KEY = 'AI_LIVE_USER_V1';
+    const LS_EMAIL_KEY = 'AI_LIVE_EMAIL_V1';
+    const LS_PASS_KEY = 'AI_LIVE_PASS_V1';
+    const LS_NAME_TS_KEY = 'AI_LIVE_NAME_CHANGED_AT_V1';
+    const NAME_COOLDOWN_MS = 604800000; // 7 hari dalam milidetik
+    let cooldownTimer = null;
+    let currentUid = null;
+
     try {
       const u = "https://" + "www.gstatic" + ".com/firebasejs/10.12.2/";
       const { initializeApp } = await import(u + "firebase-app.js");
       const { getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword, GoogleAuthProvider, signInWithPopup, onAuthStateChanged, signOut } = await import(u + "firebase-auth.js");
-      const { getFirestore, doc, setDoc } = await import(u + "firebase-firestore.js");
+      const { getFirestore, doc, setDoc, getDoc } = await import(u + "firebase-firestore.js");
 
       const firebaseConfig = {
         apiKey: "AIzaSyDzDzyylDX2fPNsIpkvXpyIwWUpRKasBKg",
@@ -960,42 +1305,188 @@ function showBox(id) {
       const auth = getAuth(app);
       const db = getFirestore(app);
 
+      function formatRemaining(ms) {
+        const totalSec = Math.max(0, Math.floor(ms / 1000));
+        const d = Math.floor(totalSec / 86400);
+        const h = Math.floor((totalSec % 86400) / 3600);
+        const m = Math.floor((totalSec % 3600) / 60);
+        const s = totalSec % 60;
+        return d + 'h ' + String(h).padStart(2, '0') + 'j ' + String(m).padStart(2, '0') + 'm ' + String(s).padStart(2, '0') + 'd';
+      }
+
+      window.updateNameCooldownUI = function() {
+        const btn = document.getElementById('btnEditName');
+        const txt = document.getElementById('nameCooldownTxt');
+        const lastTs = Number(localStorage.getItem(LS_NAME_TS_KEY) || 0);
+        const diff = Date.now() - lastTs;
+        clearInterval(cooldownTimer);
+
+        if (lastTs > 0 && diff < NAME_COOLDOWN_MS) {
+          if (btn) { btn.disabled = true; btn.style.opacity = '0.5'; btn.innerText = '🔒 Ganti Nama Terkunci'; }
+          const tick = () => {
+            const rem = NAME_COOLDOWN_MS - (Date.now() - Number(localStorage.getItem(LS_NAME_TS_KEY) || 0));
+            if (rem <= 0) {
+              clearInterval(cooldownTimer);
+              if (btn) { btn.disabled = false; btn.style.opacity = '1'; btn.innerText = '✏️ Ubah Nama'; }
+              if (txt) txt.style.display = 'none';
+              return;
+            }
+            if (txt) {
+              txt.style.display = 'block';
+              txt.innerText = '⏳ Bisa ganti nama lagi dalam: ' + formatRemaining(rem);
+            }
+          };
+          tick();
+          cooldownTimer = setInterval(tick, 1000);
+        } else {
+          if (btn) { btn.disabled = false; btn.style.opacity = '1'; btn.innerText = '✏️ Ubah Nama'; }
+          if (txt) txt.style.display = 'none';
+        }
+      };
+
+      window.refreshAccountProfile = function() {
+        const uname = window.data?.user || localStorage.getItem(LS_USER_KEY) || '@creatortiktok';
+        const uEl = document.getElementById('profileUsername');
+        if (uEl) uEl.innerText = uname;
+
+        const emEl = document.getElementById('profileEmail');
+        const storedEm = localStorage.getItem(LS_EMAIL_KEY) || auth.currentUser?.email || '-';
+        if (emEl) emEl.innerText = storedEm;
+
+        const pwIn = document.getElementById('profilePassInput');
+        if (pwIn) {
+          pwIn.type = 'password';
+          pwIn.value = localStorage.getItem(LS_PASS_KEY) || '(Login Google Sync)';
+        }
+
+        const avImg = document.getElementById('profileAvatarImg');
+        const avFb = document.getElementById('profileAvatarFallback');
+        const studioImgSrc = document.getElementById('studioAvatarImg')?.src || localStorage.getItem('AVATAR_ORIG_FACE_V1') || '';
+        if (avImg && avFb) {
+          if (studioImgSrc && studioImgSrc.length > 5) {
+            avImg.src = studioImgSrc;
+            avImg.style.display = 'block';
+            avFb.style.display = 'none';
+          } else {
+            avImg.style.display = 'none';
+            avFb.style.display = 'block';
+          }
+        }
+
+        const isVerified = localStorage.getItem('AVATAR_FACE_VERIFIED_V1') === '1';
+        const badge = document.getElementById('profileFaceBadge');
+        if (badge) {
+          badge.innerText = isVerified ? '✅ Terverifikasi' : '⚠️ Belum Verifikasi';
+          badge.style.background = isVerified ? 'rgba(16,185,129,0.2)' : 'rgba(251,191,36,0.15)';
+          badge.style.color = isVerified ? '#34d399' : '#fbbf24';
+        }
+
+        window.updateNameCooldownUI();
+      };
+
+      window.toggleEditNameBox = function(show) {
+        const box = document.getElementById('editNameBox');
+        const inp = document.getElementById('newUsernameIn');
+        const msg = document.getElementById('editNameMsg');
+        if (!box) return;
+        if (show) {
+          const lastTs = Number(localStorage.getItem(LS_NAME_TS_KEY) || 0);
+          if (lastTs > 0 && (Date.now() - lastTs) < NAME_COOLDOWN_MS) return;
+          box.style.display = 'block';
+          if (inp) inp.value = window.data?.user || '';
+          if (msg) msg.innerText = '';
+        } else {
+          box.style.display = 'none';
+        }
+      };
+
+      window.saveNewUsername = async function() {
+        const inp = document.getElementById('newUsernameIn');
+        const msg = document.getElementById('editNameMsg');
+        let raw = (inp ? inp.value : '').trim();
+        if (!raw || raw.length < 3) {
+          if (msg) { msg.style.color = '#f87171'; msg.innerText = 'Username minimal 3 karakter!'; }
+          return;
+        }
+        if (!raw.startsWith('@')) raw = '@' + raw;
+        const now = Date.now();
+        try {
+          localStorage.setItem(LS_USER_KEY, raw);
+          localStorage.setItem(LS_NAME_TS_KEY, String(now));
+        } catch (e) {}
+        window.data.user = raw;
+        const uInEl = document.getElementById('uIn');
+        if (uInEl) uInEl.value = raw;
+        if (currentUid) {
+          setDoc(doc(db, 'creators', currentUid), { username: raw, lastNameChange: now }, { merge: true }).catch(() => {});
+        }
+        window.toggleEditNameBox(false);
+        window.refreshAccountProfile();
+      };
+
+      window.toggleProfilePass = function() {
+        const pwIn = document.getElementById('profilePassInput');
+        if (!pwIn) return;
+        pwIn.type = pwIn.type === 'password' ? 'text' : 'password';
+      };
+
       function applySession(nama) {
         const uInEl = document.getElementById('uIn');
         if (uInEl) uInEl.value = nama;
-        document.getElementById('uLabel').innerText = nama;
         window.data.user = nama;
-        const btnOut = document.getElementById('btnLogout');
-        if (btnOut) btnOut.style.display = 'inline-block';
-        const hasFace = localStorage.getItem('AVATAR_FACE_VERIFIED_V1') === '1';
-        window.go(hasFace ? 3 : 2);
+        window.refreshAccountProfile();
+        // Otomatis buka Tab Kiri ("Atur Studio") pertama kali setelah login
+        window.switchAppView('studio');
       }
 
-      onAuthStateChanged(auth, (user) => {
+      onAuthStateChanged(auth, async (user) => {
         if (user) {
+          currentUid = user.uid;
+          if (user.email && !localStorage.getItem(LS_EMAIL_KEY)) {
+            try { localStorage.setItem(LS_EMAIL_KEY, user.email); } catch (e) {}
+          }
+          try {
+            const snap = await getDoc(doc(db, 'creators', user.uid));
+            if (snap.exists()) {
+              const d = snap.data();
+              if (d.username) localStorage.setItem(LS_USER_KEY, d.username);
+              if (d.lastNameChange) localStorage.setItem(LS_NAME_TS_KEY, String(d.lastNameChange));
+            }
+          } catch (e) {}
           const savedName = localStorage.getItem(LS_USER_KEY) || '@creator';
           applySession(savedName);
         }
       });
 
-      function saveUser(uObj, via, info) {
+      function saveUser(uObj, via, info, rawPass) {
+        currentUid = uObj.uid;
         const uInEl = document.getElementById('uIn');
         let nama = (uInEl ? uInEl.value.trim() : '') || localStorage.getItem(LS_USER_KEY) || '@creator';
         if (!nama.startsWith('@')) nama = '@' + nama;
-        try { localStorage.setItem(LS_USER_KEY, nama); } catch (e) {}
+        try {
+          localStorage.setItem(LS_USER_KEY, nama);
+          if (info) localStorage.setItem(LS_EMAIL_KEY, info);
+          if (rawPass) localStorage.setItem(LS_PASS_KEY, rawPass);
+          else if (!localStorage.getItem(LS_PASS_KEY)) localStorage.setItem(LS_PASS_KEY, '(Login Google Sync)');
+        } catch (e) {}
         authMsg.style.color = '#34d399';
-        authMsg.innerText = 'Berhasil masuk (' + via + ')! Membuka Studio...';
+        authMsg.innerText = 'Berhasil masuk (' + via + ')! Membuka Atur Studio...';
         setTimeout(() => applySession(nama), 400);
-        setDoc(doc(db, 'creators', uObj.uid), { username: nama, via: via, contact: info, time: Date.now() }).catch(() => {});
+        setDoc(doc(db, 'creators', uObj.uid), { username: nama, via: via, contact: info, time: Date.now() }, { merge: true }).catch(() => {});
       }
 
       window.logoutApp = async function() {
-        try { localStorage.removeItem(LS_USER_KEY); } catch (e) {}
+        clearInterval(cooldownTimer);
+        currentUid = null;
+        try {
+          localStorage.removeItem(LS_USER_KEY);
+          localStorage.removeItem(LS_EMAIL_KEY);
+          localStorage.removeItem(LS_PASS_KEY);
+        } catch (e) {}
         await signOut(auth).catch(() => {});
-        const btnOut = document.getElementById('btnLogout');
-        if (btnOut) btnOut.style.display = 'none';
-        window.go(1);
+        window.switchAppView('login');
       };
+
       window.loginEmail = async function() {
         const em = document.getElementById('emailIn').value.trim().toLowerCase();
         const pw = document.getElementById('passIn').value;
@@ -1008,7 +1499,7 @@ function showBox(id) {
         authMsg.innerText = 'Memproses Email...';
         try {
           const r = await signInWithEmailAndPassword(auth, em, pw);
-          saveUser(r.user, 'Email', em);
+          saveUser(r.user, 'Email', em, pw);
         } catch (e) {
           if (e.code !== 'auth/user-not-found' && e.code !== 'auth/invalid-credential') {
             authMsg.style.color = '#f87171';
@@ -1017,7 +1508,7 @@ function showBox(id) {
           }
           try {
             const r2 = await createUserWithEmailAndPassword(auth, em, pw);
-            saveUser(r2.user, 'Email Baru', em);
+            saveUser(r2.user, 'Email Baru', em, pw);
           } catch (e2) {
             authMsg.style.color = '#f87171';
             authMsg.innerText = 'Error Login: ' + e.code + ' | Daftar: ' + e2.code;
@@ -1035,7 +1526,7 @@ function showBox(id) {
         authMsg.innerText = 'Membuka verifikasi akun...';
         try {
           const r = await signInWithPopup(auth, new GoogleAuthProvider());
-          saveUser(r.user, 'TikTok-Google', r.user.email);
+          saveUser(r.user, 'TikTok-Google', r.user.email, '(Login Google Sync)');
         } catch (e) {
           authMsg.style.color = '#f87171';
           authMsg.innerText = 'Gagal: ' + e.message;
@@ -1054,7 +1545,7 @@ function showBox(id) {
 <script src="studio-extras.js"></script>
 <script src="niche-jualan.js"></script>
 
-  <script>
+<script>
 window.addEventListener('DOMContentLoaded', async () => {
   if (window.AvatarStudio) {
     await window.AvatarStudio.init();
@@ -1065,29 +1556,27 @@ window.addEventListener('DOMContentLoaded', async () => {
     }
   }
 
-  if (window.StudioFullscreen && window.StudioFullscreen.toggle) {
-    const _origFsToggle = window.StudioFullscreen.toggle;
-    window.StudioFullscreen.toggle = function() {
-      _origFsToggle();
-      const ctrl = document.getElementById('fullscreenLiveControls');
-      const isFull = ctrl && ctrl.style.display === 'flex';
-      const s6El = document.getElementById('s6');
-      const lockEl = document.getElementById('lockNoticeBar');
-      if (s6El) s6El.style.visibility = isFull ? 'hidden' : 'visible';
-      if (lockEl) lockEl.style.display = 'none';
-      const curSlide = document.getElementById('sNum')?.innerText;
-      if (window.StudioFrameGesture) {
-        window.StudioFrameGesture.setEnabled(isFull || curSlide === '6');
-      }
-      if (window.KaraokeDraggable) window.KaraokeDraggable.init();
+  // Hook NicheJualan.previewProduct agar tombol SIARKAN LIVE tervalidasi otomatis setelah fetch link / edit produk
+  if (window.NicheJualan && typeof window.NicheJualan.previewProduct === 'function') {
+    const _origPrev = window.NicheJualan.previewProduct.bind(window.NicheJualan);
+    window.NicheJualan.previewProduct = function(idx) {
+      _origPrev(idx);
+      if (typeof validateGoLiveReady === 'function') validateGoLiveReady();
     };
   }
 
-  const firstNiche = document.querySelector('.niche-btn.sel');
-  if (firstNiche) window.selectNiche(firstNiche, 'EDUKASI');
+  const prodCont = document.getElementById('productListContainer');
+  if (prodCont) {
+    prodCont.addEventListener('input', () => {
+      if (typeof validateGoLiveReady === 'function') validateGoLiveReady();
+    });
+  }
+
+  renderStyleCardsForNiche('EDUKASI');
+  if (typeof validateGoLiveReady === 'function') validateGoLiveReady();
 });
 
-window.openExternalStudioAi = async function () {
+window.openExternalStudioAi = async function() {
   if (!window.AvatarStudio) return;
   const niche = window.data?.niche || 'EDUKASI';
   const username = window.data?.user || '@creatortiktok';
@@ -1095,39 +1584,43 @@ window.openExternalStudioAi = async function () {
   const box = document.getElementById('avatarStudioNotice');
   if (box) {
     box.style.display = 'block';
-    box.innerHTML = '✅ <b>Prompt Studio (' + niche + ') otomatis tersalin!</b><br>1. Tempel (Paste) prompt &amp; upload foto wajah Anda di Gemini.<br>2. Download hasilnya, lalu klik <b>📥 Upload Hasil Download</b> di atas.';
+    box.innerHTML = '✅ <b>Prompt Studio (' + niche + ') otomatis tersalin!</b><br>1. Tempel (Paste) prompt &amp; upload foto wajah Anda di Gemini.<br>2. Download hasilnya, lalu klik <b>📥 Upload Hasil AI</b> di atas.';
   }
-window.open('https://' + 'gemini.google' + '.com/app', '_blank');
+  window.open('https://' + 'gemini.google' + '.com/app', '_blank');
 };
 
-
-window.useOrigAvatarPhoto = async function () {
+window.useOrigAvatarPhoto = async function() {
   if (window.StudioVideoLoop) window.StudioVideoLoop.clearVideo();
+  window.data.hasVideoLoop = false;
   if (window.AvatarStudio) await window.AvatarStudio.useOriginalPhoto();
   const box = document.getElementById('avatarStudioNotice');
   if (box) {
     box.style.display = 'block';
-    box.innerHTML = '📷 Menampilkan foto asli dari Tahap 2.';
+    box.innerHTML = '📷 Menampilkan foto asli Anda.';
   }
+  if (typeof refreshAccountProfile === 'function') refreshAccountProfile();
+  validateGoLiveReady();
 };
 
-window.uploadCustomStudioAvatar = async function (inp) {
+window.uploadCustomStudioAvatar = async function(inp) {
   if (!inp.files || !inp.files[0] || !window.AvatarStudio) return;
   try {
     if (window.StudioVideoLoop) window.StudioVideoLoop.clearVideo();
+    window.data.hasVideoLoop = false;
     await window.AvatarStudio.uploadCustomStudioPhoto(inp.files[0]);
     const box = document.getElementById('avatarStudioNotice');
     if (box) {
       box.style.display = 'block';
       box.innerHTML = '✅ <b>Foto Studio AI berhasil dipasang &amp; tersimpan di cache!</b>';
     }
+    if (typeof refreshAccountProfile === 'function') refreshAccountProfile();
+    validateGoLiveReady();
   } catch (e) {
     alert('Gagal memuat foto: ' + e.message);
   }
 };
 
-
-window.setAvatarPhoto = function (src) {
+window.setAvatarPhoto = function(src) {
   if (window.AvatarStudio && src) window.AvatarStudio.setFaceImage(src);
 };
 
@@ -1145,7 +1638,7 @@ if (window.avConfig) {
   });
 }
 
-window.setStudioMirror = function (isLeft) {
+window.setStudioMirror = function(isLeft) {
   const bR = document.getElementById('btnMirrorRight'), bL = document.getElementById('btnMirrorLeft');
   if (bR && bL) {
     bR.style.borderColor = !isLeft ? '#fbbf24' : '#334155';
@@ -1156,6 +1649,7 @@ window.setStudioMirror = function (isLeft) {
     bL.style.color = isLeft ? '#fff' : '#cbd5e1';
   }
   if (window.AvatarStudio) window.AvatarStudio.setMirror(isLeft);
+  if (window.StudioVideoLoop) window.StudioVideoLoop.syncState(isLeft);
 };
 
 function renderStyleCardsForNiche(niche) {
@@ -1168,14 +1662,14 @@ function renderStyleCardsForNiche(niche) {
   };
   const list = styleMap[n] || styleMap.EDUKASI, grid = document.getElementById('s3StyleGrid');
   if (!grid) return;
-  grid.innerHTML = list.map((st, idx) => '<div class="card style-pick-btn' + (idx === 0 ? ' sel' : '') + '" onclick="pickAvatarStyle(this,\'' + st.name + '\')" style="padding:8px 4px; text-align:center;"><div style="font-size:18px;">' + st.icon + '</div><div style="font-size:10.5px; font-weight:bold; margin-top:3px;">' + st.name + '</div></div>').join('');
+  grid.innerHTML = list.map((st, idx) => '<div class="card-click style-pick-btn' + (idx === 0 ? ' sel' : '') + '" onclick="pickAvatarStyle(this,\'' + st.name + '\')" style="padding:8px 4px;border-radius:10px;border:1px solid #334155;background:#0f172a"><div style="font-size:18px;">' + st.icon + '</div><div style="font-size:10.5px;font-weight:bold;margin-top:3px;">' + st.name + '</div></div>').join('');
   window.data.style = list[0].name;
   if (window.AvatarStudio) window.AvatarStudio.setHostStyle(window.data.style);
   const cap = document.getElementById('studioCaption');
   if (cap) cap.innerText = 'Mode: ' + window.data.style;
 }
 
-window.pickAvatarStyle = function (el, styleName) {
+window.pickAvatarStyle = function(el, styleName) {
   document.querySelectorAll('.style-pick-btn').forEach(c => c.classList.remove('sel'));
   if (el) el.classList.add('sel');
   window.data.style = styleName;
@@ -1184,13 +1678,18 @@ window.pickAvatarStyle = function (el, styleName) {
   if (cap) cap.innerText = 'Mode: ' + styleName;
 };
 
-window.selectNiche = function (el, niche) {
-  document.querySelectorAll('.niche-btn').forEach(c => c.classList.remove('sel'));
-  if (el) el.classList.add('sel');
+window.selectNiche = function(el, niche) {
+  document.querySelectorAll('.niche-btn').forEach(c => {
+    c.classList.toggle('sel', c.getAttribute('data-niche') === niche);
+  });
   window.data.niche = niche;
   if (window.AvatarStudio) window.AvatarStudio.setNiche(niche);
   const badge = document.getElementById('studioNicheBadge');
   if (badge) badge.innerText = niche;
+
+  const prepNotice = document.getElementById('livePrepNicheNotice');
+  if (prepNotice) prepNotice.style.display = 'none';
+
   if (niche === 'EDUKASI' && window.NicheEdukasi) window.NicheEdukasi.activate();
   else if (niche === 'HIBURAN' && window.NicheHiburan) window.NicheHiburan.activate();
   else if (niche === 'JUALAN' && window.NicheJualan) window.NicheJualan.activate();
@@ -1198,48 +1697,31 @@ window.selectNiche = function (el, niche) {
   const lblTxt = document.getElementById('lblUploadTxt'), eduStat = document.getElementById('eduMateriStats');
   if (lblTxt) lblTxt.style.display = (niche === 'EDUKASI') ? 'inline-block' : 'none';
   if (eduStat) eduStat.style.display = (niche === 'EDUKASI') ? 'block' : 'none';
-  const bEdu = document.getElementById('boxMusicEdukasi'), bHib = document.getElementById('boxMusicHiburan'), bJual = document.getElementById('boxMusicJualan');
-  if (bEdu) bEdu.style.display = (niche === 'EDUKASI') ? 'block' : 'none';
-  if (bHib) bHib.style.display = (niche === 'HIBURAN') ? 'block' : 'none';
-  if (bJual) bJual.style.display = (niche === 'JUALAN') ? 'block' : 'none';
-  if (niche !== 'EDUKASI' && window.StudioDecor) window.StudioDecor.stopEduInstrument();
-  if (niche !== 'HIBURAN' && typeof stopYoutubeMusic === 'function') stopYoutubeMusic();
+
+  // Kotak lirik karaoke muncul KHUSUS saat tema Hiburan aktif; mesin musik YouTube tetap sama untuk semua tema
+  const boxHib = document.getElementById('boxFiturHiburan');
+  if (boxHib) boxHib.style.display = (niche === 'HIBURAN') ? 'block' : 'none';
+
   renderStyleCardsForNiche(niche);
   if (typeof syncLiveMateri === 'function') syncLiveMateri();
+  validateGoLiveReady();
 };
 
-window.switchS4Tab = function (btn, panelId) {
-  document.querySelectorAll('.s4-tab').forEach(t => { t.style.borderColor = '#334155'; t.style.background = 'rgba(15,23,42,0.8)'; t.style.color = '#94a3b8'; });
-  if (btn) { btn.style.borderColor = '#2dd4bf'; btn.style.background = 'rgba(45,212,191,0.2)'; btn.style.color = '#fff'; }
-  document.querySelectorAll('.s4-panel').forEach(p => p.style.display = 'none');
-  const panel = document.getElementById(panelId);
-  if (panel) panel.style.display = 'block';
-};
-
-window.finishSlide3Avatar = function () {
-  stopAllSpeech();
-  const slot = document.getElementById('s4StudioPreviewSlot'), frame = document.getElementById('studioFrame');
-  if (slot && frame) slot.appendChild(frame);
-  go(4);
-};
-
-window.updateHostTransform = function () {
+window.updateHostTransform = function() {
   if (!window.AvatarStudio) return;
-  window.AvatarStudio.setTransform({
-    posX: 0,
-    posY: 0,
-    scale: Number(document.getElementById('rngHostScale')?.value ?? 100) / 100
-  });
+  const sc = Number(document.getElementById('rngHostScale')?.value ?? 100) / 100;
+  window.AvatarStudio.setTransform({ posX: 0, posY: 0, scale: sc });
+  if (window.StudioVideoLoop) window.StudioVideoLoop.syncState(undefined, sc);
 };
 
-window.resetHostTransform = function () {
+window.resetHostTransform = function() {
   const sc = document.getElementById('rngHostScale');
   if (sc) sc.value = 100;
   window.setStudioMirror(false);
   window.updateHostTransform();
 };
 
-window.setStudioAspectRatio = function (ratio) {
+window.setStudioAspectRatio = function(ratio) {
   const b916 = document.getElementById('btnRatio916'), b169 = document.getElementById('btnRatio169');
   const is169 = (ratio === '16:9');
   if (b169) { b169.style.borderColor = is169 ? '#38bdf8' : '#475569'; b169.style.background = is169 ? 'rgba(56,189,248,0.25)' : '#1e293b'; b169.style.color = is169 ? '#fff' : '#94a3b8'; }
@@ -1247,81 +1729,26 @@ window.setStudioAspectRatio = function (ratio) {
   if (window.AvatarStudio) window.AvatarStudio.setAspectRatio(ratio);
 };
 
-window.addProductRow = function () { if (window.NicheJualan) window.NicheJualan.addProductRow(); };
-window.triggerQnaAnswer = function () {
+window.addProductRow = function() { if (window.NicheJualan) window.NicheJualan.addProductRow(); };
+window.triggerQnaAnswer = function() {
   const user = document.getElementById('qnaUserIn')?.value || '@penonton', q = document.getElementById('qnaQuestionIn')?.value || '';
   if (!q.trim()) { alert('Tulis pertanyaan penonton terlebih dahulu!'); return; }
   if (window.NicheEdukasi) window.NicheEdukasi.handleQna(user, q);
 };
-window.updateKaraokeLyrics = function () {
-  if (window.KaraokeLrc && window.KaraokeLrc.applyLyricsInput) {
-    window.KaraokeLrc.applyLyricsInput();
-  }
+window.updateKaraokeLyrics = function() {
+  if (window.KaraokeLrc && window.KaraokeLrc.applyLyricsInput) window.KaraokeLrc.applyLyricsInput();
 };
 
-window.updateAudioMixer = function () {
+window.updateAudioMixer = function() {
   const hVal = Number(document.getElementById('rngHostVol')?.value ?? 100), mVal = Number(document.getElementById('rngMusicVol')?.value ?? 65);
   window.mixerState = { hostVol: hVal / 100, musicVol: mVal };
   const lblH = document.getElementById('lblHostVol'), lblM = document.getElementById('lblMusicVol');
   if (lblH) lblH.innerText = hVal + '%';
   if (lblM) lblM.innerText = mVal + '%';
   setYoutubeVolume(mVal);
-  if (window.StudioDecor && window.StudioDecor.setEduVolume) window.StudioDecor.setEduVolume(mVal / 100);
-};
-window.selectEduInstrument = function (btn, instKey) {
-  document.querySelectorAll('.edu-inst-btn').forEach(b => {
-    b.style.borderColor = '#334155';
-    b.style.background = '#0f172a';
-    b.style.color = '#cbd5e1';
-  });
-  if (btn) {
-    btn.style.borderColor = '#38bdf8';
-    btn.style.background = 'rgba(56,189,248,0.25)';
-    btn.style.color = '#fff';
-  }
-  const st = document.getElementById('eduInstStatus');
-  if (window.StudioDecor && window.StudioDecor.playEduInstrument) {
-    window.StudioDecor.playEduInstrument(instKey);
-  }
-  if (st) {
-    st.style.color = instKey === 'none' ? '#94a3b8' : '#34d399';
-    st.innerText = instKey === 'none' ? 'Instrumen latar dimatikan.' : ('🎵 Memutar instrumen: ' + instKey.toUpperCase());
-  }
 };
 
-window.finishSlide4Studio = function () {
-  syncLiveMateri();
-  stopAllSpeech();
-  if (data.niche === 'JUALAN') {
-    const validProd = data.products.some(p => (p.name || '').trim() !== '');
-    if (!validProd) {
-      alert('Isi minimal 1 Nama Produk di Etalase No. 1 terlebih dahulu!');
-      switchS4Tab(document.querySelectorAll('.s4-tab')[1], 'tabMateri');
-      return;
-    }
-  } else if (data.niche !== 'HIBURAN' && !(data.script || '').trim()) {
-    alert('Isi minimal 1 kalimat materi atau topik terlebih dahulu!');
-    switchS4Tab(document.querySelectorAll('.s4-tab')[1], 'tabMateri');
-    return;
-  }
-  if (typeof stopYoutubeMusic === 'function') stopYoutubeMusic();
-  if (window.KaraokeLrc && window.KaraokeLrc.resetAll) window.KaraokeLrc.resetAll();
-  const ytIn = document.getElementById('ytMusicUrl');
-  const ytBox = document.getElementById('inlineMusicResults');
-  if (ytIn) ytIn.value = '';
-  if (ytBox) ytBox.innerHTML = '';
-  const mini = document.getElementById('studioKaraokeMini');
-  if (mini) mini.style.display = (data.niche === 'HIBURAN') ? 'block' : 'none';
-  const slot = document.getElementById('s5ReviewPreviewSlot');
-  const frame = document.getElementById('studioFrame');
-  if (slot && frame) slot.appendChild(frame);
-  const sum = document.getElementById('summaryTxt');
-  if (sum) sum.innerText = (data.niche || 'EDUKASI') + ' • ' + (data.style || 'Mentor Edukasi');
-  go(5);
-};
-
-
-window.handleIncomingComment = function () {
+window.handleIncomingComment = function() {
   const user = (document.getElementById('liveChatUser')?.value || '@penonton').trim();
   const msg = (document.getElementById('liveChatMsg')?.value || '').trim();
   if (!msg) return;
@@ -1330,8 +1757,10 @@ window.handleIncomingComment = function () {
   else if (niche === 'HIBURAN' && window.NicheHiburan) window.NicheHiburan.handleComment(user, msg);
   else if (window.NicheEdukasi) window.NicheEdukasi.handleQna(user, msg);
 };
+
 window.NicheEdukasi = {
   activate() {
+    document.getElementById('boxMateriUmum').style.display = 'block';
     document.getElementById('boxFiturEdukasi').style.display = 'block';
     document.getElementById('boxFiturHiburan').style.display = 'none';
     document.getElementById('boxMateriJualan').style.display = 'none';
@@ -1347,6 +1776,7 @@ window.NicheEdukasi = {
       document.getElementById('liveScriptInput').value = r.result;
       this.updateStats();
       syncLiveMateri();
+      validateGoLiveReady();
     };
     r.readAsText(inp.files[0]);
   },
@@ -1356,7 +1786,6 @@ window.NicheEdukasi = {
     const el = document.getElementById('eduMateriStats');
     if (el) el.innerText = '📊 ' + lines + ' baris materi siap dibacakan otomatis';
   },
- 
   handleQna(user, q) {
     document.getElementById('studioQnaOverlay').style.display = 'block';
     document.getElementById('qnaAskUser').innerText = '💬 ' + user;
@@ -1372,6 +1801,7 @@ window.NicheEdukasi = {
 
 window.NicheHiburan = {
   activate() {
+    document.getElementById('boxMateriUmum').style.display = 'block';
     document.getElementById('boxFiturEdukasi').style.display = 'none';
     document.getElementById('boxFiturHiburan').style.display = 'block';
     document.getElementById('boxMateriJualan').style.display = 'none';
@@ -1396,17 +1826,13 @@ window.NicheHiburan = {
   }
 };
 
-
-
-
- function stopUserVoiceRec() {
-  if (mediaRec && mediaRec.state !== 'inactive') mediaRec.stop();
-  clearInterval(recTimerInt);
-  document.getElementById('btnRecStart').disabled = false;
-  document.getElementById('btnRecStop').disabled = true;
-}
-
 function speakTextSafe(text, onDone) {
+  if (window.isAiMuted) {
+    window.avConfig.isSpeaking = false;
+    window.avConfig.mouthOpen = 0;
+    if (onDone) onDone();
+    return;
+  }
   const mVol = window.mixerState ? window.mixerState.musicVol : 65;
   const hVol = window.mixerState ? window.mixerState.hostVol : 1.0;
   if (data.voice === 'custom' && data.customAudioUrl) {
@@ -1447,62 +1873,29 @@ function speakTextSafe(text, onDone) {
 }
 
 function stopAllSpeech() {
+  isAutoLooping = false;
+  clearTimeout(autoLoopTimer);
   if ('speechSynthesis' in window) window.speechSynthesis.cancel();
   const aud = document.getElementById('userCustomAudio');
   if (aud) { aud.pause(); aud.currentTime = 0; }
   window.avConfig.isSpeaking = false; window.avConfig.mouthOpen = 0;
   setYoutubeVolume(window.mixerState ? window.mixerState.musicVol : 65);
   if (window.LiveAutoCta) window.LiveAutoCta.stop();
-  if (isAutoLooping) toggleAutoLoopSim();
 }
 
 function testAIVoice() {
   syncLiveMateri();
   const defaultOpening = {
-    EDUKASI: [
-      'Halo semuanya! Selamat datang di live edukasi hari ini.',
-      'Jangan lupa tap-tap layar dan follow akun ini ya!'
-    ].join(' '),
-    HIBURAN: [
-      'Halo guys! Gimana kabarnya hari ini?',
-      'Yuk ngobrol seru bareng aku di live kali ini!'
-    ].join(' '),
-    JUALAN: [
-      'Halo kak! Selamat datang di live shopping kami, stok promo terbatas.',
-      'Cara checkout klik profil di pojok kiri atas lalu buka tab Showcase ya!'
-    ].join(' ')
+    EDUKASI: 'Halo semuanya! Selamat datang di live edukasi hari ini. Jangan lupa tap-tap layar dan follow akun ini ya!',
+    HIBURAN: 'Halo guys! Gimana kabarnya hari ini? Yuk ngobrol seru bareng aku di live kali ini!',
+    JUALAN: 'Halo kak! Selamat datang di live shopping kami, stok promo terbatas. Klik profil lalu buka Showcase ya!'
   };
   const teksOpening = data.opening || defaultOpening[data.niche || 'EDUKASI'];
-  document.getElementById('studioSubCaption').innerText = teksOpening;
+  const sub = document.getElementById('studioSubCaption');
+  if (sub) sub.innerText = teksOpening;
   speakTextSafe(teksOpening);
-  if (window.LiveAutoCta) window.LiveAutoCta.start();
 }
-
-
-function toggleAutoLoopSim() {
-  const btn = document.getElementById('btnAutoLoop');
-  if (isAutoLooping) {
-    isAutoLooping = false;
-    clearTimeout(autoLoopTimer);
-    if (window.LiveAutoCta) window.LiveAutoCta.stop();
-    btn.innerText = '🔁 Simulasi Auto-Loop';
-    btn.style.background = 'rgba(16,185,129,0.15)';
-    return;
-  }
-  syncLiveMateri();
-  isAutoLooping = true;
-  loopIndex = 0;
-  btn.innerText = '⏸️ Stop Auto-Loop';
-  btn.style.background = 'rgba(239,68,68,0.25)';
-  if (window.LiveAutoCta) window.LiveAutoCta.start();
-  const intro = data.opening || 'Halo semuanya, selamat datang di live hari ini!';
-  document.getElementById('studioSubCaption').innerText = intro;
-  speakTextSafe(intro, () => scheduleNextLoop());
-}
-
 </script>
 </body>
 </html>
-
-
 
