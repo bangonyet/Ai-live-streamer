@@ -1134,65 +1134,6 @@ function applyLiveOverlayScale(isFull) {
 }
 
 window.closeAllDrawers = function() {
-  document.querySelectorAll('.floating-drawer').forEach(d => d.classList.remove('open'));
-  document.querySelectorAll('.dock-icon-btn').forEach(b => b.classList.remove('active'));
-};
-
-window.toggleFloatingDrawer = function(panelId, btn) {
-  const target = document.getElementById(panelId);
-  if (!target) return;
-  const wasOpen = target.classList.contains('open');
-  window.closeAllDrawers();
-  if (!wasOpen) {
-    target.classList.add('open');
-    if (btn) btn.classList.add('active');
-  }
-};
-
-window.closeAllDrawers = function() {
-  document.querySelectorAll('.floating-drawer').forEach(d => {
-    d.style.display = 'none';
-  });
-  document.querySelectorAll('.dock-icon-btn').forEach(b => b.classList.remove('active'));
-};
-
-window.toggleStudioNiche = function(btn, niche) {
-  const drawer = document.getElementById('stNicheDrawer');
-  const lbl = document.getElementById('stActiveNicheLbl');
-  if (!drawer) return;
-  const wasSameOpen = (drawer.style.display === 'block' && window.data?.niche === niche);
-  window.closeAllDrawers();
-  if (!wasSameOpen) {
-    if (typeof window.selectNiche === 'function') window.selectNiche(btn, niche);
-    if (lbl) lbl.innerText = niche;
-    drawer.style.display = 'block';
-    if (btn) btn.classList.add('active');
-  }
-};
-
-window.toggleFloatingDrawer = function(panelId, btn) {
-  const target = document.getElementById(panelId);
-  if (!target) return;
-  const wasOpen = (target.style.display === 'block');
-  window.closeAllDrawers();
-  if (!wasOpen) {
-    target.style.display = 'block';
-    if (btn) btn.classList.add('active');
-  }
-};
-
-window.toggleLiveBridgeDrawer = function() {
-  const panel = document.getElementById('lpPanelBridge');
-  if (!panel) return;
-  const isOpen = (panel.style.display === 'block');
-  window.closeAllDrawers();
-  if (!isOpen) {
-    panel.style.zIndex = '10006';
-    panel.style.display = 'block';
-  }
-};
-
-window.closeAllDrawers = function() {
   document.querySelectorAll('.floating-drawer').forEach(d => {
     d.style.display = 'none';
   });
