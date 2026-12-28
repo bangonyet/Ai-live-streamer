@@ -27,8 +27,7 @@
   #homeSampleBadge{position:absolute;top:calc(14px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:12;background:rgba(6,9,19,.72);border:1px solid rgba(45,212,191,.55);color:#e2e8f0;font-size:11px;font-weight:700;padding:5px 12px;border-radius:20px;backdrop-filter:blur(6px);pointer-events:none;white-space:nowrap}
 
   /* Atur Studio: Panel Rapi di Bawah agar Preview Layar Utama Tetap Terlihat */
-  #viewStudio.active{
-    position:fixed;left:0;right:0;bottom:calc(68px + env(safe-area-inset-bottom));z-index:30;
+  #viewStudio.active{position:fixed;left:0;right:0;bottom:calc(68px + env(safe-area-inset-bottom));z-index:30;
     max-width:540px;margin:0 auto;max-height:54dvh;overflow-y:auto;
     background:rgba(10,15,30,.92);backdrop-filter:blur(14px);
     border-top:1.5px solid rgba(45,212,191,.45);border-radius:20px 20px 0 0;
@@ -258,55 +257,43 @@
   </div>
 </div>
 
-<!-- TAB KANAN: ATUR STUDIO (SIMPEL, RAPI, TANPA MUSIK, PREVIEW UTAMA TETAP TERLIHAT) -->
+<!-- TAB KANAN: ATUR STUDIO (IKON MENGAMBANG, LAYAR PREVIEW PENUH) -->
 <div id="viewStudio" class="app-view">
-  <div class="studio-sheet-head">
-    <b style="font-size:13px;color:#2dd4bf">🎛️ Atur Studio</b>
-    <button type="button" onclick="switchAppView('home')" style="background:#1e293b;border:1px solid #475569;color:#e2e8f0;font-size:11px;padding:4px 10px;border-radius:8px;cursor:pointer;font-weight:bold">✕ Tutup</button>
+  <div class="floating-icon-dock" style="pointer-events:auto;">
+    <button type="button" class="dock-icon-btn" onclick="toggleFloatingDrawer('stPanelTema', this)"><span class="ico">🎯</span><span class="lbl">Tema</span></button>
+    <button type="button" class="dock-icon-btn" onclick="toggleFloatingDrawer('stPanelAvatar', this)"><span class="ico">🖼️</span><span class="lbl">Visual</span></button>
+    <button type="button" class="dock-icon-btn" onclick="toggleFloatingDrawer('stPanelSuara', this)"><span class="ico">🗣️</span><span class="lbl">Gaya</span></button>
+    <button type="button" class="dock-icon-btn" onclick="toggleFloatingDrawer('stPanelFrame', this)"><span class="ico">🔍</span><span class="lbl">Zoom</span></button>
+    <button type="button" class="dock-icon-btn" onclick="switchAppView('home')" style="border-color:#f87171;"><span class="ico">✕</span><span class="lbl">Tutup</span></button>
   </div>
 
-  <!-- Framing Cepat -->
-  <div class="studio-row" style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap">
-    <div style="display:flex;gap:4px">
-      <button type="button" id="btnRatio916" onclick="setStudioAspectRatio('9:16')" style="font-size:10px;padding:5px 8px;border-radius:6px;border:1px solid #38bdf8;background:rgba(56,189,248,0.25);color:#fff;cursor:pointer;font-weight:bold">9:16</button>
-      <button type="button" id="btnRatio169" onclick="setStudioAspectRatio('16:9')" style="font-size:10px;padding:5px 8px;border-radius:6px;border:1px solid #475569;background:#1e293b;color:#94a3b8;cursor:pointer;font-weight:bold">16:9</button>
+  <div id="stPanelTema" class="floating-drawer" style="pointer-events:auto;">
+    <div class="studio-sheet-head"><b style="font-size:12.5px;color:#2dd4bf">🎯 Pilih Tema Studio</b><button type="button" onclick="closeAllDrawers()" style="background:none;border:none;color:#94a3b8;font-size:14px;cursor:pointer">✕</button></div>
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px">
+      <div class="card-click niche-btn" data-niche="EDUKASI" onclick="selectNiche(this,'EDUKASI')" style="padding:10px 4px;border-radius:10px;border:1px solid #334155;background:#0f172a"><div style="font-size:18px">🎓</div><div style="font-size:11px;font-weight:bold;margin-top:3px">EDUKASI</div></div>
+      <div class="card-click niche-btn" data-niche="HIBURAN" onclick="selectNiche(this,'HIBURAN')" style="padding:10px 4px;border-radius:10px;border:1px solid #334155;background:#0f172a"><div style="font-size:18px">🎭</div><div style="font-size:11px;font-weight:bold;margin-top:3px">HIBURAN</div></div>
+      <div class="card-click niche-btn" data-niche="JUALAN" onclick="selectNiche(this,'JUALAN')" style="padding:10px 4px;border-radius:10px;border:1px solid #334155;background:#0f172a"><div style="font-size:18px">🛍️</div><div style="font-size:11px;font-weight:bold;margin-top:3px">JUALAN</div></div>
     </div>
-    <div style="display:flex;gap:4px">
-      <button type="button" id="btnMirrorRight" onclick="setStudioMirror(false)" style="font-size:10px;padding:5px 8px;border-radius:6px;border:1px solid #fbbf24;background:rgba(251,191,36,0.2);color:#fff;cursor:pointer">Normal</button>
-      <button type="button" id="btnMirrorLeft" onclick="setStudioMirror(true)" style="font-size:10px;padding:5px 8px;border-radius:6px;border:1px solid #334155;background:#0f172a;color:#cbd5e1;cursor:pointer">Balik</button>
-      <button type="button" onclick="resetHostTransform()" style="font-size:10px;padding:5px 8px;border-radius:6px;border:1px solid #475569;background:#1e293b;color:#cbd5e1;cursor:pointer">Reset</button>
-    </div>
-  </div>
-  <div class="studio-row" style="display:flex;align-items:center;gap:8px">
-    <span style="font-size:11px;color:#34d399;white-space:nowrap">🔍 Zoom</span>
-    <input type="range" id="rngHostScale" min="80" max="160" value="100" oninput="updateHostTransform()" style="flex:1;accent-color:#34d399;margin:0">
   </div>
 
-  <!-- Tema & Avatar -->
-  <div class="studio-row">
-    <span class="studio-lbl">🎯 Tema &amp; Tampilan Studio</span>
-    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:8px">
-      <div class="card-click niche-btn" data-niche="EDUKASI" onclick="selectNiche(this,'EDUKASI')" style="padding:7px 4px;border-radius:8px;border:1px solid #334155;background:#0f172a"><span style="font-size:12px">🎓</span> <span style="font-size:10.5px;font-weight:bold">EDUKASI</span></div>
-      <div class="card-click niche-btn" data-niche="HIBURAN" onclick="selectNiche(this,'HIBURAN')" style="padding:7px 4px;border-radius:8px;border:1px solid #334155;background:#0f172a"><span style="font-size:12px">🎭</span> <span style="font-size:10.5px;font-weight:bold">HIBURAN</span></div>
-      <div class="card-click niche-btn" data-niche="JUALAN" onclick="selectNiche(this,'JUALAN')" style="padding:7px 4px;border-radius:8px;border:1px solid #334155;background:#0f172a"><span style="font-size:12px">🛍️</span> <span style="font-size:10.5px;font-weight:bold">JUALAN</span></div>
-    </div>
-    <button type="button" class="btn btn-green" style="margin-bottom:6px;padding:8px;font-size:11.5px" onclick="openExternalStudioAi()">✨ Generate Studio AI Gemini (Salin Prompt &amp; Buka)</button>
+  <div id="stPanelAvatar" class="floating-drawer" style="pointer-events:auto;">
+    <div class="studio-sheet-head"><b style="font-size:12.5px;color:#38bdf8">🖼️ Foto &amp; Avatar Studio</b><button type="button" onclick="closeAllDrawers()" style="background:none;border:none;color:#94a3b8;font-size:14px;cursor:pointer">✕</button></div>
+    <button type="button" class="btn btn-green" style="margin-bottom:8px;padding:9px;font-size:11.5px" onclick="openExternalStudioAi()">✨ Generate Studio AI Gemini (Salin Prompt)</button>
     <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px">
-      <label class="btn" style="margin:0;padding:7px 4px;font-size:10.5px;border-color:#c084fc;text-align:center;cursor:pointer">📥 Hasil AI<input type="file" accept="image/*" onchange="uploadCustomStudioAvatar(this)" style="display:none"></label>
-      <button type="button" class="btn" style="margin:0;padding:7px 4px;font-size:10.5px;border-color:#94a3b8" onclick="useOrigAvatarPhoto()">📷 Foto Asli</button>
-      <label class="btn" style="margin:0;padding:7px 4px;font-size:10.5px;border-color:#fbbf24;color:#fde68a;text-align:center;cursor:pointer">🖼️ Background<input type="file" accept="image/*" onchange="uploadStudioBg(this)" style="display:none"></label>
+      <label class="btn" style="margin:0;padding:8px 4px;font-size:10.5px;border-color:#c084fc;text-align:center;cursor:pointer">📥 Hasil AI<input type="file" accept="image/*" onchange="uploadCustomStudioAvatar(this)" style="display:none"></label>
+      <button type="button" class="btn" style="margin:0;padding:8px 4px;font-size:10.5px;border-color:#94a3b8" onclick="useOrigAvatarPhoto()">📷 Foto Asli</button>
+      <label class="btn" style="margin:0;padding:8px 4px;font-size:10.5px;border-color:#fbbf24;color:#fde68a;text-align:center;cursor:pointer">🖼️ Background<input type="file" accept="image/*" onchange="uploadStudioBg(this)" style="display:none"></label>
     </div>
-    <div id="avatarStudioNotice" style="display:none;margin-top:6px;padding:7px;border-radius:8px;background:rgba(16,185,129,0.15);border:1px solid #34d399;color:#a7f3d0;font-size:10.5px;line-height:1.35"></div>
+    <div id="avatarStudioNotice" style="display:none;margin-top:8px;padding:7px;border-radius:8px;background:rgba(16,185,129,0.15);border:1px solid #34d399;color:#a7f3d0;font-size:10.5px"></div>
   </div>
 
-  <!-- Gaya & Suara Host -->
-  <div class="studio-row" style="margin-bottom:0">
-    <span class="studio-lbl" style="color:#c084fc">🎭 Gaya (<span id="s3StyleNicheLbl">EDUKASI</span>) &amp; 🗣️ Suara Host</span>
+  <div id="stPanelSuara" class="floating-drawer" style="pointer-events:auto;">
+    <div class="studio-sheet-head"><b style="font-size:12.5px;color:#c084fc">🎭 Gaya (<span id="s3StyleNicheLbl">EDUKASI</span>) &amp; Suara</b><button type="button" onclick="closeAllDrawers()" style="background:none;border:none;color:#94a3b8;font-size:14px;cursor:pointer">✕</button></div>
     <div id="s3StyleGrid" style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:8px"></div>
     <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:6px">
-      <button type="button" id="btnVoiceFemale" onclick="selectVoiceMode('female',this)" style="padding:7px 4px;border-radius:8px;border:1.5px solid #c084fc;background:rgba(192,132,252,0.25);color:#fff;font-size:10.5px;font-weight:bold;cursor:pointer">👩 AI Wanita</button>
-      <button type="button" id="btnVoiceMale" onclick="selectVoiceMode('male',this)" style="padding:7px 4px;border-radius:8px;border:1px solid #334155;background:rgba(15,23,42,0.85);color:#cbd5e1;font-size:10.5px;font-weight:bold;cursor:pointer">👨 AI Pria</button>
-      <button type="button" id="btnVoiceCustom" onclick="selectVoiceMode('custom',this)" style="padding:7px 4px;border-radius:8px;border:1px solid #334155;background:rgba(15,23,42,0.85);color:#cbd5e1;font-size:10.5px;font-weight:bold;cursor:pointer">🎙️ Suara Asli</button>
+      <button type="button" id="btnVoiceFemale" onclick="selectVoiceMode('female',this)" style="padding:7px 4px;border-radius:8px;border:1.5px solid #c084fc;background:rgba(192,132,252,0.25);color:#fff;font-size:10.5px;font-weight:bold;cursor:pointer">👩 Wanita</button>
+      <button type="button" id="btnVoiceMale" onclick="selectVoiceMode('male',this)" style="padding:7px 4px;border-radius:8px;border:1px solid #334155;background:rgba(15,23,42,0.85);color:#cbd5e1;font-size:10.5px;font-weight:bold;cursor:pointer">👨 Pria</button>
+      <button type="button" id="btnVoiceCustom" onclick="selectVoiceMode('custom',this)" style="padding:7px 4px;border-radius:8px;border:1px solid #334155;background:rgba(15,23,42,0.85);color:#cbd5e1;font-size:10.5px;font-weight:bold;cursor:pointer">🎙️ Asli</button>
     </div>
     <div id="voiceStatusTxt" style="font-size:10.5px;color:#34d399;margin-bottom:6px">● Aktif: Suara AI Wanita</div>
     <div id="customVoiceBox" style="display:none;background:rgba(15,23,42,0.9);border:1px solid #10b981;border-radius:10px;padding:8px;margin-bottom:6px">
@@ -314,155 +301,134 @@
         <button type="button" id="btnRecStart" onclick="startUserVoiceRec()" style="flex:1;padding:7px;border-radius:8px;border:none;background:#ef4444;color:#fff;font-size:10.5px;font-weight:bold;cursor:pointer">🔴 Rekam</button>
         <button type="button" id="btnRecStop" onclick="stopUserVoiceRec()" disabled style="flex:1;padding:7px;border-radius:8px;border:1px solid #475569;background:#1e293b;color:#94a3b8;font-size:10.5px;font-weight:bold;cursor:pointer">⏹️ Selesai</button>
       </div>
-      <div id="recTimerTxt" style="font-size:10.5px;color:#fbbf24;margin-bottom:4px">Siap merekam via mikrofon HP...</div>
-      <audio id="userCustomAudio" controls style="display:none;width:100%;height:32px"></audio>
+      <div id="recTimerTxt" style="font-size:10.5px;color:#fbbf24">Siap merekam...</div>
+      <audio id="userCustomAudio" controls style="display:none;width:100%;height:32px;margin-top:4px"></audio>
     </div>
     <button type="button" onclick="testAIVoice()" style="width:100%;padding:7px;border-radius:8px;border:1px solid #38bdf8;background:rgba(56,189,248,0.12);color:#e0f2fe;font-size:11px;font-weight:bold;cursor:pointer">🔊 Tes Suara Host</button>
   </div>
+
+  <div id="stPanelFrame" class="floating-drawer" style="pointer-events:auto;">
+    <div class="studio-sheet-head"><b style="font-size:12.5px;color:#34d399">🔍 Posisi &amp; Zoom Kamera</b><button type="button" onclick="closeAllDrawers()" style="background:none;border:none;color:#94a3b8;font-size:14px;cursor:pointer">✕</button></div>
+    <div style="display:flex;gap:6px;margin-bottom:10px">
+      <button type="button" id="btnRatio916" onclick="setStudioAspectRatio('9:16')" style="flex:1;font-size:10.5px;padding:6px;border-radius:7px;border:1px solid #38bdf8;background:rgba(56,189,248,0.25);color:#fff;cursor:pointer;font-weight:bold">9:16</button>
+      <button type="button" id="btnRatio169" onclick="setStudioAspectRatio('16:9')" style="flex:1;font-size:10.5px;padding:6px;border-radius:7px;border:1px solid #475569;background:#1e293b;color:#94a3b8;cursor:pointer;font-weight:bold">16:9</button>
+      <button type="button" id="btnMirrorRight" onclick="setStudioMirror(false)" style="flex:1;font-size:10.5px;padding:6px;border-radius:7px;border:1px solid #fbbf24;background:rgba(251,191,36,0.2);color:#fff;cursor:pointer">Normal</button>
+      <button type="button" id="btnMirrorLeft" onclick="setStudioMirror(true)" style="flex:1;font-size:10.5px;padding:6px;border-radius:7px;border:1px solid #334155;background:#0f172a;color:#cbd5e1;cursor:pointer">Balik</button>
+      <button type="button" onclick="resetHostTransform()" style="flex:1;font-size:10.5px;padding:6px;border-radius:7px;border:1px solid #475569;background:#1e293b;color:#cbd5e1;cursor:pointer">Reset</button>
+    </div>
+    <div style="display:flex;align-items:center;gap:8px">
+      <span style="font-size:11px;color:#34d399">Zoom</span>
+      <input type="range" id="rngHostScale" min="80" max="160" value="100" oninput="updateHostTransform()" style="flex:1;accent-color:#34d399;margin:0">
+    </div>
+  </div>
 </div>
 
-<!-- TAB TENGAH: MENU LIVE (MATERI/PRODUK, MUSIK YOUTUBE + VOLUME + LIRIK, VIDEO LOOP, BRIDGE TIKTOK) -->
-<div id="viewLivePrep" class="app-view">
-  <div class="live-prep-header">
-    <button type="button" onclick="switchAppView('home')" style="background:#1e293b;border:1px solid #475569;color:#e2e8f0;font-size:11.5px;padding:6px 10px;border-radius:8px;cursor:pointer;font-weight:bold">← Beranda</button>
-    <b style="font-size:13.5px;color:#f472b6">📡 Pengaturan Live</b>
-    <button type="button" onclick="testAIVoice()" style="background:rgba(56,189,248,.18);border:1px solid #38bdf8;color:#7dd3fc;font-size:11px;padding:6px 9px;border-radius:8px;cursor:pointer;font-weight:bold">🔊 Tes</button>
+<!-- TAB TENGAH: PERSIAPAN LIVE (LAYAR STUDIO PENUH, FORM MUNCUL SAAT IKON DIKLIK) -->
+<div id="viewLivePrep" class="app-view" style="position:fixed;inset:0;z-index:55;background:transparent;pointer-events:none;">
+  <button type="button" onclick="switchAppView('home')" style="pointer-events:auto;position:fixed;top:calc(52px + env(safe-area-inset-top));left:12px;z-index:56;background:rgba(15,23,42,0.8);backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,0.25);color:#fff;font-size:11px;padding:7px 11px;border-radius:12px;cursor:pointer;font-weight:bold">← Beranda</button>
+
+  <div class="floating-icon-dock" style="pointer-events:auto;z-index:56;">
+    <button type="button" class="dock-icon-btn" onclick="toggleFloatingDrawer('lpPanelMateri', this)"><span class="ico">📝</span><span class="lbl">Materi</span></button>
+    <button type="button" class="dock-icon-btn" onclick="toggleFloatingDrawer('lpPanelMusik', this)"><span class="ico">🎵</span><span class="lbl">Musik</span></button>
+    <button type="button" class="dock-icon-btn" onclick="toggleFloatingDrawer('lpPanelEfek', this)"><span class="ico">🎬</span><span class="lbl">Efek</span></button>
+    <button type="button" class="dock-icon-btn" onclick="toggleFloatingDrawer('lpPanelBridge', this)"><span class="ico">📡</span><span class="lbl">TikTok</span></button>
   </div>
 
-  <div class="live-prep-body">
-    <div id="livePrepPreviewSlot" style="display:flex;justify-content:center;align-items:center;margin-bottom:10px"></div>
-
-    <!-- 1. Materi / Produk Etalase -->
-    <div id="livePrepNicheNotice" class="card" style="text-align:center;border-color:#fbbf24;color:#fde68a;font-size:12px">
-      👇 Pilih <b>Niche (EDUKASI / HIBURAN / JUALAN)</b> di bawah untuk mengisi materi atau produk etalase.
-    </div>
-
-    <div class="card" style="padding:11px">
-      <div style="font-size:11.5px;font-weight:bold;color:#fbbf24;margin-bottom:5px">👋 Monolog Opening Live (Opsional)</div>
-      <textarea id="openingScriptInput" rows="2" oninput="syncLiveMateri()" placeholder="Contoh: Halo semuanya selamat datang di live akun kami!" style="margin-bottom:0;font-size:12px"></textarea>
-    </div>
-
-    <div id="boxMateriUmum" class="card" style="display:none">
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;gap:6px">
-        <span id="materiBoxTitle" style="font-size:12px;font-weight:bold;color:#38bdf8">📚 Materi &amp; Poin Pembahasan</span>
-        <label id="lblUploadTxt" style="font-size:10px;background:#0284c7;color:#fff;padding:4px 8px;border-radius:6px;font-weight:bold;cursor:pointer">📄 Upload .TXT<input type="file" accept=".txt,text/plain" onchange="if(window.NicheEdukasi)NicheEdukasi.loadTxtFile(this);validateGoLiveReady()" style="display:none"></label>
-      </div>
-      <input type="text" id="liveTitleInput" oninput="syncLiveMateri();validateGoLiveReady()" placeholder="Judul Materi Live" style="font-size:12px;padding:9px;margin-bottom:8px">
-      <textarea id="liveScriptInput" rows="4" oninput="syncLiveMateri();if(window.NicheEdukasi)NicheEdukasi.updateStats();validateGoLiveReady()" placeholder="Tulis atau tempel naskah materi / topik obrolan di sini..." style="margin-bottom:4px;font-size:12px"></textarea>
-      <div id="eduMateriStats" style="font-size:10.5px;color:#34d399">📊 Mendukung naskah panjang untuk live berjam-jam</div>
-    </div>
-
-    <div id="boxFiturEdukasi" class="card" style="display:none;border-color:#38bdf8">
-      <div style="font-size:11.5px;font-weight:bold;color:#38bdf8;margin-bottom:6px">💬 Simulasi Q&amp;A Penonton</div>
-      <div style="display:flex;gap:6px;margin-bottom:6px">
-        <input type="text" id="qnaUserIn" placeholder="@penonton" value="@belajar_yuk" style="width:34%;font-size:11px;padding:7px;margin-bottom:0">
-        <input type="text" id="qnaQuestionIn" placeholder="Tulis pertanyaan..." style="flex:1;font-size:11px;padding:7px;margin-bottom:0">
-      </div>
-      <button type="button" onclick="triggerQnaAnswer()" style="width:100%;padding:7px;border-radius:8px;border:none;background:#0284c7;color:#fff;font-size:11px;font-weight:bold;cursor:pointer">🎙️ Jawab Q&amp;A Otomatis</button>
-    </div>
-
-    <div id="boxMateriJualan" class="card" style="display:none">
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
-        <span style="font-size:12px;font-weight:bold;color:#34d399">🛍️ Daftar Produk Etalase</span>
-        <button type="button" onclick="addProductRow();validateGoLiveReady()" style="padding:5px 9px;border-radius:6px;border:none;background:#10b981;color:#064e3b;font-size:11px;font-weight:bold;cursor:pointer">+ Tambah Produk</button>
-      </div>
-      <div id="productListContainer" style="display:flex;flex-direction:column;gap:8px"></div>
-    </div>
-
-    <!-- 2. Musik YouTube + Volume + Lirik Karaoke (Dipindah ke Menu LIVE) -->
-    <div id="boxMusicUnified" class="card" style="border-color:#2dd4bf">
-      <div style="font-size:12px;font-weight:bold;color:#2dd4bf;margin-bottom:6px">🎵 Musik YouTube &amp; Volume Auto-Ducking</div>
-      <div style="display:flex;gap:6px;margin-bottom:6px">
-        <input type="text" id="ytMusicUrl" placeholder="Cari lagu / musik latar di YouTube..." onkeydown="if(event.key==='Enter')searchOrPlayMusic()" style="flex:1;font-size:11.5px;padding:8px;margin-bottom:0">
-        <button type="button" onclick="searchOrPlayMusic()" style="padding:0 12px;border-radius:8px;border:none;background:#c026d3;color:#fff;font-size:11px;font-weight:bold;cursor:pointer">🔍 Cari</button>
-      </div>
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
-        <span id="ytMusicStatus" style="font-size:10.5px;color:#94a3b8">Ketik judul lagu lalu klik Cari</span>
-        <button type="button" onclick="stopYoutubeMusic()" style="background:none;border:none;color:#f87171;font-size:10.5px;font-weight:bold;cursor:pointer">⏹ Stop</button>
-      </div>
-      <div id="inlineMusicResults" style="display:flex;flex-direction:column;gap:6px;margin-bottom:8px"></div>
-      <div id="ytPlayer" style="display:none"></div>
-
-      <div style="border-top:1px dashed #334155;padding-top:8px;margin-top:4px">
-        <div style="margin-bottom:6px">
-          <div style="display:flex;justify-content:space-between;font-size:11px;margin-bottom:2px"><span>🎙️ Volume Host</span><b id="lblHostVol" style="color:#34d399">100%</b></div>
-          <input type="range" id="rngHostVol" min="0" max="100" value="100" oninput="updateAudioMixer()" style="width:100%;accent-color:#34d399">
-        </div>
-        <div style="margin-bottom:6px">
-          <div style="display:flex;justify-content:space-between;font-size:11px;margin-bottom:2px"><span>🎵 Volume Musik</span><b id="lblMusicVol" style="color:#38bdf8">65%</b></div>
-          <input type="range" id="rngMusicVol" min="0" max="100" value="65" oninput="updateAudioMixer()" style="width:100%;accent-color:#38bdf8">
-        </div>
-        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
-          <label style="font-size:11px;color:#94a3b8">Jeda Antar Materi (Detik):</label>
-          <input type="number" value="10" min="3" onchange="data.loopDelay=(this.value||10)*1000" style="width:84px;padding:6px;margin:0;text-align:center">
-        </div>
-      </div>
-    </div>
-
-    <div id="boxFiturHiburan" class="card" style="display:none;border-color:#e879f9">
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;gap:6px">
-        <span style="font-size:12px;font-weight:bold;color:#e879f9">🎤 Lirik Lagu Karaoke</span>
-        <label style="font-size:10px;background:#7e22ce;color:#fff;padding:4px 8px;border-radius:6px;font-weight:bold;cursor:pointer">📂 Upload .LRC<input type="file" accept=".lrc,.txt,text/plain" onchange="if(window.KaraokeLrc)KaraokeLrc.loadLrcFile(this)" style="display:none"></label>
-      </div>
-      <div id="lrcSearchStatus" style="font-size:10.5px;color:#94a3b8;margin-bottom:6px">Lirik otomatis diambil saat lagu diputar, atau tempel manual.</div>
-      <div id="karaokeInputWarn" style="display:none;font-size:10.5px;color:#fbbf24;background:rgba(251,191,36,0.12);border:1px solid #fbbf24;border-radius:6px;padding:6px;margin-bottom:6px"></div>
-      <textarea id="karaokeLyricsIn" rows="4" oninput="updateKaraokeLyrics();validateGoLiveReady()" placeholder="Lirik sinkron akan muncul otomatis di sini..." style="margin-bottom:0;border-color:#c084fc;font-size:11.5px"></textarea>
-    </div>
-
-    <!-- 3. Video Looping & Efek Visual (Petir Warna-Warni) -->
-    <div class="card" style="border-color:#f59e0b">
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
-        <span style="font-size:12px;font-weight:bold;color:#fbbf24">🎬 Video Looping &amp; Efek Visual</span>
-        <span id="visualLoopStatus" style="font-size:10.5px;color:#94a3b8">Memeriksa visual...</span>
-      </div>
-      <label class="btn" style="margin:0 0 10px;padding:9px;font-size:11.5px;border-color:#f59e0b;background:rgba(245,158,11,0.16);color:#fde68a;text-align:center;display:block;cursor:pointer">
-        🎬 Upload Video Looping (5-10 detik anti-statis)
-        <input type="file" id="prepVideoLoopIn" accept="video/mp4,video/webm" onchange="onVideoLoopUploaded(this)" style="display:none">
-      </label>
-
-      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px">
-        <button type="button" id="fxBtnPetir" class="fx-btn" onclick="pickVisualEffect('aura',this)" style="padding:8px 4px;border-radius:8px;border:1px solid #38bdf8;background:rgba(56,189,248,0.14);color:#67e8f9;font-size:10.5px;font-weight:bold;cursor:pointer">⚡ Petir Warna-Warni</button>
-        <button type="button" id="fxBtnBunga" class="fx-btn" onclick="pickVisualEffect('bunga',this)" style="padding:8px 4px;border-radius:8px;border:1px solid #f472b6;background:rgba(244,114,182,0.14);color:#f9a8d4;font-size:10.5px;font-weight:bold;cursor:pointer">🌸 Bunga Jatuh</button>
-        <button type="button" id="fxBtnOff" class="fx-btn sel" onclick="pickVisualEffect('off',this)" style="padding:8px 4px;border-radius:8px;border:1px solid #475569;background:#0f172a;color:#cbd5e1;font-size:10.5px;font-weight:bold;cursor:pointer">🚫 Tanpa Efek</button>
-      </div>
-    </div>
-
-    <!-- 4. Bridge TikTok & Simulasi -->
-    <div class="card" style="border-color:#a855f7;padding:10px">
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
-        <span style="font-size:11.5px;font-weight:bold;color:#c084fc">📡 Bridge TikTok &amp; Simulasi</span>
-        <span style="font-size:9px;background:#065f46;color:#34d399;padding:2px 6px;border-radius:4px">● POLICY GUARD</span>
-      </div>
-      <button type="button" onclick="if(window.TikTokLiveBridge)TikTokLiveBridge.toggle()" style="width:100%;padding:7px;border-radius:8px;border:1px solid #2dd4bf;background:rgba(45,212,191,0.15);color:#2dd4bf;font-size:11px;font-weight:bold;cursor:pointer;margin-bottom:4px">📡 Hubungkan / Putus Live TikTok (Real-Time)</button>
-      <div id="ttBridgeStatus" style="font-size:10px;color:#94a3b8;margin-bottom:6px">⚫ Bridge TikTok nonaktif (Mode Simulasi Manual)</div>
-      <div id="s6BridgeInfo" style="display:none"></div>
-      <div style="display:flex;gap:6px;margin-bottom:6px">
-        <input type="text" id="liveChatUser" placeholder="@penonton" value="@kak_sari" style="width:32%;font-size:11px;padding:7px;margin-bottom:0">
-        <input type="text" id="liveChatMsg" placeholder="Komen: req lagu / spill no 1..." style="flex:1;font-size:11px;padding:7px;margin-bottom:0">
-        <button type="button" onclick="handleIncomingComment()" style="padding:0 10px;border-radius:8px;border:none;background:#7e22ce;color:#fff;font-size:11px;font-weight:bold;cursor:pointer">⚡ Tes</button>
-      </div>
-      <div id="karaokeQueueBox" style="display:none;margin-top:6px;padding-top:6px;border-top:1px dashed #475569;font-size:10.5px;color:#f0abfc">
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px">
-          <b>🎶 Antrean Lagu</b>
-          <button type="button" id="btnHostKaraokeMode" onclick="if(window.KaraokeQueue)KaraokeQueue.toggleKaraokeMode(this)" style="padding:3px 8px;border:none;border-radius:5px;background:#0284c7;color:#fff;font-size:10px;font-weight:bold;cursor:pointer">🎵 Versi Asli: ON</button>
-        </div>
-        <div id="karaokeQueueList" style="display:flex;flex-direction:column;gap:4px;max-height:110px;overflow-y:auto">
-          <div style="color:#94a3b8">Belum ada antrean lagu</div>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <div class="live-prep-footer">
+  <div id="lpPanelMateri" class="floating-drawer" style="pointer-events:auto;z-index:57;">
+    <div class="studio-sheet-head"><b style="font-size:12.5px;color:#38bdf8">📝 Materi &amp; Produk Live</b><button type="button" onclick="closeAllDrawers()" style="background:none;border:none;color:#94a3b8;font-size:14px;cursor:pointer">✕</button></div>
     <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:8px">
-      <div class="card-click niche-btn" data-niche="EDUKASI" onclick="selectNiche(this,'EDUKASI')" style="padding:7px 4px;border-radius:9px;border:1px solid #475569;background:rgba(30,41,59,.85)"><span style="font-size:13px">🎓</span> <span style="font-size:11px;font-weight:bold">EDUKASI</span></div>
-      <div class="card-click niche-btn" data-niche="HIBURAN" onclick="selectNiche(this,'HIBURAN')" style="padding:7px 4px;border-radius:9px;border:1px solid #475569;background:rgba(30,41,59,.85)"><span style="font-size:13px">🎭</span> <span style="font-size:11px;font-weight:bold">HIBURAN</span></div>
-      <div class="card-click niche-btn" data-niche="JUALAN" onclick="selectNiche(this,'JUALAN')" style="padding:7px 4px;border-radius:9px;border:1px solid #475569;background:rgba(30,41,59,.85)"><span style="font-size:13px">🛍️</span> <span style="font-size:11px;font-weight:bold">JUALAN</span></div>
+      <div class="card-click niche-btn" data-niche="EDUKASI" onclick="selectNiche(this,'EDUKASI')" style="padding:6px 4px;border-radius:8px;border:1px solid #475569;background:#0f172a;font-size:10.5px;font-weight:bold">🎓 EDUKASI</div>
+      <div class="card-click niche-btn" data-niche="HIBURAN" onclick="selectNiche(this,'HIBURAN')" style="padding:6px 4px;border-radius:8px;border:1px solid #475569;background:#0f172a;font-size:10.5px;font-weight:bold">🎭 HIBURAN</div>
+      <div class="card-click niche-btn" data-niche="JUALAN" onclick="selectNiche(this,'JUALAN')" style="padding:6px 4px;border-radius:8px;border:1px solid #475569;background:#0f172a;font-size:10.5px;font-weight:bold">🛍️ JUALAN</div>
     </div>
-    <div id="liveValidationHint" style="font-size:10.5px;color:#fbbf24;text-align:center;margin-bottom:6px">⚠️ Lengkapi Niche, Materi/Produk, dan Visual untuk memulai Live</div>
-    <button type="button" id="btnStartBroadcast" class="btn btn-live-go" disabled onclick="startLiveBroadcast()">🚀 SIARKAN LIVE</button>
+    <textarea id="openingScriptInput" rows="2" oninput="syncLiveMateri()" placeholder="Monolog opening live (opsional)..." style="margin-bottom:6px;font-size:11.5px"></textarea>
+
+    <div id="boxMateriUmum" style="display:none">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+        <span id="materiBoxTitle" style="font-size:11.5px;font-weight:bold;color:#38bdf8">📚 Materi Pembahasan</span>
+        <label id="lblUploadTxt" style="font-size:10px;background:#0284c7;color:#fff;padding:3px 7px;border-radius:6px;font-weight:bold;cursor:pointer">📄 .TXT<input type="file" accept=".txt,text/plain" onchange="if(window.NicheEdukasi)NicheEdukasi.loadTxtFile(this);validateGoLiveReady()" style="display:none"></label>
+      </div>
+      <input type="text" id="liveTitleInput" oninput="syncLiveMateri();validateGoLiveReady()" placeholder="Judul Materi Live" style="font-size:11.5px;padding:8px;margin-bottom:6px">
+      <textarea id="liveScriptInput" rows="3" oninput="syncLiveMateri();if(window.NicheEdukasi)NicheEdukasi.updateStats();validateGoLiveReady()" placeholder="Tulis naskah materi / topik obrolan..." style="margin-bottom:4px;font-size:11.5px"></textarea>
+      <div id="eduMateriStats" style="font-size:10px;color:#34d399;margin-bottom:6px"></div>
+    </div>
+
+    <div id="boxFiturEdukasi" style="display:none;margin-top:6px;padding-top:6px;border-top:1px dashed #334155">
+      <div style="display:flex;gap:5px">
+        <input type="text" id="qnaUserIn" value="@belajar_yuk" style="width:32%;font-size:11px;padding:6px;margin:0">
+        <input type="text" id="qnaQuestionIn" placeholder="Tes Q&A penonton..." style="flex:1;font-size:11px;padding:6px;margin:0">
+        <button type="button" onclick="triggerQnaAnswer()" style="padding:0 10px;border-radius:7px;border:none;background:#0284c7;color:#fff;font-size:11px;font-weight:bold;cursor:pointer">Jawab</button>
+      </div>
+    </div>
+
+    <div id="boxMateriJualan" style="display:none">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+        <span style="font-size:11.5px;font-weight:bold;color:#34d399">🛍️ Produk Etalase</span>
+        <button type="button" onclick="addProductRow();validateGoLiveReady()" style="padding:4px 8px;border-radius:6px;border:none;background:#10b981;color:#064e3b;font-size:10.5px;font-weight:bold;cursor:pointer">+ Produk</button>
+      </div>
+      <div id="productListContainer" style="display:flex;flex-direction:column;gap:6px"></div>
+    </div>
+  </div>
+
+  <div id="lpPanelMusik" class="floating-drawer" style="pointer-events:auto;z-index:57;">
+    <div class="studio-sheet-head"><b style="font-size:12.5px;color:#2dd4bf">🎵 Musik YouTube &amp; Lirik</b><button type="button" onclick="closeAllDrawers()" style="background:none;border:none;color:#94a3b8;font-size:14px;cursor:pointer">✕</button></div>
+    <div style="display:flex;gap:6px;margin-bottom:6px">
+      <input type="text" id="ytMusicUrl" placeholder="Cari lagu di YouTube..." onkeydown="if(event.key==='Enter')searchOrPlayMusic()" style="flex:1;font-size:11.5px;padding:8px;margin:0">
+      <button type="button" onclick="searchOrPlayMusic()" style="padding:0 12px;border-radius:8px;border:none;background:#c026d3;color:#fff;font-size:11px;font-weight:bold;cursor:pointer">Cari</button>
+    </div>
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+      <span id="ytMusicStatus" style="font-size:10px;color:#94a3b8">Ketik judul lagu lalu Cari</span>
+      <button type="button" onclick="stopYoutubeMusic()" style="background:none;border:none;color:#f87171;font-size:10px;font-weight:bold;cursor:pointer">⏹ Stop</button>
+    </div>
+    <div id="inlineMusicResults" style="display:flex;flex-direction:column;gap:5px;margin-bottom:6px"></div>
+    <div id="ytPlayer" style="display:none"></div>
+
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:6px">
+      <div><div style="font-size:10px;color:#34d399">🎙️ Host: <b id="lblHostVol">100%</b></div><input type="range" id="rngHostVol" min="0" max="100" value="100" oninput="updateAudioMixer()" style="width:100%;accent-color:#34d399"></div>
+      <div><div style="font-size:10px;color:#38bdf8">🎵 Musik: <b id="lblMusicVol">65%</b></div><input type="range" id="rngMusicVol" min="0" max="100" value="65" oninput="updateAudioMixer()" style="width:100%;accent-color:#38bdf8"></div>
+    </div>
+
+    <div id="boxFiturHiburan" style="display:none;border-top:1px dashed #334155;padding-top:6px">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px">
+        <span style="font-size:11px;font-weight:bold;color:#e879f9">🎤 Lirik Karaoke</span>
+        <label style="font-size:9.5px;background:#7e22ce;color:#fff;padding:3px 7px;border-radius:5px;cursor:pointer">📂 .LRC<input type="file" accept=".lrc,.txt,text/plain" onchange="if(window.KaraokeLrc)KaraokeLrc.loadLrcFile(this)" style="display:none"></label>
+      </div>
+      <div id="lrcSearchStatus" style="font-size:10px;color:#94a3b8;margin-bottom:4px"></div>
+      <div id="karaokeInputWarn" style="display:none;font-size:10px;color:#fbbf24;margin-bottom:4px"></div>
+      <textarea id="karaokeLyricsIn" rows="3" oninput="updateKaraokeLyrics();validateGoLiveReady()" placeholder="Lirik sinkron muncul otomatis di sini..." style="margin:0;border-color:#c084fc;font-size:11px"></textarea>
+    </div>
+  </div>
+
+  <div id="lpPanelEfek" class="floating-drawer" style="pointer-events:auto;z-index:57;">
+    <div class="studio-sheet-head"><b style="font-size:12.5px;color:#fbbf24">🎬 Video Loop &amp; Efek Visual</b><button type="button" onclick="closeAllDrawers()" style="background:none;border:none;color:#94a3b8;font-size:14px;cursor:pointer">✕</button></div>
+    <label class="btn" style="margin:0 0 8px;padding:8px;font-size:11px;border-color:#f59e0b;background:rgba(245,158,11,0.16);color:#fde68a;text-align:center;display:block;cursor:pointer">🎬 Upload Video Looping (MP4/WebM)<input type="file" id="prepVideoLoopIn" accept="video/mp4,video/webm" onchange="onVideoLoopUploaded(this)" style="display:none"></label>
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px">
+      <button type="button" id="fxBtnPetir" class="fx-btn" onclick="pickVisualEffect('aura',this)" style="padding:8px 4px;border-radius:8px;border:1px solid #38bdf8;background:rgba(56,189,248,0.14);color:#67e8f9;font-size:10.5px;font-weight:bold;cursor:pointer">⚡ Petir</button>
+      <button type="button" id="fxBtnBunga" class="fx-btn" onclick="pickVisualEffect('bunga',this)" style="padding:8px 4px;border-radius:8px;border:1px solid #f472b6;background:rgba(244,114,182,0.14);color:#f9a8d4;font-size:10.5px;font-weight:bold;cursor:pointer">🌸 Bunga</button>
+      <button type="button" id="fxBtnOff" class="fx-btn sel" onclick="pickVisualEffect('off',this)" style="padding:8px 4px;border-radius:8px;border:1px solid #475569;background:#0f172a;color:#cbd5e1;font-size:10.5px;font-weight:bold;cursor:pointer">🚫 Off</button>
+    </div>
+  </div>
+
+  <div id="lpPanelBridge" class="floating-drawer" style="pointer-events:auto;z-index:57;">
+    <div class="studio-sheet-head"><b style="font-size:12.5px;color:#c084fc">📡 Bridge TikTok &amp; Simulasi</b><button type="button" onclick="closeAllDrawers()" style="background:none;border:none;color:#94a3b8;font-size:14px;cursor:pointer">✕</button></div>
+
+    <button type="button" onclick="if(window.TikTokLiveBridge)TikTokLiveBridge.toggle()" style="width:100%;padding:8px;border-radius:8px;border:1px solid #2dd4bf;background:rgba(45,212,191,0.15);color:#2dd4bf;font-size:11px;font-weight:bold;cursor:pointer;margin-bottom:5px">📡 Hubungkan / Putus Live TikTok</button>
+    <div id="ttBridgeStatus" style="font-size:10px;color:#94a3b8;margin-bottom:6px">⚫ Bridge TikTok nonaktif</div>
+    <div style="display:flex;gap:6px">
+      <input type="text" id="liveChatUser" value="@kak_sari" style="width:32%;font-size:11px;padding:7px;margin:0">
+      <input type="text" id="liveChatMsg" placeholder="Tes komen penonton..." style="flex:1;font-size:11px;padding:7px;margin:0">
+      <button type="button" onclick="handleIncomingComment()" style="padding:0 10px;border-radius:8px;border:none;background:#7e22ce;color:#fff;font-size:11px;font-weight:bold;cursor:pointer">Tes</button>
+    </div>
+  </div>
+
+  <div class="live-prep-floating-bar" style="pointer-events:auto;z-index:56;">
+    <div style="flex:1;background:rgba(10,15,30,0.88);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,0.2);border-radius:12px;padding:8px 10px">
+      <div id="liveValidationHint" style="font-size:10px;color:#fbbf24;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">⚠️ Ketuk ikon 📝 di kanan untuk isi materi</div>
+    </div>
+    <button type="button" id="btnStartBroadcast" class="btn btn-live-go" disabled onclick="startLiveBroadcast()" style="width:auto;padding:11px 16px;font-size:13px;white-space:nowrap">🚀 SIARKAN</button>
   </div>
 </div>
+
 
 <!-- NAVIGASI BAWAH: PROFIL (KIRI) — LIVE (TENGAH) — ATUR STUDIO (KANAN) -->
 <nav id="bottomNav">
@@ -787,16 +753,12 @@ window.switchAppView = function(view) {
     if (nav) nav.style.display = 'none';
     return;
   }
-
   if (view === 'livePrep') {
+    window.closeAllDrawers();
+    placeFrameInHome();
+    document.getElementById('viewHome')?.classList.add('active');
     document.getElementById('viewLivePrep')?.classList.add('active');
     if (nav) nav.style.display = 'none';
-    const frame = document.getElementById('studioFrame');
-    const slot = document.getElementById('livePrepPreviewSlot');
-    if (frame && slot) {
-      slot.appendChild(frame);
-      frame.style.cssText = 'position:relative;width:168px;aspect-ratio:9/16;border-radius:14px;overflow:hidden;border:2px solid #38bdf8;background-color:#0f172a;flex-shrink:0;display:flex;flex-direction:column;justify-content:space-between;';
-    }
     if (window.StudioFrameGesture) window.StudioFrameGesture.setEnabled(false);
     validateGoLiveReady();
     return;
@@ -810,12 +772,15 @@ window.switchAppView = function(view) {
     document.getElementById('navAccount')?.classList.add('active');
     refreshAccountProfile();
   } else if (view === 'studio') {
+    window.closeAllDrawers();
     placeFrameInHome();
     document.getElementById('viewHome')?.classList.add('active');
     document.getElementById('viewStudio')?.classList.add('active');
     document.getElementById('navStudio')?.classList.add('active');
     startSampleSlideshow();
-  } else {
+  }
+
+  else {
     placeFrameInHome();
     document.getElementById('viewHome')?.classList.add('active');
     startSampleSlideshow();
@@ -1182,9 +1147,27 @@ function applyLiveOverlayScale(isFull) {
   });
 }
 
+window.closeAllDrawers = function() {
+  document.querySelectorAll('.floating-drawer').forEach(d => d.classList.remove('open'));
+  document.querySelectorAll('.dock-icon-btn').forEach(b => b.classList.remove('active'));
+};
+
+window.toggleFloatingDrawer = function(panelId, btn) {
+  const target = document.getElementById(panelId);
+  if (!target) return;
+  const wasOpen = target.classList.contains('open');
+  window.closeAllDrawers();
+  if (!wasOpen) {
+    target.classList.add('open');
+    if (btn) btn.classList.add('active');
+  }
+};
+
 window.startLiveBroadcast = function() {
   if (!validateGoLiveReady()) return;
+  window.closeAllDrawers();
   syncLiveMateri();
+
   stopSampleSlideshow();
   const frame = document.getElementById('studioFrame');
   if (!frame) return;
