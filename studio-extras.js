@@ -968,3 +968,4 @@ window.StudioLiveEffects = (() => {
 
   function cycle() { setMode(order[(order.indexOf(mode) + 1) % order.length]); }
   return { setMode, cycle, getMode: () => mode };
+})();
