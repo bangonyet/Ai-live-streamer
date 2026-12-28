@@ -201,6 +201,7 @@ window.KaraokeLrc = (() => {
       if (!cues.length) return;
       const p = typeof getPlayerFn === 'function' ? getPlayerFn() : null;
       if (!p || typeof p.getCurrentTime !== 'function') return;
+      if (typeof p.getPlayerState === 'function' && p.getPlayerState() !== 1) return;
       const t = Number(p.getCurrentTime() || 0);
       let idx = -1;
       for (let i = 0; i < cues.length; i++) {
@@ -213,6 +214,7 @@ window.KaraokeLrc = (() => {
       }
     }, 200);
   }
+
 
   function stopSync() {
     if (syncTimer) { clearInterval(syncTimer); syncTimer = null; }
@@ -727,11 +729,14 @@ window.TikTokLiveBridge = (() => {
       ws.onclose = () => {
         connected = false; q = []; busy = false;
         setStatus('⚫ Bridge TikTok terputus (Mode Simulasi Manual)', '#94a3b8');
-      };
-    } catch (e) { setStatus('❌ Error WebSocket: ' + e.message, '#f87171'); }
+      } catch (e) { setStatus('❌ Error WebSocket: ' + e.message, '#f87171'); }
   }
 
-  return { toggle, enqueueSpeech };
+  function isBusy() {
+    return busy || q.length > 0;
+  }
+
+  return { toggle, enqueueSpeech, isBusy };
 })();
 
 window.StudioVideoLoop = (() => {
@@ -867,7 +872,9 @@ window.StudioFrameGesture = (() => {
     if (!f) return;
     f.style.transformOrigin = 'center center';
     f.style.transform = (tx || ty || sc !== 1) ? ('translate(' + tx + 'px,' + ty + 'px) scale(' + sc + ')') : '';
-    f.style.zIndex = (tx || ty || sc !== 1) ? '30' : '';
+    if (f.style.position !== 'fixed') {
+      f.style.zIndex = (tx || ty || sc !== 1) ? '30' : '';
+    }
   }
 
   function bind() {
