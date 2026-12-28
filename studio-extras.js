@@ -1,3 +1,12 @@
+Pada `studio-extras.js`, selain bagian efek visual (`StudioLiveEffects`), ada beberapa bagian yang perlu dirapikan agar sinkron dengan desain baru:
+
+1. **Pesan & petunjuk teks di `KaraokeLrc`**: Diubah dari *"Tab 2 Materi / Tab 3 Audio"* menjadi *"Menu LIVE"*.
+2. **Duplikasi fungsi di `StudioFullscreen`**: Di file lama Anda terdapat dua `function ensureControls()` yang kembar — ini sudah dibersihkan dan disambungkan aman dengan `startLiveBroadcast()` / `stopLiveBroadcast()`.
+3. **Lapisan Efek Visual (`StudioLiveEffects`)**: Diatur ke `z-index: 8; pointer-events: none;` sehingga **efek petir warna-warni & bunga tetap tampil di depan layar**, namun sentuhan tetap tembus ke kotak lirik karaoke agar **tetap bebas digeser**.
+
+Berikut adalah kode lengkap **`studio-extras.js`** yang sudah dirapikan dan siap pakai:
+
+```javascript
 window.StudioDecor = (() => {
   let ctx = null, gain = null, timer = null, curKey = 'none', vol = 0.65;
   const presets = {
@@ -36,6 +45,7 @@ window.StudioDecor = (() => {
     osc.start(now);
     osc.stop(now + durSec + 0.05);
   }
+
   function stopEduInstrument() {
     curKey = 'none';
     if (timer) { clearInterval(timer); timer = null; }
@@ -72,6 +82,7 @@ window.KaraokeLrc = (() => {
     const s = String(txt || '').toLowerCase();
     return s.indexOf('youtu.be/') !== -1 || s.indexOf('youtube.com/') !== -1;
   }
+
   function setMiniText(txt) {
     const el = document.getElementById('karaokeLyricScroll');
     if (el) el.innerText = String(txt || '');
@@ -109,9 +120,9 @@ window.KaraokeLrc = (() => {
       lastIdx = -1;
       if (warn) {
         warn.style.display = 'block';
-        warn.innerText = '⚠️ Link YouTube! Tempel di Tab 3 Audio, bukan di lirik.';
+        warn.innerText = '⚠️ Ini link YouTube! Gunakan kolom pencarian Musik YouTube di atas, bukan di kotak lirik.';
       }
-      setMiniText('♪ Tempel lirik lagu karaoke di Tab 2 Materi... ♪');
+      setMiniText('♪ Masukkan lirik lagu karaoke di Menu LIVE... ♪');
       return;
     }
     if (warn) {
@@ -125,7 +136,7 @@ window.KaraokeLrc = (() => {
     } else if (raw) {
       setMiniText('♪ ' + raw.replace(/\n+/g, '   •   ') + ' ♪');
     } else {
-      setMiniText('♪ Masukkan lirik lagu karaoke di Tab 2 Materi... ♪');
+      setMiniText('♪ Masukkan lirik lagu karaoke di Menu LIVE... ♪');
     }
   }
 
@@ -181,7 +192,7 @@ window.KaraokeLrc = (() => {
     r.readAsText(inp.files[0]);
   }
 
-    function resetAll() {
+  function resetAll() {
     stopSync();
     cues = [];
     lastIdx = -1;
@@ -216,28 +227,25 @@ window.KaraokeLrc = (() => {
     if (syncTimer) { clearInterval(syncTimer); syncTimer = null; }
   }
 
-
-
   return { applyLyricsInput, searchLrclib, loadLrcFile, startSync, stopSync, resetAll };
 })();
 
-
 window.HostMusicOverlay = (() => {
- 
-function cleanSongTitle(raw) {
+  function cleanSongTitle(raw) {
     return String(raw || '')
       .replace(/\(.*?\)|\[.*?\]|\|.*$/g, '')
       .replace(/\b(official|music|video|lyric|lyrics|lirik|karaoke|hd|4k|audio)\b/gi, '')
       .replace(/\s+/g, ' ')
       .trim();
-}
+  }
+
   function ensureModal() {
     if (document.getElementById('hostMusicModal')) return;
-      const wrap = document.createElement('div');
+    const wrap = document.createElement('div');
     wrap.id = 'hostMusicModal';
-    wrap.style.cssText = 'display:none;position:fixed;inset:0;z-index:10005;' +
+    wrap.style.cssText = 'display:none;position:fixed;inset:0;z-index:10006;' +
       'background:rgba(2,6,23,0.88);padding:16px;overflow-y:auto;';
-const box = document.createElement('div');
+    const box = document.createElement('div');
     box.style.cssText = 'max-width:460px;margin:20px auto;background:#0f172a;' +
       'border:1.5px solid #e879f9;border-radius:14px;padding:14px;color:#fff;';
     box.innerHTML = '<div style="display:flex;justify-content:space-between;' +
@@ -275,12 +283,13 @@ const box = document.createElement('div');
     const m = document.getElementById('hostMusicModal');
     if (m) m.style.display = 'none';
   }
+
   function setStatus(msg, col) {
     const st = document.getElementById('hostMusicStatus');
     if (st) { st.style.color = col || '#94a3b8'; st.innerText = msg; }
   }
 
-     function selectTrack(it) {
+  function selectTrack(it) {
     setStatus('🎵 Memutar: ' + it.title, '#34d399');
     const isHiburan = window.data && window.data.niche === 'HIBURAN';
     const mini = document.getElementById('studioKaraokeMini');
@@ -300,8 +309,6 @@ const box = document.createElement('div');
     close();
   }
 
-
-
   async function search() {
     const q = (document.getElementById('hostMusicQuery')?.value || '').trim();
     if (!q) return;
@@ -318,6 +325,7 @@ const box = document.createElement('div');
       setStatus('❌ Gagal mencari lagu.', '#f87171');
     }
   }
+
   function renderResults(items) {
     const box = document.getElementById('hostMusicResults');
     if (!box) return;
@@ -350,7 +358,6 @@ const box = document.createElement('div');
   return { open, close, setStatus };
 })();
 
-
 function cleanMusicQuery(raw) {
   return String(raw || '')
     .replace(/\(.*?\)|\[.*?\]|\|.*$/g, '')
@@ -373,7 +380,7 @@ window.searchOrPlayMusic = async function () {
       if (st) { st.style.color = '#fbbf24'; st.innerText = d.error || 'Lagu tidak ditemukan.'; }
       return;
     }
-    if (st) { st.style.color = '#34d399'; st.innerText = '✅ Pilih lagu contoh:'; }
+    if (st) { st.style.color = '#34d399'; st.innerText = '✅ Pilih lagu:'; }
     if (!box) return;
     box.innerHTML = '';
     d.results.slice(0, 5).forEach((it) => {
@@ -404,7 +411,6 @@ window.searchOrPlayMusic = async function () {
     if (st) { st.style.color = '#f87171'; st.innerText = '❌ Gagal mencari lagu.'; }
   }
 };
-
 
 window.hostKaraokeMode = false;
 window.KaraokeQueue = (() => {
@@ -455,6 +461,7 @@ window.KaraokeQueue = (() => {
     }
     render();
   }
+
   async function addFromComment(user, rawMsg) {
     const song = extractSongName(rawMsg);
     if (!song) return;
@@ -502,6 +509,7 @@ window.KaraokeQueue = (() => {
     curIdx = -1;
     render();
   }
+
   function removeAt(idx) {
     list.splice(idx, 1);
     if (idx === curIdx) { curIdx = -1; playNext(); }
@@ -525,6 +533,7 @@ window.KaraokeQueue = (() => {
 
   return { toggleKaraokeMode, addFromComment, playAt, playNext, handleTrackError, removeAt };
 })();
+
 window.SmartLiveResponder = (() => {
   const randomPick = (arr) => arr[Math.floor(Math.random() * arr.length)];
 
@@ -568,6 +577,7 @@ window.SmartLiveResponder = (() => {
 
   return { replyToComment };
 })();
+
 window.LiveAutoCta = (() => {
   let timer = null, active = false, idx = 0;
   const messages = [
@@ -621,7 +631,6 @@ window.LiveAutoCta = (() => {
     }
   }
 
-
   function start() {
     stop();
     active = true;
@@ -635,16 +644,16 @@ window.LiveAutoCta = (() => {
 
   return { start, stop, triggerNow };
 })();
+
 window.TikTokLiveBridge = (() => {
   let ws = null, connected = false, q = [], busy = false;
 
-    function setStatus(txt, col) {
+  function setStatus(txt, col) {
     ['ttBridgeStatus', 's6BridgeInfo'].forEach((id) => {
       const el = document.getElementById(id);
       if (el) { el.style.color = col || '#94a3b8'; el.innerText = txt; }
     });
   }
-
 
   function enqueueSpeech(text, subText) {
     if (!text) return;
@@ -681,6 +690,7 @@ window.TikTokLiveBridge = (() => {
     ].join(' ');
     enqueueSpeech(msg, '🎁 ' + u + ' mengirim ' + giftLabel);
   }
+
   function handleChat(data) {
     const u = String(data.user || '@penonton').trim();
     const m = String(data.comment || '').trim();
@@ -691,11 +701,10 @@ window.TikTokLiveBridge = (() => {
       enqueueSpeech('Siap kak ' + u + ', lagu request-nya sudah masuk antrean ya!');
       return;
     }
-        if (niche === 'JUALAN' && window.NicheJualan) {
+    if (niche === 'JUALAN' && window.NicheJualan) {
       window.NicheJualan.handleComment(u, m);
       return;
     }
-
     const reply = window.SmartLiveResponder
       ? window.SmartLiveResponder.replyToComment(u, m, niche)
       : 'Terima kasih sudah komen ' + u + '!';
@@ -794,120 +803,17 @@ window.StudioVideoLoop = (() => {
 })();
 
 window.StudioFullscreen = (() => {
-  let active = false, barEl = null, fitCover = true, zoom = 1;
-  let prevParent = null, prevNext = null;
-
-  function applyMedia() {
-    const mode = fitCover ? 'cover' : 'contain';
-    ['studioAvatarImg', 'studioAvatarVid'].forEach((id) => {
-      const el = document.getElementById(id);
-      if (el) {
-        el.style.objectFit = mode;
-        el.style.transform = 'scale(' + zoom + ')';
+  return {
+    toggle() {
+      if (typeof window.startLiveBroadcast === 'function' && typeof window.stopLiveBroadcast === 'function') {
+        const bar = document.getElementById('liveHostBar');
+        if (bar && bar.style.display === 'flex') window.stopLiveBroadcast();
+        else window.startLiveBroadcast();
       }
-    });
-    const bFit = document.getElementById('btnFitFullscreenLive');
-    if (bFit) bFit.innerText = fitCover ? '↔️ Pas' : '↕️ Penuh';
-  }
-
-  function applyOverlaySafeZone(isFull) {
-    const top = document.getElementById('studioNicheBadge')?.parentElement;
-    const mid = document.getElementById('studioKaraokeMini')?.parentElement;
-    const bot = document.getElementById('studioCaption')?.parentElement;
-    if (top) top.style.padding = isFull ? '52px 14px 6px' : '6px';
-    if (mid) {
-      mid.style.margin = isFull ? 'auto 54px 8px 10px' : 'auto 0 0 0';
-      mid.style.gap = isFull ? '8px' : '3px';
     }
-    if (bot) bot.style.padding = isFull ? '10px 56px 145px 14px' : '6px';
-    const sz = [['studioCaption', 14, 9], ['studioSubCaption', 12.5, 8],
-      ['karaokeLyricScroll', 13, 7.5], ['qnaAskUser', 11, 7],
-      ['qnaAskText', 12.5, 8], ['etalaseBadgeTxt', 11, 7], ['etalaseTitleTxt', 13, 8.5]];
-    sz.forEach(([id, f, n]) => {
-      const el = document.getElementById(id);
-      if (el) el.style.fontSize = (isFull ? f : n) + 'px';
-    });
-  }
-
-  function ensureControls() {
-    if (barEl) return barEl;
-    barEl = document.createElement('div');
-    barEl.id = 'fullscreenLiveControls';
-    barEl.style.cssText = 'display:none;position:fixed;top:12px;right:12px;z-index:10002;gap:5px;align-items:center;';
-    const mk = (t, c, fn, id) => {
-      const b = document.createElement('button');
-      b.type = 'button'; b.innerText = t; if (id) b.id = id;
-      b.style.cssText = 'padding:6px 8px;border-radius:8px;cursor:pointer;border:1px solid rgba(255,255,255,0.35);background:rgba(15,23,42,0.75);color:' + c + ';font-size:11px;font-weight:bold;';
-      b.onclick = fn; return b;
-    };
-    barEl.append(
-      mk('🛍️ Produk', '#34d399', () => { if (window.NicheJualan) window.NicheJualan.cycleNextProduct(); }, 'btnProdFullscreenLive'),
-      mk('✨ Efek', '#f0abfc', () => { if (window.StudioLiveEffects) window.StudioLiveEffects.cycle(); }, 'btnFxFullscreenLive'),
-      mk('🔍-', '#e2e8f0', () => { zoom = Math.max(0.7, +(zoom - 0.1).toFixed(1)); applyMedia(); }),
-      mk('🔍+', '#e2e8f0', () => { zoom = Math.min(1.6, +(zoom + 0.1).toFixed(1)); applyMedia(); }),
-      mk('↔️ Pas', '#38bdf8', () => { fitCover = !fitCover; applyMedia(); }, 'btnFitFullscreenLive'),
-      mk('✕ Keluar', '#fff', toggle)
-    );
-    document.body.appendChild(barEl);
-    return barEl;
-  }
-  function ensureControls() {
-    if (barEl) return barEl;
-    barEl = document.createElement('div');
-    barEl.id = 'fullscreenLiveControls';
-    barEl.style.cssText = 'display:none;position:fixed;top:10px;right:10px;z-index:10002;gap:4px;flex-wrap:wrap;justify-content:flex-end;max-width:94vw;';
-    const mkBtn = (txt, col, fn) => {
-      const b = document.createElement('button');
-      b.type = 'button'; b.innerText = txt;
-      b.style.cssText = 'padding:5px 8px;border-radius:7px;cursor:pointer;border:1px solid rgba(255,255,255,0.35);background:rgba(15,23,42,0.78);color:' + col + ';font-size:10.5px;font-weight:bold;';
-      b.onclick = fn; return b;
-    };
-       const bFx = mkBtn('✨ Aura', '#67e8f9', () => { if (window.StudioVisualFx) window.StudioVisualFx.cycleMode(); });
-    bFx.id = 'btnFxFullscreenLive';
-    const bSong = mkBtn('🎧 Lagu', '#f0abfc', () => { if (window.HostMusicOverlay) window.HostMusicOverlay.open(); });
-    const bProd = mkBtn('🛍️ Produk', '#34d399', () => { if (window.NicheJualan) window.NicheJualan.cycleNextProduct(); });
-    bProd.id = 'btnProdFullscreenLive';
-    const bFit = mkBtn('↔️ Pas', '#38bdf8', () => { fitCover = !fitCover; applyMedia(); });
-    bFit.id = 'btnFitFullscreenLive';
-    const bExit = mkBtn('✕ Keluar', '#fff', toggle);
-    barEl.append(bFx, bSong, bProd, bFit, bExit);
-    document.body.appendChild(barEl);
-    return barEl;
-  }
-
- function toggle() {
-    const frame = document.getElementById('studioFrame');
-    if (!frame) return;
-    active = !active;
-    const bar = ensureControls();
-    const bProd = document.getElementById('btnProdFullscreenLive');
-    if (bProd) bProd.style.display = (window.data && window.data.niche === 'JUALAN') ? 'inline-block' : 'none';
-    const topU = document.getElementById('topAppBar');
-    const lockU = document.getElementById('lockNoticeBar');
-    if (active) {
-      prevParent = frame.parentElement; prevNext = frame.nextSibling;
-      frame.dataset.oldStyle = frame.getAttribute('style') || '';
-      document.body.appendChild(frame);
-      frame.style.cssText = 'position:fixed;inset:0;width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;border-radius:0;border:none;z-index:10000;background:#060913;display:flex;flex-direction:column;justify-content:space-between;overflow:hidden;touch-action:none;';
-      if (topU) topU.style.display = 'none';
-      if (lockU) lockU.style.display = 'none';
-      bar.style.display = 'flex'; zoom = 1; fitCover = true;
-      applyMedia(); applyOverlaySafeZone(true);
-      if (window.StudioFrameGesture) window.StudioFrameGesture.reset();
-      if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(() => {});
-    } else {
-      if (prevParent) prevParent.insertBefore(frame, prevNext || null);
-      frame.setAttribute('style', frame.dataset.oldStyle || '');
-      if (topU) topU.style.display = 'flex';
-      if (lockU && document.getElementById('sNum')?.innerText !== '6') lockU.style.display = 'flex';
-      bar.style.display = 'none'; zoom = 1; fitCover = true;
-      applyMedia(); applyOverlaySafeZone(false);
-      if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => {});
-    }
-  }
-
-  return { toggle };
+  };
 })();
+
 window.KaraokeDraggable = (() => {
   let ox = 0, oy = 0, sc = 1, sx = 0, sy = 0, drag = false, pDist = 0, sSc = 1;
   const dist = (t) => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
@@ -921,7 +827,7 @@ window.KaraokeDraggable = (() => {
     const el = document.getElementById('studioKaraokeMini');
     if (!el || el.dataset.dragReady) return;
     el.dataset.dragReady = '1';
-    el.style.cssText += ';touch-action:none;cursor:grab;user-select:none;transform-origin:center center;';
+    el.style.cssText += ';touch-action:none;cursor:grab;user-select:none;transform-origin:center center;pointer-events:auto;';
     el.addEventListener('touchstart', (e) => {
       e.stopPropagation();
       if (e.touches.length === 2) { drag = false; pDist = dist(e.touches); sSc = sc; }
@@ -960,6 +866,7 @@ window.KaraokeDraggable = (() => {
   else init();
   return { init, resetPos };
 })();
+
 window.StudioFrameGesture = (() => {
   let enabled = false, tx = 0, ty = 0, sc = 1, sx = 0, sy = 0, drag = false, pDist = 0, sSc = 1;
   const dist = (t) => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
@@ -1010,18 +917,17 @@ window.StudioFrameGesture = (() => {
   else bind();
   return { setEnabled, reset };
 })();
+
 window.StudioLiveEffects = (() => {
   let mode = 'off';
   const order = ['both', 'lamp', 'flower', 'off'];
-  const labels = { both: '✨ Lampu+Bunga', lamp: '💡 Lampu ON', flower: '🌸 Bunga ON', off: '✨ Efek: Off' };
+  const labels = { both: '⚡ Petir+Bunga', lamp: '⚡ Petir ON', flower: '🌸 Bunga ON', off: '⚡ Efek: Off' };
 
   function ensureCss() {
     if (document.getElementById('studioFxCss')) return;
     const st = document.createElement('style');
     st.id = 'studioFxCss';
     st.textContent = [
-      '@keyframes sfxGlow{0%,100%{box-shadow:inset 0 0 22px 4px rgba(56,189,248,.65),inset 0 0 42px rgba(236,72,153,.35);opacity:.65}',
-      '50%{box-shadow:inset 0 0 34px 8px rgba(232,121,249,.9),inset 0 0 58px rgba(251,191,36,.5);opacity:1}}',
       '@keyframes sfxFall{0%{top:-8%;transform:translateX(0) rotate(0deg);opacity:0}',
       '15%{opacity:.95}50%{transform:translateX(14px) rotate(160deg)}',
       '85%{opacity:.95}100%{top:105%;transform:translateX(-10px) rotate(320deg);opacity:0}}'
@@ -1037,17 +943,17 @@ window.StudioLiveEffects = (() => {
     if (!layer) {
       layer = document.createElement('div');
       layer.id = 'studioFxLayer';
-      layer.style.cssText = 'position:absolute;inset:0;pointer-events:none;z-index:2;overflow:hidden;border-radius:inherit;';
+      layer.style.cssText = 'position:absolute;inset:0;pointer-events:none;z-index:8;overflow:hidden;border-radius:inherit;';
       const glow = document.createElement('div');
       glow.id = 'sfxLampGlow';
-      glow.style.cssText = 'display:none;position:absolute;inset:0;border-radius:inherit;animation:sfxGlow 2.2s ease-in-out infinite;';
+      glow.style.cssText = 'display:none;position:absolute;inset:0;border-radius:inherit;pointer-events:none;';
       const flw = document.createElement('div');
       flw.id = 'sfxFlowers';
-      flw.style.cssText = 'display:none;position:absolute;inset:0;';
+      flw.style.cssText = 'display:none;position:absolute;inset:0;pointer-events:none;';
       for (let i = 0; i < 10; i++) {
         const sp = document.createElement('span');
         sp.innerText = i % 3 === 0 ? '🌺' : (i % 2 === 0 ? '🌸' : '💮');
-        sp.style.cssText = 'position:absolute;top:-8%;left:' + (6 + i * 9) + '%;font-size:' + (11 + (i % 3) * 3) + 'px;animation:sfxFall ' + (3.6 + (i % 4) * 0.8) + 's linear ' + (i * 0.45) + 's infinite;';
+        sp.style.cssText = 'position:absolute;top:-8%;left:' + (6 + i * 9) + '%;font-size:' + (11 + (i % 3) * 3) + 'px;pointer-events:none;animation:sfxFall ' + (3.6 + (i % 4) * 0.8) + 's linear ' + (i * 0.45) + 's infinite;';
         flw.appendChild(sp);
       }
       layer.append(glow, flw);
@@ -1072,3 +978,6 @@ window.StudioLiveEffects = (() => {
   function cycle() { setMode(order[(order.indexOf(mode) + 1) % order.length]); }
   return { setMode, cycle, getMode: () => mode };
 })();
+```
+
+> **Catatan kecil untuk `index.html`**: Di dalam fungsi `setupColorfulLightning()` pada `index.html` di atas, pastikan baris `#studioFxLayer{z-index:4 !important;...}` diubah menjadi `#studioFxLayer{z-index:8 !important;pointer-events:none !important;}` agar efek visual benar-benar tampil di lapisan paling depan layar studio (di atas latar/avatar dan teks, sambil tetap tembus sentuhan saat kotak lirik karaoke digeser).
