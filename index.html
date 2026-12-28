@@ -409,15 +409,29 @@
     </div>
   </div>
 
+  
   <div id="lpPanelBridge" class="floating-drawer" style="pointer-events:auto;z-index:57;">
-    <div class="studio-sheet-head"><b style="font-size:12.5px;color:#c084fc">📡 Bridge TikTok &amp; Simulasi</b><button type="button" onclick="closeAllDrawers()" style="background:none;border:none;color:#94a3b8;font-size:14px;cursor:pointer">✕</button></div>
-
-    <button type="button" onclick="if(window.TikTokLiveBridge)TikTokLiveBridge.toggle()" style="width:100%;padding:8px;border-radius:8px;border:1px solid #2dd4bf;background:rgba(45,212,191,0.15);color:#2dd4bf;font-size:11px;font-weight:bold;cursor:pointer;margin-bottom:5px">📡 Hubungkan / Putus Live TikTok</button>
-    <div id="ttBridgeStatus" style="font-size:10px;color:#94a3b8;margin-bottom:6px">⚫ Bridge TikTok nonaktif</div>
-    <div style="display:flex;gap:6px">
-      <input type="text" id="liveChatUser" value="@kak_sari" style="width:32%;font-size:11px;padding:7px;margin:0">
-      <input type="text" id="liveChatMsg" placeholder="Tes komen penonton..." style="flex:1;font-size:11px;padding:7px;margin:0">
-      <button type="button" onclick="handleIncomingComment()" style="padding:0 10px;border-radius:8px;border:none;background:#7e22ce;color:#fff;font-size:11px;font-weight:bold;cursor:pointer">Tes</button>
+    <div class="studio-sheet-head">
+      <b style="font-size:12.5px;color:#c084fc">📡 Bridge TikTok &amp; Simulasi</b>
+      <span style="font-size:9px;background:#065f46;color:#34d399;padding:2px 6px;border-radius:4px">● POLICY GUARD</span>
+      <button type="button" onclick="closeAllDrawers()" style="background:none;border:none;color:#94a3b8;font-size:14px;cursor:pointer">✕</button>
+    </div>
+    <button type="button" onclick="if(window.TikTokLiveBridge)TikTokLiveBridge.toggle()" style="width:100%;padding:8px;border-radius:8px;border:1px solid #2dd4bf;background:rgba(45,212,191,0.15);color:#2dd4bf;font-size:11px;font-weight:bold;cursor:pointer;margin-bottom:5px">📡 Hubungkan / Putus Live TikTok (Real-Time)</button>
+    <div id="ttBridgeStatus" style="font-size:10px;color:#94a3b8;margin-bottom:6px">⚫ Bridge TikTok nonaktif (Mode Simulasi Manual)</div>
+    <div id="s6BridgeInfo" style="display:none"></div>
+    <div style="display:flex;gap:6px;margin-bottom:6px">
+      <input type="text" id="liveChatUser" placeholder="@penonton" value="@kak_sari" style="width:32%;font-size:11px;padding:7px;margin:0">
+      <input type="text" id="liveChatMsg" placeholder="Komen: req lagu / spill no 1..." style="flex:1;font-size:11px;padding:7px;margin:0">
+      <button type="button" onclick="handleIncomingComment()" style="padding:0 10px;border-radius:8px;border:none;background:#7e22ce;color:#fff;font-size:11px;font-weight:bold;cursor:pointer">⚡ Tes</button>
+    </div>
+    <div id="karaokeQueueBox" style="display:none;margin-top:6px;padding-top:6px;border-top:1px dashed #475569;font-size:10.5px;color:#f0abfc">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px">
+        <b>🎶 Antrean Lagu</b>
+        <button type="button" id="btnHostKaraokeMode" onclick="if(window.KaraokeQueue)KaraokeQueue.toggleKaraokeMode(this)" style="padding:3px 8px;border:none;border-radius:5px;background:#0284c7;color:#fff;font-size:10px;font-weight:bold;cursor:pointer">🎵 Versi Asli: ON</button>
+      </div>
+      <div id="karaokeQueueList" style="display:flex;flex-direction:column;gap:4px;max-height:110px;overflow-y:auto">
+        <div style="color:#94a3b8">Belum ada antrean lagu</div>
+      </div>
     </div>
   </div>
 
@@ -453,9 +467,13 @@
   <button type="button" id="btnCleanModeEye" class="live-ctrl-btn live-ctrl-eye" onclick="toggleCleanMode()" title="Mode Bersih">
     <span class="ico">👁️</span>
   </button>
-  <button type="button" id="btnLiveLagu" class="live-ctrl-btn" onclick="if(window.HostMusicOverlay)HostMusicOverlay.open()">
+   <button type="button" id="btnLiveLagu" class="live-ctrl-btn" onclick="if(window.HostMusicOverlay)HostMusicOverlay.open()">
     <span class="ico">🎧</span><span>Lagu</span>
   </button>
+  <button type="button" id="btnLiveBridge" class="live-ctrl-btn" onclick="toggleLiveBridgeDrawer()">
+    <span class="ico">📡</span><span>Bridge</span>
+  </button>
+
   <button type="button" id="btnLiveEfek" class="live-ctrl-btn" onclick="cycleBroadcastFx()">
     <span class="ico">⚡</span><span>Efek</span>
   </button>
@@ -1217,10 +1235,21 @@ function startBroadcastLoop() {
   if (sub) sub.innerText = intro;
   speakTextSafe(intro, () => scheduleNextLoop());
 }
+window.toggleLiveBridgeDrawer = function() {
+  const panel = document.getElementById('lpPanelBridge');
+  if (!panel) return;
+  const isOpen = panel.classList.contains('open');
+  window.closeAllDrawers();
+  if (!isOpen) {
+    panel.style.zIndex = '10006';
+    panel.classList.add('open');
+  }
+};
 
 window.cycleBroadcastFx = function() {
   if (window.StudioVisualFx) window.StudioVisualFx.cycleMode();
 };
+
 
 window.toggleMuteAI = function() {
   window.isAiMuted = !window.isAiMuted;
