@@ -1,12 +1,3 @@
-Pada `studio-extras.js`, selain bagian efek visual (`StudioLiveEffects`), ada beberapa bagian yang perlu dirapikan agar sinkron dengan desain baru:
-
-1. **Pesan & petunjuk teks di `KaraokeLrc`**: Diubah dari *"Tab 2 Materi / Tab 3 Audio"* menjadi *"Menu LIVE"*.
-2. **Duplikasi fungsi di `StudioFullscreen`**: Di file lama Anda terdapat dua `function ensureControls()` yang kembar — ini sudah dibersihkan dan disambungkan aman dengan `startLiveBroadcast()` / `stopLiveBroadcast()`.
-3. **Lapisan Efek Visual (`StudioLiveEffects`)**: Diatur ke `z-index: 8; pointer-events: none;` sehingga **efek petir warna-warni & bunga tetap tampil di depan layar**, namun sentuhan tetap tembus ke kotak lirik karaoke agar **tetap bebas digeser**.
-
-Berikut adalah kode lengkap **`studio-extras.js`** yang sudah dirapikan dan siap pakai:
-
-```javascript
 window.StudioDecor = (() => {
   let ctx = null, gain = null, timer = null, curKey = 'none', vol = 0.65;
   const presets = {
@@ -977,7 +968,3 @@ window.StudioLiveEffects = (() => {
 
   function cycle() { setMode(order[(order.indexOf(mode) + 1) % order.length]); }
   return { setMode, cycle, getMode: () => mode };
-})();
-```
-
-> **Catatan kecil untuk `index.html`**: Di dalam fungsi `setupColorfulLightning()` pada `index.html` di atas, pastikan baris `#studioFxLayer{z-index:4 !important;...}` diubah menjadi `#studioFxLayer{z-index:8 !important;pointer-events:none !important;}` agar efek visual benar-benar tampil di lapisan paling depan layar studio (di atas latar/avatar dan teks, sambil tetap tembus sentuhan saat kotak lirik karaoke digeser).
