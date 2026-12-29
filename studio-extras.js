@@ -740,7 +740,7 @@ window.TikTokLiveBridge = (() => {
 })();
 
 window.StudioVideoLoop = (() => {
-  let vidEl = null, curUrl = '', isMir = false, curScale = 1;
+  let vidEl = null, playlist = [], curIdx = -1, isMir = false, curScale = 1;
 
   function applyTransform() {
     if (!vidEl) return;
@@ -755,38 +755,120 @@ window.StudioVideoLoop = (() => {
       vidEl = document.createElement('video');
       vidEl.id = 'studioAvatarVid';
       vidEl.autoplay = true;
-      vidEl.loop = true;
       vidEl.muted = true;
       vidEl.playsInline = true;
-      vidEl.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:1;pointer-events:none;';
+      vidEl.setAttribute('playsinline', '');
+      vidEl.setAttribute('webkit-playsinline', '');
+      vidEl.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:3;background:#000;pointer-events:none;';
+      vidEl.onended = () => {
+        if (playlist.length > 1) {
+          playAt((curIdx + 1) % playlist.length);
+        } else if (playlist.length === 1) {
+          vidEl.currentTime = 0;
+          vidEl.play().catch(() => {});
+        }
+      };
       frame.insertBefore(vidEl, frame.firstChild);
     }
     return vidEl;
   }
 
-  function loadVideo(inp) {
-    if (!inp || !inp.files || !inp.files[0]) return;
+  function playAt(idx) {
+    if (!playlist.length) {
+      clearVideo();
+      return;
+    }
     const v = ensureVideo();
     if (!v) return;
-    if (curUrl) URL.revokeObjectURL(curUrl);
-    curUrl = URL.createObjectURL(inp.files[0]);
-    v.src = curUrl;
+    curIdx = idx % playlist.length;
+    v.loop = (playlist.length === 1);
+    v.src = playlist[curIdx].url;
     v.style.display = 'block';
     v.play().catch(() => {});
     const img = document.getElementById('studioAvatarImg');
     if (img) img.style.display = 'none';
     applyTransform();
+    renderPlaylistUI();
+  }
+
+  function renderPlaylistUI() {
+    const listBox = document.getElementById('videoLoopList');
+    const statLbl = document.getElementById('videoLoopCountLbl');
+    if (statLbl) {
+      statLbl.style.color = playlist.length ? '#34d399' : '#94a3b8';
+      statLbl.innerText = playlist.length
+        ? ('✅ ' + playlist.length + ' Video Loop Aktif (Berputar Otomatis)')
+        : '⚫ Belum ada video terupload';
+    }
+    if (!listBox) return;
+    if (!playlist.length) {
+      listBox.innerHTML = '';
+      return;
+    }
+    listBox.innerHTML = playlist.map((item, i) => {
+      const act = i === curIdx;
+      const bg = act ? 'rgba(16,185,129,0.2)' : 'rgba(15,23,42,0.85)';
+      const bd = act ? '#10b981' : '#334155';
+      return '<div style="display:flex;align-items:center;gap:6px;padding:6px 8px;border-radius:7px;background:' + bg + ';border:1px solid ' + bd + ';margin-top:5px">' +
+        '<div onclick="StudioVideoLoop.playAt(' + i + ')" style="flex:1;min-width:0;cursor:pointer;text-align:left">' +
+        '<div style="font-size:11px;font-weight:bold;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + (i + 1) + '. ' + item.name + '</div>' +
+        '<div style="font-size:9.5px;color:' + (act ? '#34d399' : '#94a3b8') + '">' + item.sizeMb + ' MB' + (act ? ' • ▶️ Sedang Diputar' : ' • Ketuk untuk putar') + '</div>' +
+        '</div>' +
+        '<button type="button" onclick="StudioVideoLoop.removeAt(' + i + ')" style="padding:4px 7px;border:none;border-radius:5px;background:#ef4444;color:#fff;font-size:10px;font-weight:bold;cursor:pointer">✕</button>' +
+        '</div>';
+    }).join('');
+  }
+
+  function loadVideo(inp) {
+    const files = inp && inp.files ? Array.from(inp.files) : [];
+    if (!files.length) return;
+    const wasEmpty = playlist.length === 0;
+    files.forEach((f) => {
+      playlist.push({
+        name: f.name,
+        sizeMb: (f.size / (1024 * 1024)).toFixed(1),
+        url: URL.createObjectURL(f)
+      });
+    });
+    if (wasEmpty) playAt(0);
+    else renderPlaylistUI();
     const box = document.getElementById('avatarStudioNotice');
     if (box) {
       box.style.display = 'block';
-      box.innerHTML = '🎬 <b>Video Loop aktif!</b> Gerakan terus berjalan agar lolos moderasi gambar statis.';
+      box.innerHTML = '🎬 <b>' + playlist.length + ' Video Loop aktif!</b> Berputar otomatis bergantian.';
+    }
+  }
+
+  function removeAt(idx) {
+    if (idx < 0 || idx >= playlist.length) return;
+    URL.revokeObjectURL(playlist[idx].url);
+    playlist.splice(idx, 1);
+    if (!playlist.length) {
+      clearVideo();
+      if (window.data) window.data.hasVideoLoop = false;
+      if (typeof window.validateGoLiveReady === 'function') window.validateGoLiveReady();
+    } else if (idx === curIdx) {
+      playAt(idx % playlist.length);
+    } else if (idx < curIdx) {
+      curIdx--;
+      renderPlaylistUI();
+    } else {
+      renderPlaylistUI();
     }
   }
 
   function clearVideo() {
-    if (vidEl) { vidEl.pause(); vidEl.style.display = 'none'; }
+    playlist.forEach((p) => URL.revokeObjectURL(p.url));
+    playlist = [];
+    curIdx = -1;
+    if (vidEl) { vidEl.pause(); vidEl.removeAttribute('src'); vidEl.style.display = 'none'; }
     const img = document.getElementById('studioAvatarImg');
     if (img) img.style.display = 'block';
+    renderPlaylistUI();
+  }
+
+  function getCount() {
+    return playlist.length;
   }
 
   function syncState(mirror, scale) {
@@ -795,8 +877,9 @@ window.StudioVideoLoop = (() => {
     applyTransform();
   }
 
-  return { loadVideo, clearVideo, syncState };
+  return { loadVideo, playAt, removeAt, clearVideo, getCount, syncState };
 })();
+
 
 window.StudioFullscreen = (() => {
   return {
