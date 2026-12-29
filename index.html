@@ -620,10 +620,13 @@ window.data = window.data || {
   products: [],
   loopDelay: 10000,
   opening: '',
+  nicheTitles: { EDUKASI: '', HIBURAN: '', JUALAN: '' },
+  nicheScripts: { EDUKASI: '', HIBURAN: '', JUALAN: '' },
   hasVideoLoop: false,
   hasCustomVisual: false,
   fxMode: 'off'
 };
+
 
 window.avConfig = window.avConfig || { isSpeaking: false, mouthOpen: 0 };
 window.mixerState = { hostVol: 1.0, musicVol: 65 };
@@ -907,23 +910,41 @@ function uploadStudioBg(input) {
 }
 
 function syncLiveMateri() {
+  const n = data.niche || 'EDUKASI';
   data.opening = document.getElementById('openingScriptInput')?.value.trim() || '';
-  data.title = document.getElementById('liveTitleInput')?.value.trim() || '';
-  data.script = document.getElementById('liveScriptInput')?.value.trim() || '';
+  const curTitle = document.getElementById('liveTitleInput')?.value.trim() || '';
+  const curScript = document.getElementById('liveScriptInput')?.value.trim() || '';
+  if (!data.nicheTitles) data.nicheTitles = { EDUKASI: '', HIBURAN: '', JUALAN: '' };
+  if (!data.nicheScripts) data.nicheScripts = { EDUKASI: '', HIBURAN: '', JUALAN: '' };
+  data.nicheTitles[n] = curTitle;
+  data.nicheScripts[n] = curScript;
+  data.title = curTitle;
+  data.script = curScript;
   const cap = document.getElementById('studioCaption');
-  if (cap) cap.innerText = data.title || ('Mode: ' + (data.style || data.niche || 'AI Live'));
+  if (cap) cap.innerText = data.title || ('Mode: ' + (data.style || n || 'AI Live'));
 }
 
 function scheduleNextLoop() {
   if (!isAutoLooping) return;
   autoLoopTimer = setTimeout(() => {
     if (!isAutoLooping) return;
+    const n = data.niche || 'EDUKASI';
+    const rawScript = (data.nicheScripts && data.nicheScripts[n]) || '';
+    const lines = rawScript.split('\n').map(s => s.trim()).filter(Boolean);
     let nextText = '';
-    if (data.niche === 'JUALAN' && window.NicheJualan) {
-      nextText = window.NicheJualan.getNextPitch();
+    if (n === 'JUALAN') {
+      if (lines.length > 0 && loopIndex % 2 === 1) {
+        nextText = lines[(Math.floor(loopIndex / 2)) % lines.length];
+        loopIndex++;
+      } else if (window.NicheJualan) {
+        nextText = window.NicheJualan.getNextPitch();
+        loopIndex++;
+      } else if (lines.length > 0) {
+        nextText = lines[(loopIndex++) % lines.length];
+      } else {
+        nextText = 'Yuk cek produk pilihan di showcase kami sekarang ya kak!';
+      }
     } else {
-      const lines = (document.getElementById('liveScriptInput')?.value || '')
-        .split('\n').map(s => s.trim()).filter(Boolean);
       nextText = lines.length > 0
         ? lines[(loopIndex++) % lines.length]
         : 'Terima kasih yang sudah bergabung, tulis pertanyaan di komentar ya!';
@@ -933,6 +954,7 @@ function scheduleNextLoop() {
     speakTextSafe(nextText, () => scheduleNextLoop());
   }, data.loopDelay || 10000);
 }
+
 
 /* --- MUSIK YOUTUBE + AUTO-DUCKING (DI MENU LIVE) --- */
 function playYoutubeById(vidId, title) {
@@ -1793,6 +1815,9 @@ window.selectNiche = function(el, niche) {
     c.classList.toggle('sel', c.getAttribute('data-niche') === niche);
   });
   window.data.niche = niche;
+  if (!window.data.nicheTitles) window.data.nicheTitles = { EDUKASI: '', HIBURAN: '', JUALAN: '' };
+  if (!window.data.nicheScripts) window.data.nicheScripts = { EDUKASI: '', HIBURAN: '', JUALAN: '' };
+
   if (window.AvatarStudio) window.AvatarStudio.setNiche(niche);
   const badge = document.getElementById('studioNicheBadge');
   if (badge) badge.innerText = niche;
@@ -1800,13 +1825,27 @@ window.selectNiche = function(el, niche) {
   const prepNotice = document.getElementById('livePrepNicheNotice');
   if (prepNotice) prepNotice.style.display = 'none';
 
+  const titleIn = document.getElementById('liveTitleInput');
+  const scriptIn = document.getElementById('liveScriptInput');
+  if (titleIn) titleIn.value = window.data.nicheTitles[niche] || '';
+  if (scriptIn) scriptIn.value = window.data.nicheScripts[niche] || '';
+
   if (niche === 'EDUKASI' && window.NicheEdukasi) window.NicheEdukasi.activate();
   else if (niche === 'HIBURAN' && window.NicheHiburan) window.NicheHiburan.activate();
-  else if (niche === 'JUALAN' && window.NicheJualan) window.NicheJualan.activate();
+  else if (niche === 'JUALAN') {
+    if (window.NicheJualan) window.NicheJualan.activate();
+    const boxUmum = document.getElementById('boxMateriUmum');
+    const mTitle = document.getElementById('materiBoxTitle');
+    if (boxUmum) boxUmum.style.display = 'block';
+    if (mTitle) mTitle.innerText = '🛍️ Skrip Promosi Tambahan (.TXT)';
+  }
 
   const lblTxt = document.getElementById('lblUploadTxt'), eduStat = document.getElementById('eduMateriStats');
-  if (lblTxt) lblTxt.style.display = (niche === 'EDUKASI') ? 'inline-block' : 'none';
-  if (eduStat) eduStat.style.display = (niche === 'EDUKASI') ? 'block' : 'none';
+  if (lblTxt) lblTxt.style.display = 'inline-block';
+  if (eduStat) {
+    eduStat.style.display = 'block';
+    if (window.NicheEdukasi) window.NicheEdukasi.updateStats();
+  }
 
   const boxHib = document.getElementById('boxFiturHiburan');
   if (boxHib) boxHib.style.display = (niche === 'HIBURAN') ? 'block' : 'none';
@@ -1815,6 +1854,7 @@ window.selectNiche = function(el, niche) {
   if (typeof syncLiveMateri === 'function') syncLiveMateri();
   validateGoLiveReady();
 };
+
 
 window.updateHostTransform = function() {
   if (!window.AvatarStudio) return;
