@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Kebijakan Privasi - AI Live Streamer</title>
+  <style>
+    :root {
+      --bg: #060913; --card: #0f1629; --text: #e2e8f0;
+      --muted: #94a3b8; --accent: #38bdf8; --danger: #ef4444; --border: #1e293b;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      background: var(--bg); color: var(--text); line-height: 1.6; padding: 20px;
+    }
+    .container {
+      max-width: 800px; margin: 0 auto; background: var(--card);
+      border: 1px solid var(--border); border-radius: 16px; padding: 24px;
+    }
+    .nav-top {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-bottom: 20px; padding-bottom: 14px; border-bottom: 1px solid var(--border);
+    }
+    .btn-back { color: var(--accent); text-decoration: none; font-weight: 600; }
+    h1 { font-size: 1.5rem; color: #fff; margin-bottom: 4px; }
+    .updated { font-size: 0.85rem; color: var(--muted); margin-bottom: 20px; }
+    h2 { font-size: 1.1rem; color: var(--accent); margin: 20px 0 8px; }
+    p, li { font-size: 0.95rem; margin-bottom: 10px; }
+    ul { padding-left: 20px; margin-bottom: 12px; }
+    .box-delete {
+      margin-top: 24px; padding: 16px; background: rgba(239, 68, 68, 0.08);
+      border: 1px solid rgba(239, 68, 68, 0.3); border-radius: 12px;
+    }
+    .btn-delete {
+      margin-top: 10px; background: var(--danger); color: #fff; border: none;
+      padding: 10px 16px; border-radius: 8px; font-weight: 600; cursor: pointer;
+    }
+    .footer-links {
+      margin-top: 24px; padding-top: 14px; border-top: 1px solid var(--border);
+      display: flex; justify-content: space-between; font-size: 0.9rem;
+    }
+    .footer-links a { color: var(--accent); text-decoration: none; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="nav-top">
+      <a href="/" class="btn-back">&larr; Kembali ke Aplikasi</a>
+      <span style="color: var(--muted); font-size: 0.85rem;">AI Live Streamer</span>
+    </div>
+    <h1>Kebijakan Privasi (Privacy Policy)</h1>
+    <p class="updated">Terakhir diperbarui: Desember 2026</p>
+    <p>Kebijakan Privasi ini menjelaskan pengelolaan informasi saat Anda menggunakan <strong>AI Live Streamer</strong> di berbagai platform (TikTok, YouTube Live, Shopee Live, Instagram, Facebook, dan Twitch).</p>
+
+    <h2>1. Informasi yang Kami Kumpulkan</h2>
+    <p>Aplikasi ini <strong>tidak mewajibkan pendaftaran akun</strong> dan <strong>tidak pernah meminta atau menyimpan kata sandi</strong> akun platform sosial media maupun e-commerce Anda.</p>
+
+    <h2>2. Akses Kamera, Mikrofon, dan Media</h2>
+    <ul>
+      <li><strong>Kamera & Mikrofon:</strong> Digunakan secara <em>real-time</em> saat sesi studio aktif dan tidak direkam ke server kami.</li>
+      <li><strong>Gambar & Avatar (Face Swap):</strong> Foto yang diunggah diproses sementara melalui endpoint API aman hanya untuk menampilkan visual sesi live Anda.</li>
+    </ul>
+
+    <h2>3. Pemrosesan AI & Layanan Pihak Ketiga</h2>
+    <p>Input teks dan visual diproses melalui layanan API AI tepercaya untuk menjalankan fitur studio dan mematuhi standar keamanan pengembang platform mitra.</p>
+
+    <h2>4. Penyimpanan Lokal (Local Storage & Cache)</h2>
+    <p>Aplikasi menyimpan pengaturan studio, pilihan niche, dan status durasi sesi sementara di memori browser perangkat Anda (<code>localStorage</code>).</p>
+    <h2>5. Hak Penghapusan Data Pengguna</h2>
+    <p>Anda dapat menghapus seluruh pengaturan dan data sesi lokal dari perangkat Anda kapan saja melalui tombol di bawah ini.</p>
+    <div class="box-delete">
+      <strong>Hapus Data Lokal Perangkat</strong>
+      <p style="font-size: 0.88rem; color: var(--muted); margin-top: 4px;">Menghapus seluruh pengaturan studio dan cache sesi dari perangkat ini secara instan.</p>
+      <button class="btn-delete" onclick="hapusSemuaData()">Hapus Semua Data Saya</button>
+    </div>
+
+    <div class="footer-links">
+      <a href="/terms.html">Syarat & Ketentuan &rarr;</a>
+      <a href="/">Beranda Aplikasi</a>
+    </div>
+  </div>
+  <script>
+    function hapusSemuaData() {
+      if (confirm("Hapus semua pengaturan dan data sesi lokal aplikasi ini?")) {
+        localStorage.clear();
+        sessionStorage.clear();
+        if ('caches' in window) {
+          caches.keys().then(names => names.forEach(name => caches.delete(name)));
+        }
+        alert("Semua data lokal berhasil dihapus.");
+      }
+    }
+  </script>
+</body>
+</html>
