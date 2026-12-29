@@ -452,21 +452,20 @@ body.authenticated.nav-hidden #bottomNav{display:none !important}
     </button>
   </div>
 </nav>
-
-<!-- 5 TOMBOL KONTROL VERTIKAL DI SISI KANAN SAAT LIVE BERLANGSUNG -->
+<!-- TOMBOL KONTROL VERTIKAL DI SISI KANAN SAAT LIVE BERLANGSUNG -->
 <div id="liveHostBar">
   <button type="button" id="btnCleanModeEye" class="live-ctrl-btn live-ctrl-eye" onclick="toggleCleanMode()" title="Mode Bersih">
     <span class="ico">👁️</span>
   </button>
- 
-    <button type="button" id="btnLiveLagu" class="live-ctrl-btn" onclick="if(window.HostMusicOverlay)HostMusicOverlay.open()">
+  <button type="button" id="btnLiveVideo" class="live-ctrl-btn" onclick="toggleLiveVideoDrawer()">
+    <span class="ico">🎬</span><span>Video</span>
+  </button>
+  <button type="button" id="btnLiveLagu" class="live-ctrl-btn" onclick="if(window.HostMusicOverlay)HostMusicOverlay.open()">
     <span class="ico">🎧</span><span>Lagu</span>
   </button>
   <button type="button" id="btnLiveBridge" class="live-ctrl-btn" onclick="toggleLiveBridgeDrawer()">
     <span class="ico">📡</span><span>Bridge</span>
   </button>
-
-
   <button type="button" id="btnLiveEfek" class="live-ctrl-btn" onclick="cycleBroadcastFx()">
     <span class="ico">⚡</span><span>Efek</span>
   </button>
@@ -477,6 +476,7 @@ body.authenticated.nav-hidden #bottomNav{display:none !important}
     <span class="ico">⏹️</span><span>Berhenti</span>
   </button>
 </div>
+
 <div id="cleanModeToast">Mode Bersih Aktif • Ketuk 👁️ untuk tampilkan kontrol</div>
 
 <script src="https://unpkg.com/face-api.js@0.22.2/dist/face-api.min.js"></script>
@@ -1089,13 +1089,15 @@ window.pickVisualEffect = function(mode, btn) {
 };
 
 window.onVideoLoopUploaded = function(inp) {
-  if (!inp || !inp.files || !inp.files[0]) return;
+  if (!inp || !inp.files || !inp.files.length) return;
   if (window.StudioVideoLoop) window.StudioVideoLoop.loadVideo(inp);
+  inp.value = '';
   window.data.hasVideoLoop = true;
   window.data.hasCustomVisual = true;
   stopSampleSlideshow();
   validateGoLiveReady();
 };
+
 
 function hasVisualReady() {
   const vid = document.getElementById('studioAvatarVid');
@@ -1274,6 +1276,18 @@ function startBroadcastLoop() {
   if (sub) sub.innerText = intro;
   speakTextSafe(intro, () => scheduleNextLoop());
 }
+window.toggleLiveVideoDrawer = function() {
+  const panel = document.getElementById('lpPanelVideo');
+  if (!panel) return;
+  const isOpen = panel.style.display === 'block';
+  window.closeAllDrawers();
+  if (!isOpen) {
+    if (isBroadcasting && panel.parentElement !== document.body) document.body.appendChild(panel);
+    panel.style.zIndex = '10006';
+    panel.style.display = 'block';
+  }
+};
+
 window.toggleLiveBridgeDrawer = function() {
   const panel = document.getElementById('lpPanelBridge');
   if (!panel) return;
@@ -1335,12 +1349,14 @@ window.stopLiveBroadcast = function() {
   isCleanMode = false;
   stopAllSpeech();
 
-  const bridgePanel = document.getElementById('lpPanelBridge');
   const prepView = document.getElementById('viewLivePrep');
-  if (bridgePanel && prepView && bridgePanel.parentElement === document.body) {
-    prepView.appendChild(bridgePanel);
-    bridgePanel.style.zIndex = '57';
-  }
+  ['lpPanelBridge', 'lpPanelVideo'].forEach((id) => {
+    const p = document.getElementById(id);
+    if (p && prepView && p.parentElement === document.body) {
+      prepView.appendChild(p);
+      p.style.zIndex = '57';
+    }
+  });
 
   const bar = document.getElementById('liveHostBar');
   const toast = document.getElementById('cleanModeToast');
