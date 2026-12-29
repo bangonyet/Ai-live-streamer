@@ -1,3 +1,32 @@
+function escapeStudioHtml(value) {
+  return String(value ?? '').replace(/[&<>"']/g, (char) => ({
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    '"': '&quot;',
+    "'": '&#39;'
+  })[char]);
+}
+
+async function fetchYtSearch(query) {
+  const response = await fetch('/api/ytsearch?' + new URLSearchParams({ q: query }));
+  let data;
+  try {
+    data = await response.json();
+  } catch (error) {
+    throw new Error('Respons pencarian tidak valid.');
+  }
+  if (!response.ok) {
+    const error = new Error(typeof data?.error === 'string' ? data.error : 'Pencarian gagal (HTTP ' + response.status + ').');
+    error.status = response.status;
+    throw error;
+  }
+  if (!Array.isArray(data?.results)) throw new Error('Format hasil pencarian tidak valid.');
+  return data.results.filter((item) =>
+    item && typeof item.videoId === 'string' && typeof item.title === 'string'
+  );
+}
+
 window.StudioDecor = (() => {
   let ctx = null, gain = null, timer = null, curKey = 'none', vol = 0.65;
   const presets = {
@@ -307,15 +336,13 @@ window.HostMusicOverlay = (() => {
     if (!q) return;
     setStatus('⏳ Mencari lagu di YouTube...', '#38bdf8');
     try {
-      const r = await fetch('/api/ytsearch?q=' + encodeURIComponent(q));
-      const d = await r.json();
-      if (!r.ok || !d.results || !d.results.length) {
-        return setStatus(d.error || 'Tidak ada hasil.', '#fbbf24');
-      }
+      const results = await fetchYtSearch(q);
+      if (!results.length) return setStatus('Tidak ada hasil.', '#fbbf24');
       setStatus('✅ Pilih lagu untuk diputar:', '#34d399');
-      renderResults(d.results);
+      renderResults(results);
     } catch (e) {
-      setStatus('❌ Gagal mencari lagu.', '#f87171');
+      setStatus((e.status === 404 ? '⚠️ ' : '❌ ') + (e.message || 'Gagal mencari lagu.'),
+        e.status === 404 ? '#fbbf24' : '#f87171');
     }
   }
 
@@ -367,16 +394,15 @@ window.searchOrPlayMusic = async function () {
   if (!q) return;
   if (st) { st.style.color = '#38bdf8'; st.innerText = '⏳ Mencari "' + q + '"...'; }
   try {
-    const r = await fetch('/api/ytsearch?q=' + encodeURIComponent(q));
-    const d = await r.json();
-    if (!r.ok || !d.results || !d.results.length) {
-      if (st) { st.style.color = '#fbbf24'; st.innerText = d.error || 'Lagu tidak ditemukan.'; }
+    const results = await fetchYtSearch(q);
+    if (!results.length) {
+      if (st) { st.style.color = '#fbbf24'; st.innerText = 'Lagu tidak ditemukan.'; }
       return;
     }
     if (st) { st.style.color = '#34d399'; st.innerText = '✅ Pilih lagu:'; }
     if (!box) return;
     box.innerHTML = '';
-    d.results.slice(0, 5).forEach((it) => {
+    results.slice(0, 5).forEach((it) => {
       const row = document.createElement('div');
       row.style.cssText = 'display:flex;gap:8px;align-items:center;padding:6px;border-radius:8px;background:rgba(30,41,59,0.9);border:1px solid #334155;';
       const img = document.createElement('img');
@@ -401,7 +427,10 @@ window.searchOrPlayMusic = async function () {
       box.appendChild(row);
     });
   } catch (e) {
-    if (st) { st.style.color = '#f87171'; st.innerText = '❌ Gagal mencari lagu.'; }
+    if (st) {
+      st.style.color = e.status === 404 ? '#fbbf24' : '#f87171';
+      st.innerText = (e.status === 404 ? '⚠️ ' : '❌ ') + (e.message || 'Gagal mencari lagu.');
+    }
   }
 };
 
@@ -441,16 +470,15 @@ window.KaraokeQueue = (() => {
     item.candIdx = 0;
     render();
     try {
-      const r = await fetch('/api/ytsearch?q=' + encodeURIComponent(item.query + suffix));
-      const d = await r.json();
-      if (r.ok && d.results && d.results.length) {
-        item.candidates = d.results;
-        item.title = d.results[0].title;
+      const results = await fetchYtSearch(item.query + suffix);
+      if (results.length) {
+        item.candidates = results;
+        item.title = results[0].title;
       } else {
         item.title = '❌ Tidak ditemukan: ' + item.query;
       }
     } catch (e) {
-      item.title = '❌ Gagal mencari: ' + item.query;
+      item.title = e.status === 404 ? '❌ Tidak ditemukan: ' + item.query : '❌ Gagal mencari: ' + item.query;
     }
     render();
   }
@@ -520,7 +548,7 @@ window.KaraokeQueue = (() => {
       const bg = act ? 'rgba(16,185,129,0.2)' : 'rgba(15,23,42,0.85)';
       const bd = act ? '#10b981' : '#334155';
       const btnPlay = hasVid ? '<button type="button" onclick="KaraokeQueue.playAt(' + i + ')" style="padding:3px 7px;border:none;border-radius:4px;background:#10b981;color:#064e3b;font-weight:bold;font-size:10px;cursor:pointer;">▶</button>' : '';
-      return '<div style="display:flex;align-items:center;gap:6px;padding:5px 7px;border-radius:6px;background:' + bg + ';border:1px solid ' + bd + ';"><div style="flex:1;min-width:0;"><div style="font-size:10.5px;font-weight:bold;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + (i + 1) + '. ' + it.title + '</div><div style="font-size:9.5px;color:#94a3b8;">Req: ' + it.user + (act ? ' • 🔊 Diputar' : '') + '</div></div>' + btnPlay + '<button type="button" onclick="KaraokeQueue.removeAt(' + i + ')" style="padding:3px 6px;border:none;border-radius:4px;background:#ef4444;color:#fff;font-size:10px;cursor:pointer;">✕</button></div>';
+      return '<div style="display:flex;align-items:center;gap:6px;padding:5px 7px;border-radius:6px;background:' + bg + ';border:1px solid ' + bd + ';"><div style="flex:1;min-width:0;"><div style="font-size:10.5px;font-weight:bold;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + (i + 1) + '. ' + escapeStudioHtml(it.title) + '</div><div style="font-size:9.5px;color:#94a3b8;">Req: ' + escapeStudioHtml(it.user) + (act ? ' • 🔊 Diputar' : '') + '</div></div>' + btnPlay + '<button type="button" onclick="KaraokeQueue.removeAt(' + i + ')" style="padding:3px 6px;border:none;border-radius:4px;background:#ef4444;color:#fff;font-size:10px;cursor:pointer;">✕</button></div>';
     }).join('');
   }
 
@@ -729,7 +757,8 @@ window.TikTokLiveBridge = (() => {
       ws.onclose = () => {
         connected = false; q = []; busy = false;
         setStatus('⚫ Bridge TikTok terputus (Mode Simulasi Manual)', '#94a3b8');
-      } catch (e) { setStatus('❌ Error WebSocket: ' + e.message, '#f87171'); }
+      };
+    } catch (e) { setStatus('❌ Error WebSocket: ' + e.message, '#f87171'); }
   }
 
   function isBusy() {
@@ -811,7 +840,7 @@ window.StudioVideoLoop = (() => {
       const bd = act ? '#10b981' : '#334155';
       return '<div style="display:flex;align-items:center;gap:6px;padding:6px 8px;border-radius:7px;background:' + bg + ';border:1px solid ' + bd + ';margin-top:5px">' +
         '<div onclick="StudioVideoLoop.playAt(' + i + ')" style="flex:1;min-width:0;cursor:pointer;text-align:left">' +
-        '<div style="font-size:11px;font-weight:bold;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + (i + 1) + '. ' + item.name + '</div>' +
+        '<div style="font-size:11px;font-weight:bold;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + (i + 1) + '. ' + escapeStudioHtml(item.name) + '</div>' +
         '<div style="font-size:9.5px;color:' + (act ? '#34d399' : '#94a3b8') + '">' + item.sizeMb + ' MB' + (act ? ' • ▶️ Sedang Diputar' : ' • Ketuk untuk putar') + '</div>' +
         '</div>' +
         '<button type="button" onclick="StudioVideoLoop.removeAt(' + i + ')" style="padding:4px 7px;border:none;border-radius:5px;background:#ef4444;color:#fff;font-size:10px;font-weight:bold;cursor:pointer">✕</button>' +
