@@ -1,7 +1,7 @@
 {
   "name": "AI Live Streamer",
   "short_name": "AI Live",
-  "description": "Studio AI Live Streamer Otomatis untuk TikTok Live",
+  "description": "Studio AI Live Streamer Otomatis",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
@@ -10,8 +10,14 @@
   "theme_color": "#060913",
   "icons": [
     {
-      "src": "/api/icon",
+      "src": "/logo.png",
       "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/logo.png",
+      "sizes": "512x512",
       "type": "image/png",
       "purpose": "any maskable"
     }
