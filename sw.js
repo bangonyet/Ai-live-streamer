@@ -1,7 +1,19 @@
-const CACHE_NAME = 'ai-live-pwa-v5';
+const CACHE_NAME = 'ai-live-pwa-v6';
+const APP_SHELL = [
+  '/',
+  '/manifest.json',
+  '/logo.jpg',
+  '/avatar-studio.js',
+  '/studio-extras.js',
+  '/niche-jualan.js'
+];
 
 self.addEventListener('install', (event) => {
-  self.skipWaiting();
+  event.waitUntil(
+    caches.open(CACHE_NAME)
+      .then((cache) => cache.addAll(APP_SHELL))
+      .then(() => self.skipWaiting())
+  );
 });
 
 self.addEventListener('activate', (event) => {
@@ -16,24 +28,29 @@ self.addEventListener('activate', (event) => {
 });
 
 self.addEventListener('fetch', (event) => {
-  const url = new URL(event.request.url);
-  if (url.origin === self.location.origin &&
-      (url.pathname === '/api' || url.pathname.startsWith('/api/'))) {
+  const request = event.request;
+  const url = new URL(request.url);
+
+  if (url.origin !== self.location.origin || request.method !== 'GET') return;
+
+  if (url.pathname === '/api' || url.pathname.startsWith('/api/')) {
     event.respondWith(fetch(event.request, { cache: 'no-store' }));
     return;
   }
 
-  if (event.request.method !== 'GET') return;
-  const networkResponse = fetch(event.request);
+  const shouldCache = ['document', 'script', 'style', 'image', 'font']
+    .includes(request.destination);
+  const networkResponse = fetch(request);
   event.respondWith(
-    networkResponse.catch(() => caches.match(event.request))
+    networkResponse.catch(() => caches.match(request))
   );
-  if (url.origin === self.location.origin) {
+
+  if (shouldCache) {
     event.waitUntil(
       networkResponse.then((response) => {
         if (!response.ok) return;
         return caches.open(CACHE_NAME)
-          .then((cache) => cache.put(event.request, response.clone()));
+          .then((cache) => cache.put(request, response.clone()));
       }).catch((error) => console.warn('Service worker cache update failed:', error))
     );
   }
