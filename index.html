@@ -8,7 +8,7 @@
 <link rel="icon" type="image/png" href="/logo.png">
 <link rel="apple-touch-icon" href="/logo.png">
 <meta name="theme-color" content="#060913">
-<script>if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js').catch((error)=>console.error('Service worker registration failed:',error));</script>
+<script>if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js',{updateViaCache:'none'}).catch((error)=>console.error('Service worker registration failed:',error));</script>
 <style>
   *{box-sizing:border-box;margin:0;padding:0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif}
   body{background:#060913;color:#fff;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;overflow-x:hidden}
@@ -374,6 +374,13 @@ body.authenticated.nav-hidden #bottomNav{display:none !important}
       <button type="button" onclick="stopYoutubeMusic()" style="background:none;border:none;color:#f87171;font-size:10px;font-weight:bold;cursor:pointer">⏹ Stop</button>
     </div>
     <div id="inlineMusicResults" style="display:flex;flex-direction:column;gap:5px;margin-bottom:6px"></div>
+    <div style="padding:6px 0;border-top:1px dashed #475569">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:5px">
+        <b style="font-size:10.5px;color:#f0abfc">🎶 Antrean Lagu</b>
+        <button type="button" onclick="if(window.KaraokeQueue)KaraokeQueue.next()" style="padding:4px 8px;border:0;border-radius:5px;background:#7e22ce;color:#fff;font-size:10px;font-weight:bold;cursor:pointer">⏭️ Next</button>
+      </div>
+      <div id="prepMusicQueueList" style="display:flex;flex-direction:column;gap:4px;max-height:100px;overflow-y:auto"></div>
+    </div>
     <div id="ytPlayer" style="display:none"></div>
 
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:6px">
@@ -397,8 +404,11 @@ body.authenticated.nav-hidden #bottomNav{display:none !important}
     <div class="studio-sheet-head"><b style="font-size:12.5px;color:#fbbf24">🎬 Video Looping Anti-Statis</b><button type="button" onclick="closeAllDrawers()" style="background:none;border:none;color:#94a3b8;font-size:14px;cursor:pointer">✕</button></div>
     <label class="btn" style="margin:0;padding:9px;font-size:11px;border-color:#f59e0b;background:rgba(245,158,11,0.16);color:#fde68a;text-align:center;display:block;cursor:pointer">
       🎬 Upload Video Looping (MP4/WebM)
-      <input type="file" id="prepVideoLoopIn" accept="video/mp4,video/webm" onchange="onVideoLoopUploaded(this)" style="display:none">
+      <input type="file" id="prepVideoLoopIn" accept="video/mp4,video/webm,.mp4,.webm" multiple onchange="onVideoLoopUploaded(this)" style="display:none">
     </label>
+    <div id="videoLoopUploadStatus" style="font-size:10px;color:#94a3b8;margin-top:6px"></div>
+    <div id="videoLoopCountLbl" style="font-size:10px;color:#94a3b8;margin-top:6px">⚫ Belum ada video terupload</div>
+    <div id="videoLoopList" style="display:flex;flex-direction:column;gap:4px;max-height:170px;overflow-y:auto"></div>
   </div>
 
   <!-- Panel 4: Bridge TikTok & Antrean Lagu -->
@@ -419,7 +429,10 @@ body.authenticated.nav-hidden #bottomNav{display:none !important}
     <div id="karaokeQueueBox" style="display:none;margin-top:6px;padding-top:6px;border-top:1px dashed #475569;font-size:10.5px;color:#f0abfc">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px">
         <b>🎶 Antrean Lagu</b>
-        <button type="button" id="btnHostKaraokeMode" onclick="if(window.KaraokeQueue)KaraokeQueue.toggleKaraokeMode(this)" style="padding:3px 8px;border:none;border-radius:5px;background:#0284c7;color:#fff;font-size:10px;font-weight:bold;cursor:pointer">🎵 Versi Asli: ON</button>
+        <div style="display:flex;gap:4px">
+          <button type="button" onclick="if(window.KaraokeQueue)KaraokeQueue.next()" style="padding:3px 7px;border:none;border-radius:5px;background:#7e22ce;color:#fff;font-size:10px;font-weight:bold;cursor:pointer">⏭️ Next</button>
+          <button type="button" id="btnHostKaraokeMode" onclick="if(window.KaraokeQueue)KaraokeQueue.toggleKaraokeMode(this)" style="padding:3px 8px;border:none;border-radius:5px;background:#0284c7;color:#fff;font-size:10px;font-weight:bold;cursor:pointer">🎵 Versi Asli: ON</button>
+        </div>
       </div>
       <div id="karaokeQueueList" style="display:flex;flex-direction:column;gap:4px;max-height:110px;overflow-y:auto">
         <div style="color:#94a3b8">Belum ada antrean lagu</div>
@@ -1092,10 +1105,12 @@ window.onVideoLoopUploaded = function(inp) {
   if (!inp || !inp.files || !inp.files.length) return;
   if (window.StudioVideoLoop) window.StudioVideoLoop.loadVideo(inp);
   inp.value = '';
-  window.data.hasVideoLoop = true;
-  window.data.hasCustomVisual = true;
-  stopSampleSlideshow();
-  validateGoLiveReady();
+  if (window.StudioVideoLoop && window.StudioVideoLoop.getCount()) {
+    window.data.hasVideoLoop = true;
+    window.data.hasCustomVisual = true;
+    stopSampleSlideshow();
+    validateGoLiveReady();
+  }
 };
 
 

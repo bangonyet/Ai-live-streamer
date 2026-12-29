@@ -1,4 +1,4 @@
-const CACHE_NAME = 'ai-live-pwa-v4';
+const CACHE_NAME = 'ai-live-pwa-v5';
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();
@@ -24,7 +24,17 @@ self.addEventListener('fetch', (event) => {
   }
 
   if (event.request.method !== 'GET') return;
+  const networkResponse = fetch(event.request);
   event.respondWith(
-    fetch(event.request).catch(() => caches.match(event.request))
+    networkResponse.catch(() => caches.match(event.request))
   );
+  if (url.origin === self.location.origin) {
+    event.waitUntil(
+      networkResponse.then((response) => {
+        if (!response.ok) return;
+        return caches.open(CACHE_NAME)
+          .then((cache) => cache.put(event.request, response.clone()));
+      }).catch((error) => console.warn('Service worker cache update failed:', error))
+    );
+  }
 });
