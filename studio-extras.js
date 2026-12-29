@@ -667,7 +667,7 @@ window.LiveAutoCta = (() => {
 })();
 
 window.TikTokLiveBridge = (() => {
-  let ws = null, connected = false, q = [], busy = false;
+  let ws = null, connected = false, q = [], busy = false, manualClose = false;
 
   function setStatus(txt, col) {
     ['ttBridgeStatus', 's6BridgeInfo'].forEach((id) => {
@@ -676,10 +676,15 @@ window.TikTokLiveBridge = (() => {
     });
   }
 
-  function enqueueSpeech(text, subText) {
+  function enqueueSpeech(text, subText, priority = false) {
     if (!text) return;
-    if (q.length >= 6) q.shift();
-    q.push({ text, subText: subText || text });
+    if (priority) {
+      q.unshift({ text, subText: subText || text });
+      if (q.length > 7) q.pop();
+    } else {
+      if (q.length >= 4) return;
+      q.push({ text, subText: subText || text });
+    }
     processQueue();
   }
 
@@ -709,7 +714,7 @@ window.TikTokLiveBridge = (() => {
       'MasyaAllah, terima kasih banyak ' + u + ' untuk ' + giftLabel + '!',
       'Semoga rezekinya dilancarkan dan berkah selalu ya!'
     ].join(' ');
-    enqueueSpeech(msg, '🎁 ' + u + ' mengirim ' + giftLabel);
+    enqueueSpeech(msg, '🎁 ' + u + ' mengirim ' + giftLabel, true);
   }
 
   function handleChat(data) {
@@ -717,23 +722,62 @@ window.TikTokLiveBridge = (() => {
     const m = String(data.comment || '').trim();
     if (!m) return;
     const niche = window.data?.niche || 'EDUKASI';
+
+    // 1. NICHE HIBURAN: Antrean Request Lagu
     if (niche === 'HIBURAN' && /req|request|lagu|nyanyi|putar/i.test(m)) {
       if (window.KaraokeQueue) window.KaraokeQueue.addFromComment(u, m);
-      enqueueSpeech('Siap kak ' + u + ', lagu request-nya sudah masuk antrean ya!');
+      enqueueSpeech('Siap kak ' + u + ', lagu request-nya sudah masuk antrean ya!', '🎶 ' + u + ': ' + m, true);
       return;
     }
+
+    // 2. NICHE JUALAN: Spill Produk & Etalase
     if (niche === 'JUALAN' && window.NicheJualan) {
       window.NicheJualan.handleComment(u, m);
       return;
     }
+
+    // 3. NICHE EDUKASI: Kotak Q&A Penonton + Jawaban AI
+    if (niche === 'EDUKASI' && window.NicheEdukasi) {
+      window.NicheEdukasi.handleQna(u, m);
+      return;
+    }
+
+    // Sapaan / Obrolan Umum
     const reply = window.SmartLiveResponder
       ? window.SmartLiveResponder.replyToComment(u, m, niche)
       : 'Terima kasih sudah komen ' + u + '!';
-    enqueueSpeech(reply, '💬 ' + u + ': ' + m);
+    enqueueSpeech(reply, '💬 ' + u + ': ' + m, true);
   }
 
-  function toggle() {
-    if (connected && ws) { ws.close(); return; }
+  function handleJoin(data) {
+    const u = String(data.user || 'kak').trim();
+    enqueueSpeech(
+      'Halo ' + u + ', selamat datang di live kita! Yuk absen dari kota mana nih?',
+      '👋 ' + u + ' bergabung',
+      false
+    );
+  }
+
+  function handleLike(data) {
+    const u = String(data.user || 'kak').trim();
+    enqueueSpeech(
+      'Terima kasih banyak ' + u + ' sudah bantu tap-tap layarnya!',
+      '❤️ ' + u + ' tap-tap layar',
+      false
+    );
+  }
+
+  function handleFollow(data) {
+    const u = String(data.user || 'kak').trim();
+    enqueueSpeech(
+      'Terima kasih sudah follow ' + u + ', selamat bergabung ya!',
+      '➕ ' + u + ' mulai mengikuti',
+      true
+    );
+  }
+
+  function connect() {
+    manualClose = false;
     const uname = (window.data?.user || '').trim();
     const url = 'ws://' + 'localhost' + ':8081';
     setStatus('⏳ Menghubungkan ke Termux (' + url + ')...', '#38bdf8');
@@ -749,16 +793,31 @@ window.TikTokLiveBridge = (() => {
           const d = JSON.parse(ev.data);
           if (d.type === 'chat') handleChat(d);
           else if (d.type === 'gift') handleGift(d);
+          else if (d.type === 'join') handleJoin(d);
+          else if (d.type === 'like') handleLike(d);
+          else if (d.type === 'follow') handleFollow(d);
           else if (d.type === 'status') setStatus('🟢 ' + d.text, '#34d399');
           else if (d.type === 'error') setStatus('⚠️ TikTok: ' + d.text, '#fbbf24');
         } catch (e) {}
       };
       ws.onerror = () => setStatus('❌ Gagal terhubung! Pastikan Termux terbuka.', '#f87171');
       ws.onclose = () => {
-        connected = false; q = []; busy = false;
+        connected = false;
         setStatus('⚫ Bridge TikTok terputus (Mode Simulasi Manual)', '#94a3b8');
+        if (!manualClose) setTimeout(connect, 4000);
       };
     } catch (e) { setStatus('❌ Error WebSocket: ' + e.message, '#f87171'); }
+  }
+
+  function toggle() {
+    if (connected && ws) {
+      manualClose = true;
+      ws.close();
+      q = [];
+      busy = false;
+      return;
+    }
+    connect();
   }
 
   function isBusy() {
@@ -767,6 +826,7 @@ window.TikTokLiveBridge = (() => {
 
   return { toggle, enqueueSpeech, isBusy };
 })();
+
 
 window.StudioVideoLoop = (() => {
   let vidEl = null, playlist = [], curIdx = -1, isMir = false, curScale = 1;
