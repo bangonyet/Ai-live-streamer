@@ -7,6 +7,7 @@ import android.app.PendingIntent;
 import android.app.Service;
 import android.content.Intent;
 import android.content.pm.ServiceInfo;
+import android.net.Uri;
 import android.os.Build;
 import android.os.Handler;
 import android.os.IBinder;
@@ -18,17 +19,21 @@ import androidx.core.app.NotificationCompat;
 
 import com.pedro.common.ConnectChecker;
 import com.pedro.library.multiple.MultiDisplay;
+import com.pedro.library.multiple.MultiFromFile;
 import com.pedro.library.multiple.MultiType;
 
 import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 
+import java.io.IOException;
+
 public class StreamService extends Service {
     public static final String ACTION_START = "id.aistudio.livestreamer.stream.START";
     public static final String ACTION_STOP = "id.aistudio.livestreamer.stream.STOP";
     public static final String ACTION_BACKGROUND = "id.aistudio.livestreamer.stream.BACKGROUND";
     public static final String ACTION_RESUME = "id.aistudio.livestreamer.stream.RESUME";
+    public static final String ACTION_RECAPTURE = "id.aistudio.livestreamer.stream.RECAPTURE";
     public static final String EXTRA_TARGETS = "targets";
     public static final String EXTRA_RESULT_CODE = "projectionResultCode";
     public static final String EXTRA_RESULT_DATA = "projectionResultData";
@@ -43,8 +48,12 @@ public class StreamService extends Service {
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final Runnable timeoutRunnable = this::disconnectAfterTimeout;
     private MultiDisplay multiDisplay;
+    private MultiFromFile standbyStream;
+    private ConnectChecker[] connectCheckers;
+    private String[] targetUrls;
     private int targetCount;
     private boolean backgroundTimerRunning;
+    private boolean waitingForProjectionConsent;
 
     @Override
     public void onCreate() {
@@ -61,15 +70,21 @@ public class StreamService extends Service {
             stopStream(false);
         } else if (ACTION_BACKGROUND.equals(action)) {
             startBackgroundTimeout();
+        } else if (ACTION_RECAPTURE.equals(action)) {
+            recreateDisplaySource(intent);
         } else if (ACTION_RESUME.equals(action)) {
-            if (multiDisplay == null) stopSelf();
-            else cancelBackgroundTimeout();
+            if (multiDisplay != null && backgroundTimerRunning) requestScreenCaptureRefresh();
+            else if (multiDisplay == null && !waitingForProjectionConsent) stopSelf();
         }
         return START_NOT_STICKY;
     }
 
     private void startMultistream(Intent intent) {
+        stopStandbyStream();
+        backgroundTimerRunning = false;
+        handler.removeCallbacks(timeoutRunnable);
         startAsForeground();
+        waitingForProjectionConsent = false;
         try {
             JSONArray targets = AndroidStreamBridge.parseTargets(
                     intent.getStringExtra(EXTRA_TARGETS));
@@ -87,12 +102,14 @@ public class StreamService extends Service {
                     .apply();
 
             targetCount = targets.length();
-            ConnectChecker[] checkers = new ConnectChecker[targetCount];
+            targetUrls = new String[targetCount];
+            connectCheckers = new ConnectChecker[targetCount];
             for (int i = 0; i < targetCount; i++) {
-                checkers[i] = createConnectChecker(i);
+                targetUrls[i] = targets.getString(i);
+                connectCheckers[i] = createConnectChecker(i);
             }
 
-            multiDisplay = new MultiDisplay(this, true, checkers, null, null, null);
+            multiDisplay = new MultiDisplay(this, true, connectCheckers, null, null, null);
             multiDisplay.setIntentResult(resultCode, resultData);
             DisplayMetrics metrics = new DisplayMetrics();
             WindowManager windowManager = (WindowManager) getSystemService(WINDOW_SERVICE);
@@ -210,17 +227,124 @@ public class StreamService extends Service {
 
     private void startBackgroundTimeout() {
         if (multiDisplay == null || backgroundTimerRunning) return;
+        switchToStandbySource();
         backgroundTimerRunning = true;
         handler.removeCallbacks(timeoutRunnable);
         handler.postDelayed(timeoutRunnable, BACKGROUND_TIMEOUT_MS);
         notifyStreamStatus("background_timeout_started");
     }
 
-    private void cancelBackgroundTimeout() {
-        if (!backgroundTimerRunning) return;
-        backgroundTimerRunning = false;
-        handler.removeCallbacks(timeoutRunnable);
-        notifyStreamStatus("resumed");
+    private void switchToStandbySource() {
+        stopStreams(multiDisplay);
+        String standbyUri = getSharedPreferences(PREFERENCES, MODE_PRIVATE)
+                .getString(KEY_STANDBY_URI, "");
+        if (standbyUri == null || standbyUri.trim().isEmpty()) {
+            notifyStreamStatus("standby_unavailable");
+            return;
+        }
+
+        try {
+            standbyStream = new MultiFromFile(this, connectCheckers, null, null, null);
+            Uri uri = Uri.parse(standbyUri);
+            if (!standbyStream.prepareVideo(this, uri, 2_500_000, 0)) {
+                stopStandbyStream();
+                notifyStreamStatus("standby_video_unavailable");
+                return;
+            }
+            boolean audioReady;
+            try {
+                audioReady = standbyStream.prepareAudio(this, uri, 128_000);
+            } catch (IOException error) {
+                audioReady = false;
+            }
+            standbyStream.setLoopMode(true);
+            for (int i = 0; i < targetCount; i++) {
+                standbyStream.startStream(MultiType.RTMP, i, targetUrls[i]);
+            }
+            notifyStreamStatus(audioReady ? "standby_active" : "standby_active_without_audio");
+        } catch (IOException | IllegalArgumentException | IllegalStateException
+                 | SecurityException error) {
+            stopStandbyStream();
+            notifyStreamStatus("standby_video_unavailable");
+        }
+    }
+
+    private void requestScreenCaptureRefresh() {
+        if (waitingForProjectionConsent) return;
+        waitingForProjectionConsent = true;
+        if (multiDisplay != null) {
+            stopStreams(multiDisplay);
+            // Android requires a fresh consent token to create the next capture display.
+            multiDisplay.stopStream();
+            multiDisplay = null;
+        }
+        notifyStreamStatus("screen_capture_permission_required");
+        MainActivity.requestScreenCaptureRefresh();
+    }
+
+    private void recreateDisplaySource(Intent intent) {
+        if (!backgroundTimerRunning || !waitingForProjectionConsent) return;
+        Intent resultData = getProjectionData(intent);
+        if (resultData == null) {
+            notifyStreamStatus("studio_restore_failed");
+            return;
+        }
+
+        MultiDisplay replacement = null;
+        try {
+            replacement = new MultiDisplay(this, true, connectCheckers, null, null, null);
+            replacement.setIntentResult(intent.getIntExtra(EXTRA_RESULT_CODE, 0), resultData);
+            DisplayMetrics metrics = new DisplayMetrics();
+            WindowManager windowManager = (WindowManager) getSystemService(WINDOW_SERVICE);
+            windowManager.getDefaultDisplay().getMetrics(metrics);
+
+            boolean videoReady = replacement.prepareVideo(
+                    720, 1280, 30, 2_500_000, 0, metrics.densityDpi);
+            boolean audioReady = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q
+                    ? replacement.prepareInternalAudio(128_000, 44_100, true)
+                    : replacement.prepareAudio(128_000, 44_100, true, false, false);
+            if (!videoReady || !audioReady) {
+                replacement.stopStream();
+                notifyStreamStatus("studio_restore_failed");
+                return;
+            }
+
+            for (int i = 0; i < targetCount; i++) {
+                replacement.startStream(MultiType.RTMP, i, targetUrls[i]);
+            }
+            multiDisplay = replacement;
+            waitingForProjectionConsent = false;
+            stopStandbyStream();
+            backgroundTimerRunning = false;
+            handler.removeCallbacks(timeoutRunnable);
+            notifyStreamStatus("studio_restored");
+        } catch (IllegalStateException | SecurityException error) {
+            if (replacement != null) replacement.stopStream();
+            notifyStreamStatus("studio_restore_failed");
+        }
+    }
+
+    private void stopStreams(MultiDisplay display) {
+        if (display == null) return;
+        for (int i = 0; i < targetCount; i++) {
+            display.stopStream(MultiType.RTMP, i);
+        }
+    }
+
+    private void stopStreams(MultiFromFile stream) {
+        if (stream == null) return;
+        for (int i = 0; i < targetCount; i++) {
+            stream.stopStream(MultiType.RTMP, i);
+        }
+    }
+
+    private void stopStandbyStream() {
+        if (standbyStream != null) {
+            MultiFromFile stream = standbyStream;
+            standbyStream = null;
+            stopStreams(stream);
+            stream.stopStream();
+        }
     }
 
     private void disconnectAfterTimeout() {
@@ -252,12 +376,10 @@ public class StreamService extends Service {
     private void stopStream(boolean fromTimeout) {
         handler.removeCallbacks(timeoutRunnable);
         backgroundTimerRunning = false;
-        if (multiDisplay != null) {
-            for (int i = 0; i < targetCount; i++) {
-                multiDisplay.stopStream(MultiType.RTMP, i);
-            }
-            multiDisplay = null;
-        }
+        waitingForProjectionConsent = false;
+        stopStandbyStream();
+        stopStreams(multiDisplay);
+        multiDisplay = null;
         notifyStreamStatus(fromTimeout ? "disconnected_by_timeout" : "stopped");
         stopForeground(STOP_FOREGROUND_REMOVE);
         stopSelf();
@@ -266,12 +388,9 @@ public class StreamService extends Service {
     @Override
     public void onDestroy() {
         handler.removeCallbacks(timeoutRunnable);
-        if (multiDisplay != null) {
-            for (int i = 0; i < targetCount; i++) {
-                multiDisplay.stopStream(MultiType.RTMP, i);
-            }
-            multiDisplay = null;
-        }
+        stopStandbyStream();
+        stopStreams(multiDisplay);
+        multiDisplay = null;
         super.onDestroy();
     }
 

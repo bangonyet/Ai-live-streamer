@@ -442,7 +442,7 @@ body.authenticated.nav-hidden #bottomNav{display:none !important}
       <b style="display:block;color:#fbbf24;font-size:11px;margin-bottom:6px">Video Cadangan / Standby</b>
       <button type="button" onclick="pickNativeStandbyVideo()" style="width:100%;padding:7px;border:1px solid #f59e0b;border-radius:7px;background:rgba(245,158,11,.16);color:#fde68a;font-size:10px;font-weight:bold">Pilih video dari perangkat</button>
       <div id="standbyVideoStatus" style="font-size:10px;color:#94a3b8;margin-top:5px">Belum memilih video cadangan</div>
-      <div style="font-size:9.5px;color:#fbbf24;margin-top:5px">Catatan: URI video tersimpan; penggantian sumber video saat aplikasi di latar belakang belum aktif.</div>
+      <div style="font-size:9.5px;color:#fbbf24;margin-top:5px">Video menggantikan layar studio saat di latar; Android meminta izin capture lagi saat kembali.</div>
     </div>
     <div style="padding:8px;margin-bottom:8px;border:1px solid #475569;border-radius:10px;background:rgba(15,23,42,.75)">
       <b style="display:block;color:#38bdf8;font-size:11px;margin-bottom:6px">Listener Live Chat (tanpa Termux)</b>
@@ -2089,8 +2089,15 @@ window.onNativeStreamEvent = function(event) {
   if (event.type === 'stream_status') {
     const messages = {
       connecting: 'Menghubungkan ke tujuan streaming...',
-      resumed: 'Siaran dilanjutkan',
-      background_timeout_started: 'Aplikasi di latar belakang; timer 3 menit aktif. Layar cadangan belum diganti pada stream.',
+      studio_restored: 'Sumber layar studio aktif kembali',
+      screen_capture_permission_required: 'Izinkan capture layar agar sumber studio dapat dilanjutkan',
+      screen_capture_permission_denied: 'Izin capture layar ditolak; video standby tetap aktif',
+      studio_restore_failed: 'Gagal memulihkan sumber layar studio',
+      standby_active: 'Video standby aktif; timer 3 menit berjalan',
+      standby_active_without_audio: 'Video standby aktif tanpa audio; timer 3 menit berjalan',
+      standby_unavailable: 'Video standby belum dipilih; stream dihentikan sementara demi privasi',
+      standby_video_unavailable: 'Video standby tidak dapat diputar; stream dihentikan sementara demi privasi',
+      background_timeout_started: 'Aplikasi di latar belakang; timer 3 menit aktif',
       disconnected_by_timeout: 'Siaran dihentikan setelah 3 menit di latar belakang',
       permission_denied: 'Izin perekaman layar ditolak',
       audio_permission_denied: 'Izin audio diperlukan untuk menyiarkan audio internal',
@@ -2106,11 +2113,9 @@ window.onNativeStreamEvent = function(event) {
   } else if (event.type === 'chat_status') {
     const status = document.getElementById('nativeChatStatus');
     if (status) {
-      const detail = event.status === 'binary_event_decoder_required'
-        ? 'TikTok mengirim payload biner; decoder event belum tersedia'
-        : event.status === 'socket_protocol_unavailable'
-          ? 'Endpoint live TikTok menolak koneksi atau protokol berubah'
-          : event.status;
+      const detail = event.status === 'socket_protocol_unavailable'
+        ? 'Endpoint live TikTok menolak koneksi atau protokol berubah'
+        : event.status;
       status.textContent = event.source + ': ' + detail;
     }
   } else if (event.type === 'standby_video_selected') {
