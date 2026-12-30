@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">AI Live Streamer</string>
+    <string name="title_activity_main">AI Live Streamer</string>
+    <string name="package_name">id.aistudio.livestreamer</string>
+    <string name="custom_url_scheme">id.aistudio.livestreamer</string>
+</resources>

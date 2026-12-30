@@ -1,0 +1,9 @@
+{
+  "appId": "id.aistudio.livestreamer",
+  "appName": "AI Live Streamer",
+  "webDir": "www",
+  "android": {
+    "allowMixedContent": true,
+    "backgroundColor": "#060913"
+  }
+}
