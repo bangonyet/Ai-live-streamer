@@ -422,11 +422,39 @@ body.authenticated.nav-hidden #bottomNav{display:none !important}
   <!-- Panel 4: Bridge TikTok & Antrean Lagu -->
   <div id="lpPanelBridge" class="floating-drawer" style="display:none;pointer-events:auto;z-index:57;">
     <div class="studio-sheet-head">
-      <b style="font-size:12.5px;color:#c084fc">📡 Bridge TikTok &amp; Simulasi</b>
+      <b style="font-size:12.5px;color:#c084fc">📡 Live &amp; Interaksi</b>
       <span style="font-size:9px;background:#065f46;color:#34d399;padding:2px 6px;border-radius:4px">● POLICY GUARD</span>
       <button type="button" onclick="closeAllDrawers()" style="background:none;border:none;color:#94a3b8;font-size:14px;cursor:pointer">✕</button>
     </div>
-    <button type="button" onclick="if(window.TikTokLiveBridge)TikTokLiveBridge.toggle()" style="width:100%;padding:8px;border-radius:8px;border:1px solid #2dd4bf;background:rgba(45,212,191,0.15);color:#2dd4bf;font-size:11px;font-weight:bold;cursor:pointer;margin-bottom:5px">📡 Hubungkan / Putus Live TikTok (Real-Time)</button>
+    <div style="padding:8px;margin-bottom:8px;border:1px solid #475569;border-radius:10px;background:rgba(15,23,42,.75)">
+      <b style="display:block;color:#2dd4bf;font-size:11px;margin-bottom:6px">Multi-Output RTMP/RTMPS (maks. 4 tujuan)</b>
+      <input type="text" id="rtmpTarget1" placeholder="Tujuan RTMP 1 (rtmp:// atau rtmps://)" autocomplete="off" style="font-size:10.5px;padding:7px;margin-bottom:5px">
+      <input type="text" id="rtmpTarget2" placeholder="Tujuan RTMP 2 (opsional)" autocomplete="off" style="font-size:10.5px;padding:7px;margin-bottom:5px">
+      <input type="text" id="rtmpTarget3" placeholder="Tujuan RTMP 3 (opsional)" autocomplete="off" style="font-size:10.5px;padding:7px;margin-bottom:5px">
+      <input type="text" id="rtmpTarget4" placeholder="Tujuan RTMP 4 (opsional)" autocomplete="off" style="font-size:10.5px;padding:7px;margin-bottom:5px">
+      <div style="display:flex;gap:6px">
+        <button type="button" onclick="saveNativeLiveSettings()" style="flex:1;padding:7px;border:1px solid #475569;border-radius:7px;background:#1e293b;color:#e2e8f0;font-size:10px;font-weight:bold">Simpan Tujuan</button>
+        <button type="button" onclick="stopNativeMultistream()" style="flex:1;padding:7px;border:1px solid #ef4444;border-radius:7px;background:#7f1d1d;color:#fecaca;font-size:10px;font-weight:bold">Stop RTMP</button>
+      </div>
+      <div id="nativeStreamStatus" style="font-size:10px;color:#94a3b8;margin-top:6px">Belum tersambung</div>
+    </div>
+    <div style="padding:8px;margin-bottom:8px;border:1px solid #475569;border-radius:10px;background:rgba(15,23,42,.75)">
+      <b style="display:block;color:#fbbf24;font-size:11px;margin-bottom:6px">Video Cadangan / Standby</b>
+      <button type="button" onclick="pickNativeStandbyVideo()" style="width:100%;padding:7px;border:1px solid #f59e0b;border-radius:7px;background:rgba(245,158,11,.16);color:#fde68a;font-size:10px;font-weight:bold">Pilih video dari perangkat</button>
+      <div id="standbyVideoStatus" style="font-size:10px;color:#94a3b8;margin-top:5px">Belum memilih video cadangan</div>
+      <div style="font-size:9.5px;color:#fbbf24;margin-top:5px">Catatan: URI video tersimpan; penggantian sumber video saat aplikasi di latar belakang belum aktif.</div>
+    </div>
+    <div style="padding:8px;margin-bottom:8px;border:1px solid #475569;border-radius:10px;background:rgba(15,23,42,.75)">
+      <b style="display:block;color:#38bdf8;font-size:11px;margin-bottom:6px">Listener Live Chat (tanpa Termux)</b>
+      <input type="text" id="nativeTikTokUser" placeholder="Username TikTok (contoh: @kreator)" autocomplete="off" style="font-size:10.5px;padding:7px;margin-bottom:5px">
+      <input type="text" id="nativeYoutubeLiveId" placeholder="Video ID / URL Live YouTube" autocomplete="off" style="font-size:10.5px;padding:7px;margin-bottom:5px">
+      <div style="display:flex;gap:6px">
+        <button type="button" onclick="connectNativeChat()" style="flex:1;padding:7px;border:1px solid #38bdf8;border-radius:7px;background:rgba(56,189,248,.15);color:#bae6fd;font-size:10px;font-weight:bold">Hubungkan Listener</button>
+        <button type="button" onclick="disconnectNativeChat()" style="flex:1;padding:7px;border:1px solid #475569;border-radius:7px;background:#1e293b;color:#cbd5e1;font-size:10px;font-weight:bold">Putuskan</button>
+      </div>
+      <div id="nativeChatStatus" style="font-size:10px;color:#94a3b8;margin-top:6px">Listener nonaktif</div>
+    </div>
+    <button type="button" onclick="if(window.AndroidStreamBridge)connectNativeChat();else if(window.TikTokLiveBridge)TikTokLiveBridge.toggle()" style="width:100%;padding:8px;border-radius:8px;border:1px solid #2dd4bf;background:rgba(45,212,191,0.15);color:#2dd4bf;font-size:11px;font-weight:bold;cursor:pointer;margin-bottom:5px">📡 Hubungkan Listener Live</button>
     <div id="ttBridgeStatus" style="font-size:10px;color:#94a3b8;margin-bottom:6px">⚫ Bridge TikTok nonaktif (Mode Simulasi Manual)</div>
     <div id="s6BridgeInfo" style="display:none"></div>
     <div style="display:flex;gap:6px;margin-bottom:6px">
@@ -497,6 +525,8 @@ body.authenticated.nav-hidden #bottomNav{display:none !important}
     <span class="ico">⏹️</span><span>Berhenti</span>
   </button>
 </div>
+
+<div id="liveEventToast" style="display:none;position:fixed;top:calc(16px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:10008;max-width:85vw;padding:9px 14px;border:1px solid #2dd4bf;border-radius:14px;background:rgba(10,15,30,.94);color:#fff;font-size:12px;font-weight:bold;text-align:center;box-shadow:0 6px 24px rgba(0,0,0,.5);pointer-events:none"></div>
 
 <div id="cleanModeToast">Mode Bersih Aktif • Ketuk 👁️ untuk tampilkan kontrol</div>
 
@@ -1245,6 +1275,11 @@ window.toggleFloatingDrawer = function(panelId, btn) {
 
 window.startLiveBroadcast = function() {
   if (!validateGoLiveReady()) return;
+  const nativeTargets = getNativeLiveTargets();
+  if (window.AndroidStreamBridge && window.saveNativeLiveSettings() !== true) return;
+  if (window.AndroidStreamBridge && nativeTargets.length) {
+    window.AndroidStreamBridge.startMultistream(JSON.stringify(nativeTargets));
+  }
   window.closeAllDrawers();
   syncLiveMateri();
 
@@ -1369,6 +1404,10 @@ window.toggleCleanMode = function() {
 
 window.stopLiveBroadcast = function() {
   isBroadcasting = false;
+  if (window.AndroidStreamBridge) {
+    window.AndroidStreamBridge.stopMultistream();
+    window.AndroidStreamBridge.disconnectChatListeners();
+  }
   isCleanMode = false;
   stopAllSpeech();
 
@@ -1945,6 +1984,201 @@ window.handleIncomingComment = function() {
   else if (niche === 'HIBURAN' && window.NicheHiburan) window.NicheHiburan.handleComment(user, msg);
   else if (window.NicheEdukasi) window.NicheEdukasi.handleQna(user, msg);
 };
+
+const NATIVE_LIVE_SETTINGS_KEY = 'AI_LIVE_ANDROID_SETTINGS_V1';
+function getNativeLiveTargets() {
+  const values = [1, 2, 3, 4].map((index) =>
+    String(document.getElementById('rtmpTarget' + index)?.value || '').trim()
+  ).filter(Boolean);
+  return values.filter((target) => /^rtmps?:\/\//i.test(target)).slice(0, 4);
+}
+
+function loadNativeLiveSettings() {
+  let settings = {};
+  try { settings = JSON.parse(localStorage.getItem(NATIVE_LIVE_SETTINGS_KEY) || '{}'); }
+  catch (error) { console.error('Konfigurasi live tidak valid:', error); }
+  [1, 2, 3, 4].forEach((index) => {
+    const input = document.getElementById('rtmpTarget' + index);
+    if (input) input.value = String(settings.targets?.[index - 1] || '');
+  });
+  const tiktok = document.getElementById('nativeTikTokUser');
+  const youtube = document.getElementById('nativeYoutubeLiveId');
+  if (tiktok) tiktok.value = String(settings.tiktokUser || '');
+  if (youtube) youtube.value = String(settings.youtubeLiveId || '');
+  const standby = localStorage.getItem('AI_LIVE_STANDBY_URI_V1');
+  if (standby) setStandbyVideoStatus('Video cadangan tersimpan di perangkat');
+}
+
+window.saveNativeLiveSettings = function() {
+  const targets = [1, 2, 3, 4].map((index) =>
+    String(document.getElementById('rtmpTarget' + index)?.value || '').trim()
+  );
+  const invalid = targets.find((target) => target && !/^rtmps?:\/\//i.test(target));
+  if (invalid) {
+    setNativeStreamStatus('Tujuan harus diawali rtmp:// atau rtmps://');
+    return false;
+  }
+  const settings = {
+    targets,
+    tiktokUser: String(document.getElementById('nativeTikTokUser')?.value || '').trim(),
+    youtubeLiveId: String(document.getElementById('nativeYoutubeLiveId')?.value || '').trim()
+  };
+  try {
+    localStorage.setItem(NATIVE_LIVE_SETTINGS_KEY, JSON.stringify(settings));
+    setNativeStreamStatus('Konfigurasi tersimpan di perangkat ini');
+    return true;
+  } catch (error) {
+    setNativeStreamStatus('Gagal menyimpan konfigurasi: ' + error.message);
+    return false;
+  }
+};
+
+function setNativeStreamStatus(text) {
+  const element = document.getElementById('nativeStreamStatus');
+  if (element) element.textContent = text;
+}
+
+function setStandbyVideoStatus(text) {
+  const element = document.getElementById('standbyVideoStatus');
+  if (element) element.textContent = text;
+}
+
+window.pickNativeStandbyVideo = function() {
+  if (!window.AndroidStreamBridge) {
+    setStandbyVideoStatus('Pemilihan URI permanen hanya tersedia di aplikasi Android');
+    return;
+  }
+  window.AndroidStreamBridge.pickStandbyVideo();
+};
+
+window.stopNativeMultistream = function() {
+  if (!window.AndroidStreamBridge) {
+    setNativeStreamStatus('Fitur siaran native hanya tersedia di aplikasi Android');
+    return;
+  }
+  window.AndroidStreamBridge.stopMultistream();
+};
+
+window.connectNativeChat = function() {
+  if (!window.AndroidStreamBridge) {
+    const status = document.getElementById('nativeChatStatus');
+    if (status) status.textContent = 'Listener native hanya tersedia di aplikasi Android';
+    return;
+  }
+  const tiktokUser = String(document.getElementById('nativeTikTokUser')?.value || '').trim();
+  const youtubeLiveId = String(document.getElementById('nativeYoutubeLiveId')?.value || '').trim();
+  if (!tiktokUser && !youtubeLiveId) {
+    const status = document.getElementById('nativeChatStatus');
+    if (status) status.textContent = 'Isi username TikTok atau ID/URL Live YouTube';
+    return;
+  }
+  window.saveNativeLiveSettings();
+  window.AndroidStreamBridge.connectChatListeners(tiktokUser, youtubeLiveId);
+  const status = document.getElementById('nativeChatStatus');
+  if (status) status.textContent = 'Menghubungkan listener...';
+};
+
+window.disconnectNativeChat = function() {
+  if (window.AndroidStreamBridge) window.AndroidStreamBridge.disconnectChatListeners();
+  const status = document.getElementById('nativeChatStatus');
+  if (status) status.textContent = 'Listener diputuskan';
+};
+
+window.onNativeStreamEvent = function(event) {
+  if (!event || !event.type) return;
+  if (event.type === 'stream_status') {
+    const messages = {
+      connecting: 'Menghubungkan ke tujuan streaming...',
+      resumed: 'Siaran dilanjutkan',
+      background_timeout_started: 'Aplikasi di latar belakang; timer 3 menit aktif. Layar cadangan belum diganti pada stream.',
+      disconnected_by_timeout: 'Siaran dihentikan setelah 3 menit di latar belakang',
+      permission_denied: 'Izin perekaman layar ditolak',
+      audio_permission_denied: 'Izin audio diperlukan untuk menyiarkan audio internal',
+      no_valid_targets: 'Masukkan setidaknya satu URL RTMP/RTMPS yang valid',
+      stopped: 'Siaran dihentikan',
+      encoder_initialization_failed: 'Encoder layar/audio gagal disiapkan',
+      stream_start_failed: 'Gagal memulai layanan streaming',
+      invalid_targets: 'Format konfigurasi tujuan tidak valid'
+    };
+    setNativeStreamStatus(messages[event.status] || event.status || 'Status siaran berubah');
+  } else if (event.type === 'stream_target') {
+    setNativeStreamStatus('Tujuan ' + (Number(event.index) + 1) + ': ' + event.status);
+  } else if (event.type === 'chat_status') {
+    const status = document.getElementById('nativeChatStatus');
+    if (status) {
+      const detail = event.status === 'binary_event_decoder_required'
+        ? 'TikTok mengirim payload biner; decoder event belum tersedia'
+        : event.status === 'socket_protocol_unavailable'
+          ? 'Endpoint live TikTok menolak koneksi atau protokol berubah'
+          : event.status;
+      status.textContent = event.source + ': ' + detail;
+    }
+  } else if (event.type === 'standby_video_selected') {
+    try { localStorage.setItem('AI_LIVE_STANDBY_URI_V1', event.uri); }
+    catch (error) { console.error('Gagal menyimpan URI video cadangan:', error); }
+    setStandbyVideoStatus('Video cadangan tersimpan dan siap digunakan');
+  } else if (event.type === 'timeout_cancelled') {
+    window.switchAppView('home');
+  }
+};
+
+window.onLiveEventReceived = function(event) {
+  if (!event || !event.type) return;
+  const user = String(event.user || event.nickname || 'Penonton').trim();
+  const type = String(event.type).toLowerCase();
+  if (type === 'chat' || type === 'comment') {
+    const message = String(event.comment || event.message || '').trim();
+    if (!message) return;
+    const songRequest = message.match(/^(?:!lagu|req|putar)\s+(.+)/i);
+    if (songRequest) {
+      const input = document.getElementById('ytMusicUrl');
+      if (input) input.value = songRequest[1].trim();
+      if (typeof window.searchOrPlayMusic === 'function') {
+        window.searchOrPlayMusic().then(() => {
+          const firstPlayButton = document.querySelector('#inlineMusicResults button');
+          if (firstPlayButton) firstPlayButton.click();
+        }).catch((error) => console.error('Permintaan lagu gagal:', error));
+      }
+      showLiveEventToast('🎵 ' + user + ' meminta: ' + songRequest[1]);
+      return;
+    }
+    if (/^(?:!spill|spill|etalase)\b/i.test(message) && window.NicheJualan) {
+      window.NicheJualan.handleComment(user, message);
+      showLiveEventToast('🛍️ ' + user + ': ' + message);
+      return;
+    }
+    window.handleIncomingComment && (() => {
+      const userInput = document.getElementById('liveChatUser');
+      const messageInput = document.getElementById('liveChatMsg');
+      if (userInput) userInput.value = user;
+      if (messageInput) messageInput.value = message;
+      window.handleIncomingComment();
+    })();
+    return;
+  }
+  if (type === 'gift' || type === 'join' || type === 'like') {
+    const text = type === 'gift'
+      ? '🎁 ' + user + ' mengirim ' + (event.repeatCount || 1) + 'x ' + (event.giftName || 'gift')
+      : type === 'join' ? '👋 ' + user + ' bergabung' : '❤️ ' + user + ' mengetuk layar';
+    showLiveEventToast(text);
+    if (window.AvatarStudio) {
+      window.AvatarStudio.startSpeaking();
+      setTimeout(() => window.AvatarStudio && window.AvatarStudio.stopSpeaking(), 900);
+    }
+  }
+};
+
+let liveEventToastTimer = null;
+function showLiveEventToast(text) {
+  const toast = document.getElementById('liveEventToast');
+  if (!toast) return;
+  toast.textContent = text;
+  toast.style.display = 'block';
+  clearTimeout(liveEventToastTimer);
+  liveEventToastTimer = setTimeout(() => { toast.style.display = 'none'; }, 3200);
+}
+
+loadNativeLiveSettings();
 
 window.NicheEdukasi = {
   activate() {
