@@ -2,7 +2,6 @@ package id.aistudio.livestreamer;
 
 import android.content.Context;
 import android.content.Intent;
-import android.net.Uri;
 import android.webkit.JavascriptInterface;
 
 import org.json.JSONArray;

@@ -244,7 +244,8 @@ public class StreamService extends Service {
         }
 
         try {
-            standbyStream = new MultiFromFile(this, connectCheckers, null, null, null);
+            standbyStream = new MultiFromFile(
+                    this, null, null, connectCheckers, null, null, null);
             Uri uri = Uri.parse(standbyUri);
             if (!standbyStream.prepareVideo(this, uri, 2_500_000, 0)) {
                 stopStandbyStream();
