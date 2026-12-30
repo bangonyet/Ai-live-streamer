@@ -926,7 +926,7 @@ window.TikTokLiveBridge = (() => {
 
 
 window.StudioVideoLoop = (() => {
-  let vidEl = null, playlist = [], curIdx = -1, isMir = false, curScale = 1;
+  let vidEl = null, windowEl = null, playlist = [], curIdx = -1, isMir = false, curScale = 1;
 
   function applyTransform() {
     if (!vidEl) return;
@@ -934,18 +934,80 @@ window.StudioVideoLoop = (() => {
     vidEl.style.transform = 'scale(' + sx + ', ' + curScale + ')';
   }
 
+  function bindWindowGestures(el, frame) {
+    let gesture = null;
+    el.addEventListener('pointerdown', (event) => {
+      event.stopPropagation();
+      const bounds = frame.getBoundingClientRect();
+      gesture = {
+        pointerId: event.pointerId,
+        resize: event.target.closest('.studio-video-grip') !== null,
+        x: event.clientX,
+        y: event.clientY,
+        left: parseFloat(el.style.left),
+        top: parseFloat(el.style.top),
+        width: parseFloat(el.style.width),
+        height: parseFloat(el.style.height),
+        frameWidth: bounds.width,
+        frameHeight: bounds.height
+      };
+      el.setPointerCapture(event.pointerId);
+      event.preventDefault();
+    });
+    el.addEventListener('pointermove', (event) => {
+      if (!gesture || event.pointerId !== gesture.pointerId) return;
+      const dx = (event.clientX - gesture.x) / gesture.frameWidth * 100;
+      const dy = (event.clientY - gesture.y) / gesture.frameHeight * 100;
+      if (gesture.resize) {
+        const width = Math.max(44, Math.min(86, gesture.width + dx));
+        const height = Math.max(24, Math.min(72, gesture.height + dy));
+        el.style.width = width + '%';
+        el.style.height = height + '%';
+      } else {
+        const width = parseFloat(el.style.width);
+        const height = parseFloat(el.style.height);
+        el.style.left = Math.max(0, Math.min(100 - width, gesture.left + dx)) + '%';
+        el.style.top = Math.max(0, Math.min(100 - height, gesture.top + dy)) + '%';
+      }
+    });
+    const finish = (event) => {
+      if (!gesture || event.pointerId !== gesture.pointerId) return;
+      gesture = null;
+    };
+    el.addEventListener('pointerup', finish);
+    el.addEventListener('pointercancel', finish);
+    el.addEventListener('touchstart', (event) => event.stopPropagation(), { passive: true });
+  }
+
   function ensureVideo() {
     const frame = document.getElementById('studioFrame');
     if (!frame) return null;
     if (!vidEl) {
+      windowEl = document.createElement('div');
+      windowEl.id = 'studioVideoWindow';
+      windowEl.className = 'studio-video-window';
+      windowEl.style.left = '18%';
+      windowEl.style.top = '20%';
+      windowEl.style.width = '64%';
+      windowEl.style.height = '44%';
       vidEl = document.createElement('video');
       vidEl.id = 'studioAvatarVid';
       vidEl.autoplay = true;
-      vidEl.muted = true;
+      vidEl.muted = false;
+      vidEl.volume = 0.7;
       vidEl.playsInline = true;
       vidEl.setAttribute('playsinline', '');
       vidEl.setAttribute('webkit-playsinline', '');
-      vidEl.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:3;background:#000;pointer-events:none;';
+      vidEl.style.cssText = 'width:100%;height:100%;object-fit:cover;background:#000;transition:transform 0.2s;';
+      const grip = document.createElement('button');
+      grip.type = 'button';
+      grip.className = 'studio-video-grip';
+      grip.setAttribute('aria-label', 'Ubah ukuran bingkai video');
+      grip.textContent = '↘';
+      windowEl.appendChild(vidEl);
+      windowEl.appendChild(grip);
+      frame.appendChild(windowEl);
+      bindWindowGestures(windowEl, frame);
       vidEl.onended = () => {
         if (playlist.length > 1) {
           playAt((curIdx + 1) % playlist.length);
@@ -954,7 +1016,6 @@ window.StudioVideoLoop = (() => {
           vidEl.play().catch(() => {});
         }
       };
-      frame.insertBefore(vidEl, frame.firstChild);
     }
     return vidEl;
   }
@@ -972,6 +1033,7 @@ window.StudioVideoLoop = (() => {
     v.src = playlist[curIdx].url;
     v.style.display = 'block';
     v.play().catch(() => {});
+    if (window.AvatarStudio) window.AvatarStudio.connectMediaElement(v);
     const img = document.getElementById('studioAvatarImg');
     if (img) img.style.display = 'none';
     applyTransform();
@@ -984,7 +1046,7 @@ window.StudioVideoLoop = (() => {
     if (statLbl) {
       statLbl.style.color = playlist.length ? '#34d399' : '#94a3b8';
       statLbl.innerText = playlist.length
-        ? ('✅ ' + playlist.length + ' Video Loop Aktif (Berputar Otomatis)')
+        ? ('✅ ' + playlist.length + ' video pada bingkai overlay (berputar otomatis)')
         : '⚫ Belum ada video terupload';
     }
     if (!listBox) return;

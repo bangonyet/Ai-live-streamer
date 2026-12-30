@@ -1,4 +1,4 @@
-const CACHE_NAME = 'ai-live-pwa-v6';
+const CACHE_NAME = 'ai-live-pwa-v7';
 const APP_SHELL = [
   '/',
   '/manifest.json',
