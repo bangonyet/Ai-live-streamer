@@ -23,6 +23,7 @@ import okhttp3.RequestBody;
 import okhttp3.Response;
 import okhttp3.WebSocket;
 import okhttp3.WebSocketListener;
+import okio.ByteString;
 
 public class LiveChatListenerService extends Service {
     public static final String ACTION_CONNECT = "id.aistudio.livestreamer.chat.CONNECT";
@@ -112,6 +113,11 @@ public class LiveChatListenerService extends Service {
             }
 
             @Override
+            public void onMessage(WebSocket webSocket, ByteString bytes) {
+                handleTikTokBinary(webSocket, bytes.toByteArray());
+            }
+
+            @Override
             public void onFailure(WebSocket webSocket, Throwable error, Response response) {
                 Log.w(TAG, "TikTok live socket failed", error);
                 emitStatus("tiktok", "socket_protocol_unavailable");
@@ -129,8 +135,31 @@ public class LiveChatListenerService extends Service {
                 if (item != null) emitEvent(item);
             }
         } catch (JSONException ignored) {
-            // TikTok's public webcast transport normally sends protobuf, not JSON.
-            emitStatus("tiktok", "binary_event_decoder_required");
+            Log.w(TAG, "Unrecognized TikTok text frame");
+        }
+    }
+
+    private void handleTikTokBinary(WebSocket webSocket, byte[] bytes) {
+        try {
+            TikTokWebcastDecoder.DecodedFrame decoded = TikTokWebcastDecoder.decode(bytes);
+            if (decoded.ack != null) webSocket.send(ByteString.of(decoded.ack));
+            for (TikTokWebcastDecoder.Event event : decoded.events) {
+                JSONObject json = new JSONObject()
+                        .put("type", event.type)
+                        .put("source", "tiktok")
+                        .put("user", event.user);
+                if ("chat".equals(event.type)) {
+                    json.put("comment", event.comment);
+                } else if ("gift".equals(event.type)) {
+                    json.put("giftName", event.giftName)
+                            .put("repeatCount", event.repeatCount);
+                } else if ("like".equals(event.type)) {
+                    json.put("count", event.count);
+                }
+                emitEvent(json);
+            }
+        } catch (IOException | JSONException error) {
+            Log.w(TAG, "TikTok binary frame could not be decoded", error);
         }
     }
 

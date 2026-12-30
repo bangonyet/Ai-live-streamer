@@ -28,6 +28,7 @@ public class MainActivity extends BridgeActivity {
     private ActivityResultLauncher<String[]> standbyVideoLauncher;
     private ActivityResultLauncher<String> audioPermissionLauncher;
     private String pendingTargets = "[]";
+    private boolean refreshingScreenCapture;
     private boolean timeoutDialogShown;
 
     @Override
@@ -37,6 +38,19 @@ public class MainActivity extends BridgeActivity {
         screenCaptureLauncher = registerForActivityResult(
                 new ActivityResultContracts.StartActivityForResult(),
                 result -> {
+                    if (refreshingScreenCapture) {
+                        refreshingScreenCapture = false;
+                        if (result.getResultCode() != RESULT_OK || result.getData() == null) {
+                            dispatchJsEvent("{\"type\":\"stream_status\",\"status\":\"screen_capture_permission_denied\"}");
+                            return;
+                        }
+                        Intent refreshService = new Intent(this, StreamService.class)
+                                .setAction(StreamService.ACTION_RECAPTURE)
+                                .putExtra(StreamService.EXTRA_RESULT_CODE, result.getResultCode())
+                                .putExtra(StreamService.EXTRA_RESULT_DATA, result.getData());
+                        ContextCompat.startForegroundService(this, refreshService);
+                        return;
+                    }
                     if (result.getResultCode() != RESULT_OK || result.getData() == null) {
                         dispatchJsEvent("{\"type\":\"stream_status\",\"status\":\"permission_denied\"}");
                         return;
@@ -119,7 +133,31 @@ public class MainActivity extends BridgeActivity {
     @Override
     public void onUserLeaveHint() {
         super.onUserLeaveHint();
+        notifyStreamServiceBackgrounded();
+    }
+
+    @Override
+    public void onStop() {
+        super.onStop();
+        notifyStreamServiceBackgrounded();
+    }
+
+    private void notifyStreamServiceBackgrounded() {
         startService(new Intent(this, StreamService.class).setAction(StreamService.ACTION_BACKGROUND));
+    }
+
+    static void requestScreenCaptureRefresh() {
+        MainActivity activity = currentActivity;
+        if (activity == null || activity.isFinishing() || activity.refreshingScreenCapture) return;
+        activity.runOnUiThread(activity::launchScreenCaptureRefresh);
+    }
+
+    private void launchScreenCaptureRefresh() {
+        if (refreshingScreenCapture) return;
+        refreshingScreenCapture = true;
+        MediaProjectionManager manager =
+                (MediaProjectionManager) getSystemService(Context.MEDIA_PROJECTION_SERVICE);
+        screenCaptureLauncher.launch(manager.createScreenCaptureIntent());
     }
 
     @Override
