@@ -10,6 +10,7 @@ import org.json.JSONException;
 import org.json.JSONObject;
 
 import java.io.IOException;
+import java.util.Iterator;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
@@ -277,7 +278,11 @@ public class LiveChatListenerService extends Service {
                 for (int i = 0; i < found.length(); i++) result.put(found.opt(i));
                 return;
             }
-            for (String child : object.keySet()) collectKey(object.opt(child), key, result);
+            Iterator<String> keys = object.keys();
+            while (keys.hasNext()) {
+                String child = keys.next();
+                collectKey(object.opt(child), key, result);
+            }
         } else if (value instanceof JSONArray) {
             JSONArray array = (JSONArray) value;
             for (int i = 0; i < array.length(); i++) collectKey(array.opt(i), key, result);
@@ -299,8 +304,10 @@ public class LiveChatListenerService extends Service {
             if (command != null && !command.optString("continuation").isEmpty()) {
                 return command.optString("continuation");
             }
-            for (String key : object.keySet()) {
-                String found = findContinuation(object.opt(key));
+            Iterator<String> keys = object.keys();
+            while (keys.hasNext()) {
+                String child = keys.next();
+                String found = findContinuation(object.opt(child));
                 if (!found.isEmpty()) return found;
             }
         } else if (value instanceof JSONArray) {
