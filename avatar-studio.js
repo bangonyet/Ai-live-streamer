@@ -8,7 +8,10 @@ const AvatarStudio = (() => {
     frameEl: null, imgEl: null, faceSrc: '', aiMap: {},
     mirror: false, scale: 1, posX: 0, posY: 0,
     ratio: '9:16', niche: 'EDUKASI',
-    style: 'Mentor Edukasi', speaking: false
+    style: 'Mentor Edukasi', speaking: false, micSpeaking: false,
+    hostGender: 'male', micStream: null, micSource: null,
+    audioContext: null, analyser: null, micAnalyser: null,
+    micWave: null, nativeAudioLevel: 0, nativeMicLevel: 0, visualizerFrame: 0
   };
 
   const getKey = (n) => 'studio_' + (n || state.niche || 'EDUKASI');
@@ -269,29 +272,189 @@ const AvatarStudio = (() => {
     }
   }
 
+  function ensureAudioGraph() {
+    if (state.audioContext && state.analyser) return state.audioContext;
+    const AudioContextCtor = window.AudioContext || window.webkitAudioContext;
+    if (!AudioContextCtor) throw new Error('Web Audio API tidak tersedia di perangkat ini.');
+    state.audioContext = new AudioContextCtor();
+    state.analyser = state.audioContext.createAnalyser();
+    state.analyser.fftSize = 128;
+    state.analyser.smoothingTimeConstant = 0.78;
+    const silentOutput = state.audioContext.createGain();
+    silentOutput.gain.value = 0;
+    state.analyser.connect(silentOutput);
+    silentOutput.connect(state.audioContext.destination);
+    drawVisualizer();
+    return state.audioContext;
+  }
+
+  function connectMediaElement(el) {
+    if (!el || el.__studioAudioSource) return;
+    const context = ensureAudioGraph();
+    const source = context.createMediaElementSource(el);
+    source.connect(state.analyser);
+    source.connect(context.destination);
+    el.__studioAudioSource = source;
+  }
+
+  async function startMicMonitoring() {
+    if (state.micStream) return true;
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      throw new Error('Akses mikrofon tidak tersedia. Buka aplikasi melalui HTTPS atau aplikasi native.');
+    }
+    const context = ensureAudioGraph();
+    state.micStream = await navigator.mediaDevices.getUserMedia({
+      audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }
+    });
+    state.micAnalyser = context.createAnalyser();
+    state.micAnalyser.fftSize = 256;
+    state.micWave = new Uint8Array(state.micAnalyser.fftSize);
+    state.micSource = context.createMediaStreamSource(state.micStream);
+    state.micSource.connect(state.micAnalyser);
+    state.micAnalyser.connect(state.analyser);
+    await context.resume();
+    const status = document.getElementById('hostMicStatus');
+    if (status) {
+      status.textContent = 'Mikrofon aktif • suara host menggerakkan avatar';
+      status.style.color = '#34d399';
+    }
+    const button = document.getElementById('btnHostMicMonitor');
+    if (button) button.textContent = '⏹️ Matikan Mic & Lip-Sync';
+    drawVisualizer();
+    return true;
+  }
+
+  function stopMicMonitoring() {
+    if (state.micSource) state.micSource.disconnect();
+    state.micSource = null;
+    if (state.micStream) state.micStream.getTracks().forEach((track) => track.stop());
+    state.micStream = null;
+    state.micAnalyser = null;
+    state.micWave = null;
+    state.micSpeaking = false;
+    const avatar = document.getElementById('studioHostAvatar');
+    if (avatar) avatar.classList.remove('speaking');
+    const status = document.getElementById('hostMicStatus');
+    if (status) {
+      status.textContent = 'Mikrofon belum diaktifkan';
+      status.style.color = '#94a3b8';
+    }
+    const button = document.getElementById('btnHostMicMonitor');
+    if (button) button.textContent = '🎙️ Aktifkan Mic & Lip-Sync';
+  }
+
+  function drawVisualizer() {
+    if (state.visualizerFrame) return;
+    const canvas = document.getElementById('studioAudioCanvas');
+    if (!canvas || !state.analyser) return;
+    const context = canvas.getContext('2d');
+    if (!context) return;
+    const analyser = state.analyser;
+    const bins = new Uint8Array(analyser.frequencyBinCount);
+    const draw = () => {
+      state.visualizerFrame = requestAnimationFrame(draw);
+      const bounds = canvas.getBoundingClientRect();
+      const ratio = window.devicePixelRatio || 1;
+      const width = Math.max(1, Math.round(bounds.width * ratio));
+      const height = Math.max(1, Math.round(bounds.height * ratio));
+      if (canvas.width !== width || canvas.height !== height) {
+        canvas.width = width;
+        canvas.height = height;
+      }
+      analyser.getByteFrequencyData(bins);
+      context.clearRect(0, 0, width, height);
+      const barWidth = width / bins.length;
+      const gradient = context.createLinearGradient(0, height, 0, 0);
+      gradient.addColorStop(0, '#2dd4bf');
+      gradient.addColorStop(1, '#c084fc');
+      context.fillStyle = gradient;
+      bins.forEach((value, index) => {
+        const nativeLevel = state.nativeAudioLevel * 255 * Math.exp(-index / 10);
+        const barHeight = Math.max(2, Math.max(value, nativeLevel) / 255 * height);
+        context.fillRect(index * barWidth, height - barHeight, Math.max(1, barWidth - 2), barHeight);
+      });
+      if (state.micAnalyser && state.micWave) {
+        state.micAnalyser.getByteTimeDomainData(state.micWave);
+        let energy = 0;
+        for (let i = 0; i < state.micWave.length; i++) {
+          const sample = (state.micWave[i] - 128) / 128;
+          energy += sample * sample;
+        }
+        state.micSpeaking = Math.sqrt(energy / state.micWave.length) > 0.035;
+        const avatar = document.getElementById('studioHostAvatar');
+        if (avatar) avatar.classList.toggle('speaking', state.micSpeaking || state.speaking);
+      } else {
+        const avatar = document.getElementById('studioHostAvatar');
+        if (avatar) avatar.classList.toggle('speaking', state.nativeMicLevel > 0.035 || state.speaking);
+      }
+    };
+    draw();
+  }
+
+  function setHostGender(gender) {
+    state.hostGender = gender === 'female' ? 'female' : 'male';
+    const avatar = document.getElementById('studioHostAvatar');
+    if (avatar) {
+      avatar.classList.toggle('female', state.hostGender === 'female');
+      avatar.classList.toggle('male', state.hostGender === 'male');
+      avatar.setAttribute('aria-label', state.hostGender === 'female' ? 'Avatar host wanita' : 'Avatar host pria');
+    }
+    document.querySelectorAll('.host-gender-button').forEach((button) => {
+      button.classList.toggle('active', button.textContent.toLowerCase().includes(
+        state.hostGender === 'female' ? 'cewek' : 'cowok'
+      ));
+    });
+  }
+
   function bindAudioElement(el) {
-    if (!el || el.dataset.avBound) return;
+    if (!el) return;
+    if (el.dataset.avBound) return;
     el.dataset.avBound = '1';
-    el.addEventListener('play', () => startSpeaking());
-    el.addEventListener('pause', () => stopSpeaking());
-    el.addEventListener('ended', () => stopSpeaking());
+    el.addEventListener('play', () => {
+      connectMediaElement(el);
+      if (state.audioContext && state.audioContext.state === 'suspended') {
+        state.audioContext.resume().catch((error) => console.error('Gagal mengaktifkan audio studio:', error));
+      }
+      startSpeaking();
+      drawVisualizer();
+    });
+    el.addEventListener('pause', stopSpeaking);
+    el.addEventListener('ended', stopSpeaking);
   }
 
   function startSpeaking() {
     state.speaking = true;
     const frame = ensureFrame();
     if (frame) frame.style.boxShadow = '0 0 18px rgba(52,211,153,0.75)';
+    const avatar = document.getElementById('studioHostAvatar');
+    if (avatar) avatar.classList.add('speaking');
   }
 
   function stopSpeaking() {
     state.speaking = false;
     const frame = ensureFrame();
     if (frame) frame.style.boxShadow = 'none';
+    if (!state.micSpeaking) {
+      const avatar = document.getElementById('studioHostAvatar');
+      if (avatar) avatar.classList.remove('speaking');
+    }
   }
   return {
     getCachedAvatar, clearCachedAvatar, buildStudioPrompt, copyStudioPrompt,
     init, setFaceImage, useOriginalPhoto, uploadCustomStudioPhoto,
-    setAspectRatio, setBackground, bindAudioElement, startSpeaking, stopSpeaking,
+    setAspectRatio, setBackground, bindAudioElement, connectMediaElement,
+    startMicMonitoring, stopMicMonitoring, setHostGender, startSpeaking, stopSpeaking,
+    isMicMonitoring: () => Boolean(state.micStream),
+    setNativeAudioLevels: (playback, microphone) => {
+      state.nativeAudioLevel = Math.max(0, Math.min(1, Number(playback) || 0));
+      state.nativeMicLevel = Math.max(0, Math.min(1, Number(microphone) || 0));
+      try {
+        ensureAudioGraph();
+        drawVisualizer();
+      } catch (error) {
+        console.error('Gagal memperbarui visualizer audio native:', error);
+      }
+    },
     setNiche,
     setHostStyle: (s) => { state.style = s || 'Mentor Edukasi'; },
     setMirror: (isLeft) => { state.mirror = Boolean(isLeft); applyImgCss(); },

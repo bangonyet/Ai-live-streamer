@@ -7,17 +7,26 @@ import android.app.PendingIntent;
 import android.app.Service;
 import android.content.Intent;
 import android.content.pm.ServiceInfo;
+import android.media.AudioFormat;
+import android.media.AudioRecord;
+import android.media.MediaRecorder;
+import android.media.audiofx.AcousticEchoCanceler;
+import android.media.audiofx.AudioEffect;
+import android.media.audiofx.NoiseSuppressor;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Handler;
 import android.os.IBinder;
 import android.os.Looper;
+import android.os.SystemClock;
+import android.util.Log;
 import android.util.DisplayMetrics;
 import android.view.WindowManager;
 
 import androidx.core.app.NotificationCompat;
 
 import com.pedro.common.ConnectChecker;
+import com.pedro.encoder.input.audio.CustomAudioEffect;
 import com.pedro.library.multiple.MultiDisplay;
 import com.pedro.library.multiple.MultiFromFile;
 import com.pedro.library.multiple.MultiType;
@@ -43,8 +52,10 @@ public class StreamService extends Service {
     public static final String KEY_TIMEOUT_DISCONNECTED = "isDisconnectedByTimeout";
 
     private static final String CHANNEL_ID = "live_stream";
+    private static final String TAG = "StreamService";
     private static final int NOTIFICATION_ID = 2301;
     private static final long BACKGROUND_TIMEOUT_MS = 180_000L;
+    private static final int AUDIO_SAMPLE_RATE = 44_100;
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final Runnable timeoutRunnable = this::disconnectAfterTimeout;
     private MultiDisplay multiDisplay;
@@ -54,6 +65,11 @@ public class StreamService extends Service {
     private int targetCount;
     private boolean backgroundTimerRunning;
     private boolean waitingForProjectionConsent;
+    private AudioRecord microphoneMixerRecorder;
+    private AcousticEchoCanceler microphoneEchoCanceler;
+    private NoiseSuppressor microphoneNoiseSuppressor;
+    private volatile boolean microphoneReadErrorReported;
+    private volatile long lastAudioLevelDispatchMs;
 
     @Override
     public void onCreate() {
@@ -117,9 +133,15 @@ public class StreamService extends Service {
 
             boolean videoReady = multiDisplay.prepareVideo(
                     720, 1280, 30, 2_500_000, 0, metrics.densityDpi);
-            boolean audioReady = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q
-                    ? multiDisplay.prepareInternalAudio(128_000, 44_100, true)
-                    : multiDisplay.prepareAudio(128_000, 44_100, true, false, false);
+            boolean audioReady;
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                prepareMicrophoneMixer(multiDisplay);
+                audioReady = multiDisplay.prepareInternalAudio(
+                        128_000, AUDIO_SAMPLE_RATE, true);
+            } else {
+                audioReady = multiDisplay.prepareAudio(
+                        128_000, AUDIO_SAMPLE_RATE, true, true, true);
+            }
             if (!videoReady || !audioReady) {
                 notifyStreamStatus("encoder_initialization_failed");
                 stopStream(false);
@@ -130,7 +152,8 @@ public class StreamService extends Service {
                 multiDisplay.startStream(MultiType.RTMP, i, targets.getString(i));
             }
             notifyStreamStatus("connecting");
-        } catch (JSONException | IllegalStateException error) {
+        } catch (JSONException | IllegalStateException | IllegalArgumentException error) {
+            Log.e(TAG, "Failed to prepare live stream", error);
             notifyStreamStatus("stream_start_failed");
             stopStream(false);
         }
@@ -193,10 +216,14 @@ public class StreamService extends Service {
     private void startAsForeground() {
         Notification notification = buildNotification("Siarkan langsung aktif");
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            int foregroundTypes = ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION;
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                foregroundTypes |= ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE;
+            }
             startForeground(
                     NOTIFICATION_ID,
                     notification,
-                    ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION);
+                    foregroundTypes);
         } else {
             startForeground(NOTIFICATION_ID, notification);
         }
@@ -301,11 +328,18 @@ public class StreamService extends Service {
 
             boolean videoReady = replacement.prepareVideo(
                     720, 1280, 30, 2_500_000, 0, metrics.densityDpi);
-            boolean audioReady = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q
-                    ? replacement.prepareInternalAudio(128_000, 44_100, true)
-                    : replacement.prepareAudio(128_000, 44_100, true, false, false);
+            boolean audioReady;
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                prepareMicrophoneMixer(replacement);
+                audioReady = replacement.prepareInternalAudio(
+                        128_000, AUDIO_SAMPLE_RATE, true);
+            } else {
+                audioReady = replacement.prepareAudio(
+                        128_000, AUDIO_SAMPLE_RATE, true, true, true);
+            }
             if (!videoReady || !audioReady) {
                 replacement.stopStream();
+                stopMicrophoneMixer();
                 notifyStreamStatus("studio_restore_failed");
                 return;
             }
@@ -319,7 +353,8 @@ public class StreamService extends Service {
             backgroundTimerRunning = false;
             handler.removeCallbacks(timeoutRunnable);
             notifyStreamStatus("studio_restored");
-        } catch (IllegalStateException | SecurityException error) {
+        } catch (IllegalStateException | IllegalArgumentException | SecurityException error) {
+            stopMicrophoneMixer();
             if (replacement != null) replacement.stopStream();
             notifyStreamStatus("studio_restore_failed");
         }
@@ -330,6 +365,151 @@ public class StreamService extends Service {
         for (int i = 0; i < targetCount; i++) {
             display.stopStream(MultiType.RTMP, i);
         }
+        stopMicrophoneMixer();
+    }
+
+    private void prepareMicrophoneMixer(MultiDisplay display) {
+        int minBufferSize = AudioRecord.getMinBufferSize(
+                AUDIO_SAMPLE_RATE, AudioFormat.CHANNEL_IN_MONO,
+                AudioFormat.ENCODING_PCM_16BIT);
+        if (minBufferSize <= 0) {
+            throw new IllegalStateException("Unsupported microphone audio format");
+        }
+        AudioRecord recorder = new AudioRecord(
+                MediaRecorder.AudioSource.MIC,
+                AUDIO_SAMPLE_RATE,
+                AudioFormat.CHANNEL_IN_MONO,
+                AudioFormat.ENCODING_PCM_16BIT,
+                Math.max(minBufferSize, 8_192));
+        if (recorder.getState() != AudioRecord.STATE_INITIALIZED) {
+            recorder.release();
+            throw new IllegalStateException("Microphone could not be initialized");
+        }
+        configureMicrophoneEffects(recorder);
+        try {
+            recorder.startRecording();
+        } catch (IllegalStateException error) {
+            recorder.release();
+            releaseMicrophoneEffects();
+            throw error;
+        }
+        microphoneMixerRecorder = recorder;
+        microphoneReadErrorReported = false;
+        display.setCustomAudioEffect(new CustomAudioEffect() {
+            @Override
+            public byte[] process(byte[] playbackPcm) {
+                byte[] microphonePcm = new byte[playbackPcm.length / 2];
+                int bytesRead = 0;
+                int readError = 0;
+                while (bytesRead < microphonePcm.length) {
+                    int count = recorder.read(
+                            microphonePcm, bytesRead, microphonePcm.length - bytesRead);
+                    if (count <= 0) {
+                        readError = count;
+                        break;
+                    }
+                    bytesRead += count;
+                }
+                if (bytesRead == 0) {
+                    if (!microphoneReadErrorReported) {
+                        microphoneReadErrorReported = true;
+                        Log.w(TAG, "Microphone PCM read failed: " + readError);
+                    }
+                }
+
+                byte[] mixedPcm = new byte[playbackPcm.length];
+                int availableSamples = bytesRead / 2;
+                double playbackEnergy = 0;
+                double microphoneEnergy = 0;
+                int sampleCount = 0;
+                for (int sample = 0; sample + 1 < playbackPcm.length; sample += 2) {
+                    int frame = sample / 4;
+                    short playback = (short) ((playbackPcm[sample] & 0xff)
+                            | (playbackPcm[sample + 1] << 8));
+                    short microphone = frame < availableSamples
+                            ? (short) ((microphonePcm[frame * 2] & 0xff)
+                                    | (microphonePcm[frame * 2 + 1] << 8))
+                            : 0;
+                    playbackEnergy += (double) playback * playback;
+                    microphoneEnergy += (double) microphone * microphone;
+                    int mixed = Math.round(playback * 0.75f + microphone * 1.35f);
+                    short clipped = (short) Math.max(Short.MIN_VALUE,
+                            Math.min(Short.MAX_VALUE, mixed));
+                    mixedPcm[sample] = (byte) (clipped & 0xff);
+                    mixedPcm[sample + 1] = (byte) ((clipped >> 8) & 0xff);
+                    sampleCount++;
+                }
+                if (sampleCount > 0) {
+                    dispatchAudioLevels(
+                            Math.sqrt(playbackEnergy / sampleCount),
+                            Math.sqrt(microphoneEnergy / sampleCount));
+                }
+                return mixedPcm;
+            }
+        });
+    }
+
+    private void dispatchAudioLevels(double playbackRms, double microphoneRms) {
+        long now = SystemClock.elapsedRealtime();
+        if (now - lastAudioLevelDispatchMs < 100) return;
+        lastAudioLevelDispatchMs = now;
+        JSONObject event = new JSONObject();
+        try {
+            event.put("type", "audio_level");
+            event.put("playback", Math.min(1, playbackRms / 16_000));
+            event.put("microphone", Math.min(1, microphoneRms / 16_000));
+        } catch (JSONException error) {
+            Log.w(TAG, "Could not create audio level event", error);
+            return;
+        }
+        MainActivity.dispatchJsEvent(event.toString());
+    }
+
+    private void configureMicrophoneEffects(AudioRecord recorder) {
+        if (AcousticEchoCanceler.isAvailable()) {
+            try {
+                microphoneEchoCanceler = AcousticEchoCanceler.create(recorder.getAudioSessionId());
+                if (microphoneEchoCanceler != null
+                        && microphoneEchoCanceler.setEnabled(true) != AudioEffect.SUCCESS) {
+                    Log.w(TAG, "Could not enable microphone echo cancellation");
+                }
+            } catch (IllegalArgumentException error) {
+                Log.w(TAG, "Microphone echo cancellation is unavailable", error);
+            }
+        }
+        if (NoiseSuppressor.isAvailable()) {
+            try {
+                microphoneNoiseSuppressor = NoiseSuppressor.create(recorder.getAudioSessionId());
+                if (microphoneNoiseSuppressor != null
+                        && microphoneNoiseSuppressor.setEnabled(true) != AudioEffect.SUCCESS) {
+                    Log.w(TAG, "Could not enable microphone noise suppression");
+                }
+            } catch (IllegalArgumentException error) {
+                Log.w(TAG, "Microphone noise suppression is unavailable", error);
+            }
+        }
+    }
+
+    private void stopMicrophoneMixer() {
+        AudioRecord recorder = microphoneMixerRecorder;
+        microphoneMixerRecorder = null;
+        if (recorder != null) {
+            try {
+                recorder.stop();
+            } catch (IllegalStateException error) {
+                Log.w(TAG, "Microphone recorder was already stopped", error);
+            } finally {
+                recorder.release();
+            }
+        }
+        releaseMicrophoneEffects();
+    }
+
+    private void releaseMicrophoneEffects() {
+        if (microphoneEchoCanceler != null) microphoneEchoCanceler.release();
+        if (microphoneNoiseSuppressor != null) microphoneNoiseSuppressor.release();
+        microphoneEchoCanceler = null;
+        microphoneNoiseSuppressor = null;
     }
 
     private void stopStreams(MultiFromFile stream) {
@@ -380,6 +560,7 @@ public class StreamService extends Service {
         waitingForProjectionConsent = false;
         stopStandbyStream();
         stopStreams(multiDisplay);
+        stopMicrophoneMixer();
         multiDisplay = null;
         notifyStreamStatus(fromTimeout ? "disconnected_by_timeout" : "stopped");
         stopForeground(STOP_FOREGROUND_REMOVE);
@@ -391,6 +572,7 @@ public class StreamService extends Service {
         handler.removeCallbacks(timeoutRunnable);
         stopStandbyStream();
         stopStreams(multiDisplay);
+        stopMicrophoneMixer();
         multiDisplay = null;
         super.onDestroy();
     }
