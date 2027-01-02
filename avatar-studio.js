@@ -623,6 +623,12 @@ const AvatarStudio = (() => {
         canvas.height = height;
       }
       analyser.getByteFrequencyData(bins);
+      if (window.StudioHologram) {
+        window.StudioHologram.drawAudioVisualizer(
+          bins,
+          Math.max(state.nativeAudioLevel, state.nativeMicLevel, state.speechAudioLevel)
+        );
+      }
       context.clearRect(0, 0, width, height);
       const barWidth = width / bins.length;
       const gradient = context.createLinearGradient(0, height, 0, 0);

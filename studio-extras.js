@@ -968,6 +968,238 @@ window.TikTokLiveBridge = (() => {
 })();
 
 
+window.StudioOverlayEditor = (() => {
+  let activeEditor = null;
+  const MIN_WIDTH = 18;
+  const MAX_WIDTH = 92;
+
+  function ensureStyles() {
+    if (document.getElementById('studioOverlayEditorStyles')) return;
+    const style = document.createElement('style');
+    style.id = 'studioOverlayEditorStyles';
+    style.textContent = [
+      '.studio-overlay-editing{outline:2px solid #67e8f9!important;outline-offset:2px;box-shadow:0 0 18px rgba(34,211,238,.7)!important;z-index:20!important}',
+      '.studio-overlay-edit-controls{display:none;position:absolute;top:-35px;right:0;gap:4px;z-index:24;white-space:nowrap}',
+      '.studio-overlay-editing .studio-overlay-edit-controls{display:flex}',
+      '.studio-overlay-edit-controls button{min-width:30px;height:28px;padding:0 7px;border:1px solid #67e8f9;border-radius:7px;background:rgba(2,12,24,.96);color:#e0faff;font-size:12px;font-weight:700;touch-action:manipulation}',
+      '.studio-overlay-edit-handle{display:none;position:absolute;right:-2px;bottom:-2px;width:28px;height:28px;align-items:center;justify-content:center;border:1px solid #cffafe;border-radius:9px 0 7px 0;background:rgba(8,145,178,.95);color:#fff;font-size:16px;touch-action:none;cursor:nwse-resize}',
+      '.studio-overlay-editing .studio-overlay-edit-handle{display:flex}'
+    ].join('');
+    document.head.appendChild(style);
+  }
+
+  function attach(element, options) {
+    const config = options || {};
+    if (!element || element.dataset.overlayEditorReady) {
+      return element && element.__studioOverlayEditor;
+    }
+    ensureStyles();
+    const frame = document.getElementById('studioFrame');
+    if (!frame) return null;
+
+    let layout = {
+      x: config.defaultX || 0,
+      y: config.defaultY || 0,
+      width: config.defaultWidth || 80,
+      fontScale: 1
+    };
+    try {
+      const saved = JSON.parse(localStorage.getItem(config.storageKey) || 'null');
+      if (saved && ['x', 'y', 'width'].every((key) => Number.isFinite(saved[key]))) {
+        layout = {
+          x: Math.max(0, Math.min(100, saved.x)),
+          y: Math.max(0, Math.min(100, saved.y)),
+          width: Math.max(MIN_WIDTH, Math.min(MAX_WIDTH, saved.width)),
+          fontScale: Number.isFinite(saved.fontScale)
+            ? Math.max(0.65, Math.min(1.8, saved.fontScale)) : 1
+        };
+      }
+    } catch (error) {
+      console.error('Posisi overlay tersimpan tidak valid:', error);
+    }
+
+    element.dataset.overlayEditorReady = '1';
+    element.style.position = 'absolute';
+    element.style.margin = '0';
+    element.style.transform = 'none';
+    element.style.touchAction = 'none';
+    element.style.userSelect = 'none';
+    element.style.zIndex = String(config.zIndex || 12);
+    if (config.aspectRatio) element.style.aspectRatio = String(config.aspectRatio);
+
+    const controls = document.createElement('div');
+    controls.className = 'studio-overlay-edit-controls';
+    controls.setAttribute('aria-label', 'Kontrol overlay');
+    const addButton = (label, title, action) => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.textContent = label;
+      button.title = title;
+      button.setAttribute('aria-label', title);
+      button.addEventListener('pointerdown', (event) => event.stopPropagation());
+      button.addEventListener('click', (event) => {
+        event.preventDefault();
+        event.stopPropagation();
+        action(button);
+      });
+      controls.appendChild(button);
+      return button;
+    };
+
+    let editing = false;
+    const editor = {
+      close() {
+        editing = false;
+        element.classList.remove('studio-overlay-editing');
+        if (activeEditor === editor) activeEditor = null;
+      }
+    };
+    if (config.muteButton) {
+      const muteButton = addButton('', 'Bisukan video', () => {
+        if (typeof config.onMute === 'function') config.onMute();
+        updateMuteButton();
+      });
+      function updateMuteButton() {
+        const muted = typeof config.getMuted === 'function' && config.getMuted();
+        muteButton.textContent = muted ? 'Unmute' : 'Mute';
+        muteButton.title = muted ? 'Nyalakan audio video' : 'Bisukan video';
+        muteButton.setAttribute('aria-label', muteButton.title);
+      }
+      updateMuteButton();
+    }
+    if (config.closeButton !== false) {
+      addButton('✕', 'Tutup overlay', () => {
+        editor.close();
+        if (typeof config.onClose === 'function') config.onClose();
+        else element.style.display = 'none';
+      });
+    }
+    addButton('✓', 'Selesai dan kunci posisi', () => editor.close());
+
+    const handle = document.createElement('button');
+    handle.type = 'button';
+    handle.className = 'studio-overlay-edit-handle';
+    handle.textContent = '↘';
+    handle.setAttribute('aria-label', 'Ubah ukuran overlay');
+    element.appendChild(controls);
+    element.appendChild(handle);
+
+    function apply() {
+      const frameWidth = frame.clientWidth || 1;
+      const frameHeight = frame.clientHeight || 1;
+      const width = Math.max(MIN_WIDTH, Math.min(MAX_WIDTH, layout.width));
+      const heightPercent = config.aspectRatio
+        ? width * frameWidth / Number(config.aspectRatio) / frameHeight * 100
+        : Math.min(75, element.offsetHeight / frameHeight * 100);
+      layout.x = Math.max(0, Math.min(100 - width, layout.x));
+      layout.y = Math.max(0, Math.min(Math.max(0, 100 - heightPercent), layout.y));
+      element.style.left = layout.x + '%';
+      element.style.top = layout.y + '%';
+      element.style.width = width + '%';
+      if (config.aspectRatio) element.style.height = 'auto';
+      if (config.scaleText) {
+        const heading = element.querySelector(':scope > div:first-child');
+        const lyric = document.getElementById('karaokeLyricScroll');
+        if (heading) heading.style.fontSize = (9 * layout.fontScale) + 'px';
+        if (lyric) lyric.style.fontSize = (10.5 * layout.fontScale) + 'px';
+      }
+    }
+
+    function persist() {
+      try {
+        localStorage.setItem(config.storageKey, JSON.stringify(layout));
+      } catch (error) {
+        console.error('Gagal menyimpan posisi overlay:', error);
+      }
+    }
+
+    function setEditing(enabled) {
+      if (enabled && activeEditor && activeEditor !== editor) activeEditor.close();
+      editing = Boolean(enabled);
+      element.classList.toggle('studio-overlay-editing', editing);
+      if (editing) activeEditor = editor;
+    }
+
+    let gesture = null;
+    element.addEventListener('pointerdown', (event) => {
+      event.stopPropagation();
+      if (!editing || event.target.closest('.studio-overlay-edit-controls')) return;
+      gesture = {
+        pointerId: event.pointerId,
+        resize: event.target.closest('.studio-overlay-edit-handle') !== null,
+        x: event.clientX,
+        y: event.clientY,
+        layout: { ...layout },
+        frameWidth: frame.clientWidth || 1,
+        frameHeight: frame.clientHeight || 1
+      };
+      if (config.scaleText) {
+        const lyric = document.getElementById('karaokeLyricScroll');
+        const currentScale = lyric ? parseFloat(getComputedStyle(lyric).fontSize) / 10.5 : 1;
+        gesture.layout.fontScale = Math.max(0.65, Math.min(1.8, currentScale || 1));
+      }
+      element.setPointerCapture(event.pointerId);
+      event.preventDefault();
+    });
+    element.addEventListener('pointermove', (event) => {
+      if (!gesture || event.pointerId !== gesture.pointerId) return;
+      const dx = (event.clientX - gesture.x) / gesture.frameWidth * 100;
+      const dy = (event.clientY - gesture.y) / gesture.frameHeight * 100;
+      if (gesture.resize) {
+        layout.width = Math.max(MIN_WIDTH, Math.min(MAX_WIDTH, gesture.layout.width + dx));
+        if (config.scaleText) {
+          layout.fontScale = Math.max(0.65, Math.min(1.8,
+            gesture.layout.fontScale * layout.width / gesture.layout.width));
+        }
+      } else {
+        layout.x = gesture.layout.x + dx;
+        layout.y = gesture.layout.y + dy;
+      }
+      apply();
+    });
+    const finishGesture = (event) => {
+      if (!gesture || event.pointerId !== gesture.pointerId) return;
+      gesture = null;
+      persist();
+    };
+    element.addEventListener('pointerup', finishGesture);
+    element.addEventListener('pointercancel', finishGesture);
+    element.addEventListener('touchstart', (event) => event.stopPropagation(), { passive: true });
+    element.addEventListener('click', (event) => {
+      if (event.target.closest('.studio-overlay-edit-controls,.studio-overlay-edit-handle')) return;
+      event.preventDefault();
+      event.stopPropagation();
+      if (!editing) setEditing(true);
+    });
+    document.addEventListener('pointerdown', (event) => {
+      if (editing && !element.contains(event.target)) setEditing(false);
+    }, true);
+
+    element.__studioOverlayEditor = {
+      reset() {
+        layout = {
+          x: config.defaultX || 0,
+          y: config.defaultY || 0,
+          width: config.defaultWidth || 80,
+          fontScale: 1
+        };
+        apply();
+        persist();
+      },
+      setAspectRatio(ratio) {
+        if (!Number.isFinite(ratio) || ratio <= 0) return;
+        config.aspectRatio = Math.max(0.4, Math.min(3.5, ratio));
+        element.style.aspectRatio = String(config.aspectRatio);
+        apply();
+      }
+    };
+    apply();
+    return element.__studioOverlayEditor;
+  }
+
+  return { attach };
+})();
+
 window.StudioVideoLoop = (() => {
   let vidEl = null, windowEl = null, playlist = [], curIdx = -1, isMir = false, curScale = 1, visualizerMode = false;
 
@@ -977,51 +1209,6 @@ window.StudioVideoLoop = (() => {
     vidEl.style.transform = 'scale(' + sx + ', ' + curScale + ')';
   }
 
-  function bindWindowGestures(el, frame) {
-    let gesture = null;
-    el.addEventListener('pointerdown', (event) => {
-      event.stopPropagation();
-      const bounds = frame.getBoundingClientRect();
-      gesture = {
-        pointerId: event.pointerId,
-        resize: event.target.closest('.studio-video-grip') !== null,
-        x: event.clientX,
-        y: event.clientY,
-        left: parseFloat(el.style.left),
-        top: parseFloat(el.style.top),
-        width: parseFloat(el.style.width),
-        height: parseFloat(el.style.height),
-        frameWidth: bounds.width,
-        frameHeight: bounds.height
-      };
-      el.setPointerCapture(event.pointerId);
-      event.preventDefault();
-    });
-    el.addEventListener('pointermove', (event) => {
-      if (!gesture || event.pointerId !== gesture.pointerId) return;
-      const dx = (event.clientX - gesture.x) / gesture.frameWidth * 100;
-      const dy = (event.clientY - gesture.y) / gesture.frameHeight * 100;
-      if (gesture.resize) {
-        const width = Math.max(44, Math.min(86, gesture.width + dx));
-        const height = Math.max(24, Math.min(72, gesture.height + dy));
-        el.style.width = width + '%';
-        el.style.height = height + '%';
-      } else {
-        const width = parseFloat(el.style.width);
-        const height = parseFloat(el.style.height);
-        el.style.left = Math.max(0, Math.min(100 - width, gesture.left + dx)) + '%';
-        el.style.top = Math.max(0, Math.min(100 - height, gesture.top + dy)) + '%';
-      }
-    });
-    const finish = (event) => {
-      if (!gesture || event.pointerId !== gesture.pointerId) return;
-      gesture = null;
-    };
-    el.addEventListener('pointerup', finish);
-    el.addEventListener('pointercancel', finish);
-    el.addEventListener('touchstart', (event) => event.stopPropagation(), { passive: true });
-  }
-
   function ensureVideo() {
     const frame = document.getElementById('studioFrame');
     if (!frame) return null;
@@ -1029,28 +1216,41 @@ window.StudioVideoLoop = (() => {
       windowEl = document.createElement('div');
       windowEl.id = 'studioVideoWindow';
       windowEl.className = 'studio-video-window';
-      windowEl.style.left = '18%';
-      windowEl.style.top = '20%';
-      windowEl.style.width = '64%';
-      windowEl.style.height = '44%';
       vidEl = document.createElement('video');
       vidEl.id = 'studioAvatarVid';
       vidEl.autoplay = true;
-      vidEl.muted = false;
+      vidEl.muted = true;
       vidEl.volume = 0.7;
       vidEl.playsInline = true;
+      vidEl.setAttribute('muted', '');
       vidEl.setAttribute('playsinline', '');
       vidEl.setAttribute('webkit-playsinline', '');
-      vidEl.style.cssText = 'width:100%;height:100%;object-fit:cover;background:#000;transition:transform 0.2s;';
-      const grip = document.createElement('button');
-      grip.type = 'button';
-      grip.className = 'studio-video-grip';
-      grip.setAttribute('aria-label', 'Ubah ukuran bingkai video');
-      grip.textContent = '↘';
+      vidEl.style.cssText = 'width:100%;height:100%;object-fit:cover;background:#000;pointer-events:none;transition:transform 0.2s;';
       windowEl.appendChild(vidEl);
-      windowEl.appendChild(grip);
       frame.appendChild(windowEl);
-      bindWindowGestures(windowEl, frame);
+      window.StudioOverlayEditor.attach(windowEl, {
+        storageKey: 'STUDIO_VIDEO_OVERLAY_LAYOUT_V1',
+        defaultX: 62,
+        defaultY: 28,
+        defaultWidth: 32,
+        aspectRatio: 16 / 9,
+        zIndex: 12,
+        muteButton: true,
+        getMuted: () => vidEl.muted,
+        onMute: () => {
+          vidEl.muted = !vidEl.muted;
+          vidEl.toggleAttribute('muted', vidEl.muted);
+        },
+        onClose: () => {
+          windowEl.style.display = 'none';
+          vidEl.pause();
+        }
+      });
+      vidEl.addEventListener('loadedmetadata', () => {
+        if (vidEl.videoWidth && vidEl.videoHeight && windowEl.__studioOverlayEditor) {
+          windowEl.__studioOverlayEditor.setAspectRatio(vidEl.videoWidth / vidEl.videoHeight);
+        }
+      });
       vidEl.onended = () => {
         if (playlist.length > 1) {
           playAt((curIdx + 1) % playlist.length);
@@ -1073,6 +1273,7 @@ window.StudioVideoLoop = (() => {
     if (!v) return;
     visualizerMode = false;
     curIdx = idx;
+    windowEl.style.display = 'block';
     v.loop = (playlist.length === 1);
     v.src = playlist[curIdx].url;
     v.style.display = 'block';
@@ -1103,10 +1304,10 @@ window.StudioVideoLoop = (() => {
     const avatar = document.getElementById('studioHostAvatar');
     if (visualizerMode) {
       vidEl.pause();
-      vidEl.style.display = 'none';
+      windowEl.style.display = 'none';
       if (avatar) avatar.style.display = 'flex';
     } else {
-      vidEl.style.display = 'block';
+      windowEl.style.display = 'block';
       if (avatar) avatar.style.display = 'none';
       vidEl.play().catch((error) => console.error('Gagal melanjutkan video studio:', error));
     }
@@ -1216,7 +1417,8 @@ window.StudioVideoLoop = (() => {
     playlist = [];
     curIdx = -1;
     visualizerMode = false;
-    if (vidEl) { vidEl.pause(); vidEl.removeAttribute('src'); vidEl.style.display = 'none'; }
+    if (vidEl) { vidEl.pause(); vidEl.removeAttribute('src'); }
+    if (windowEl) windowEl.style.display = 'none';
     const img = document.getElementById('studioAvatarImg');
     if (img) img.style.display = 'block';
     const avatar = document.getElementById('studioHostAvatar');
@@ -1253,56 +1455,28 @@ window.StudioFullscreen = (() => {
 })();
 
 window.KaraokeDraggable = (() => {
-  let ox = 0, oy = 0, sc = 1, sx = 0, sy = 0, drag = false, pDist = 0, sSc = 1;
-  const dist = (t) => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
-
-  function apply() {
-    const el = document.getElementById('studioKaraokeMini');
-    if (el) el.style.transform = 'translate(' + ox + 'px,' + oy + 'px) scale(' + sc + ')';
-  }
-
   function init() {
     const el = document.getElementById('studioKaraokeMini');
-    if (!el || el.dataset.dragReady) return;
-    el.dataset.dragReady = '1';
-    el.style.cssText += ';touch-action:none;cursor:grab;user-select:none;transform-origin:center center;pointer-events:auto;';
-    el.addEventListener('touchstart', (e) => {
-      e.stopPropagation();
-      if (e.touches.length === 2) { drag = false; pDist = dist(e.touches); sSc = sc; }
-      else if (e.touches.length === 1) { drag = true; sx = e.touches[0].clientX - ox; sy = e.touches[0].clientY - oy; }
-    }, { passive: false });
-    el.addEventListener('touchmove', (e) => {
-      e.stopPropagation();
-      if (e.touches.length === 2 && pDist > 0) {
-        e.preventDefault();
-        sc = Math.max(0.6, Math.min(2.2, +(sSc * (dist(e.touches) / pDist)).toFixed(2)));
-        apply();
-      } else if (drag && e.touches.length === 1) {
-        e.preventDefault();
-        const f = document.getElementById('studioFrame');
-        const mw = f ? f.clientWidth * 0.45 : 160, mh = f ? f.clientHeight * 0.75 : 380;
-        ox = Math.max(-mw, Math.min(mw, e.touches[0].clientX - sx));
-        oy = Math.max(-mh, Math.min(100, e.touches[0].clientY - sy));
-        apply();
-      }
-    }, { passive: false });
-    el.addEventListener('touchend', (e) => {
-      if (e.touches.length < 2) pDist = 0;
-      if (e.touches.length === 0) drag = false;
+    if (!el) return;
+    return window.StudioOverlayEditor.attach(el, {
+      storageKey: 'STUDIO_KARAOKE_OVERLAY_LAYOUT_V1',
+      defaultX: 9,
+      defaultY: 74,
+      defaultWidth: 82,
+      zIndex: 15,
+      scaleText: true
     });
-    el.addEventListener('mousedown', (e) => {
-      e.stopPropagation(); drag = true; sx = e.clientX - ox; sy = e.clientY - oy;
-    });
-    window.addEventListener('mousemove', (e) => {
-      if (!drag) return; ox = e.clientX - sx; oy = e.clientY - sy; apply();
-    });
-    window.addEventListener('mouseup', () => { drag = false; });
   }
 
-  function resetPos() { ox = 0; oy = 0; sc = 1; apply(); }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
   else init();
-  return { init, resetPos };
+  return {
+    init,
+    resetPos() {
+      const el = document.getElementById('studioKaraokeMini');
+      if (el && el.__studioOverlayEditor) el.__studioOverlayEditor.reset();
+    }
+  };
 })();
 
 window.StudioFrameGesture = (() => {
