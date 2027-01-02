@@ -1,6 +1,7 @@
 const AvatarStudio = (() => {
   const LS_PREFIX = 'AVATAR_STUDIO_CACHE_V1_';
   const LS_ORIG_FACE = 'AVATAR_ORIG_FACE_V1';
+  const LS_AVATAR_POSITION = 'STUDIO_HOLOGRAM_POSITION_V1';
   const DB_NAME = 'AVATAR_STUDIO_IDB_V1';
   const STORE_NAME = 'avatars';
 
@@ -12,10 +13,98 @@ const AvatarStudio = (() => {
     hostGender: 'male', micStream: null, micSource: null,
     audioContext: null, analyser: null, micAnalyser: null,
     micWave: null, nativeAudioLevel: 0, nativeMicLevel: 0, visualizerFrame: 0,
-    reactionTimer: 0
+    reactionTimer: 0, avatarPosition: null
   };
 
   const getKey = (n) => 'studio_' + (n || state.niche || 'EDUKASI');
+
+  function applyAvatarPosition() {
+    const frame = state.frameEl || document.getElementById('studioFrame');
+    const avatar = document.getElementById('studioHostAvatar');
+    if (!frame || !avatar || !state.avatarPosition) return;
+    const maxX = Math.max(0, frame.clientWidth - avatar.offsetWidth);
+    const maxY = Math.max(0, frame.clientHeight - avatar.offsetHeight);
+    avatar.style.left = Math.round(maxX * state.avatarPosition.x) + 'px';
+    avatar.style.top = Math.round(maxY * state.avatarPosition.y) + 'px';
+    avatar.style.right = 'auto';
+    avatar.style.bottom = 'auto';
+  }
+
+  function saveAvatarPosition() {
+    try { localStorage.setItem(LS_AVATAR_POSITION, JSON.stringify(state.avatarPosition)); }
+    catch (error) { console.error('Gagal menyimpan posisi hologram:', error); }
+  }
+
+  function initAvatarDrag() {
+    const frame = state.frameEl || document.getElementById('studioFrame');
+    const avatar = document.getElementById('studioHostAvatar');
+    if (!frame || !avatar || avatar.dataset.dragReady) return;
+    avatar.dataset.dragReady = '1';
+
+    try {
+      const saved = JSON.parse(localStorage.getItem(LS_AVATAR_POSITION) || 'null');
+      if (saved && Number.isFinite(saved.x) && Number.isFinite(saved.y)) {
+        state.avatarPosition = {
+          x: Math.max(0, Math.min(1, saved.x)),
+          y: Math.max(0, Math.min(1, saved.y))
+        };
+        applyAvatarPosition();
+      }
+    } catch (error) {
+      console.error('Posisi hologram tersimpan tidak valid:', error);
+    }
+
+    let drag = null;
+    avatar.addEventListener('pointerdown', (event) => {
+      if (event.button !== undefined && event.button !== 0) return;
+      const frameRect = frame.getBoundingClientRect();
+      const avatarRect = avatar.getBoundingClientRect();
+      drag = {
+        pointerId: event.pointerId,
+        offsetX: event.clientX - avatarRect.left,
+        offsetY: event.clientY - avatarRect.top,
+        frameRect
+      };
+      avatar.setPointerCapture(event.pointerId);
+      event.preventDefault();
+    });
+    avatar.addEventListener('pointermove', (event) => {
+      if (!drag || event.pointerId !== drag.pointerId) return;
+      const maxX = Math.max(0, drag.frameRect.width - avatar.offsetWidth);
+      const maxY = Math.max(0, drag.frameRect.height - avatar.offsetHeight);
+      const left = Math.max(0, Math.min(maxX, event.clientX - drag.frameRect.left - drag.offsetX));
+      const top = Math.max(0, Math.min(maxY, event.clientY - drag.frameRect.top - drag.offsetY));
+      state.avatarPosition = {
+        x: maxX ? left / maxX : 0,
+        y: maxY ? top / maxY : 0
+      };
+      applyAvatarPosition();
+    });
+    const finishDrag = (event) => {
+      if (!drag || event.pointerId !== drag.pointerId) return;
+      drag = null;
+      saveAvatarPosition();
+    };
+    avatar.addEventListener('pointerup', finishDrag);
+    avatar.addEventListener('pointercancel', finishDrag);
+    avatar.addEventListener('keydown', (event) => {
+      if (!['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(event.key)) return;
+      event.preventDefault();
+      const rect = avatar.getBoundingClientRect();
+      const frameRect = frame.getBoundingClientRect();
+      const maxX = Math.max(0, frameRect.width - avatar.offsetWidth);
+      const maxY = Math.max(0, frameRect.height - avatar.offsetHeight);
+      const step = event.shiftKey ? 20 : 6;
+      const left = Math.max(0, Math.min(maxX, rect.left - frameRect.left +
+        (event.key === 'ArrowLeft' ? -step : event.key === 'ArrowRight' ? step : 0)));
+      const top = Math.max(0, Math.min(maxY, rect.top - frameRect.top +
+        (event.key === 'ArrowUp' ? -step : event.key === 'ArrowDown' ? step : 0)));
+      state.avatarPosition = { x: maxX ? left / maxX : 0, y: maxY ? top / maxY : 0 };
+      applyAvatarPosition();
+      saveAvatarPosition();
+    });
+    window.addEventListener('resize', applyAvatarPosition);
+  }
 
   function openDb() {
     return new Promise((resolve, reject) => {
@@ -143,6 +232,7 @@ const AvatarStudio = (() => {
       }
       state.imgEl = img;
     }
+    if (state.frameEl) initAvatarDrag();
     return state.frameEl;
   }
 
@@ -181,7 +271,15 @@ const AvatarStudio = (() => {
           const c = document.createElement('canvas');
           c.width = w; c.height = h;
           c.getContext('2d').drawImage(img, 0, 0, w, h);
-          resolve(c.toDataURL('image/' + 'jpeg', 0.88));
+          const mime = typeof src === 'string'
+            ? (src.match(/^data:(image\/(?:png|webp));/i)?.[1] || '')
+            : '';
+          const sourceType = input && typeof input === 'object' && input.type
+            ? input.type.toLowerCase()
+            : mime;
+          const outputType = sourceType === 'image/png' || sourceType === 'image/webp'
+            ? sourceType : 'image/jpeg';
+          resolve(c.toDataURL(outputType, 0.88));
         };
         img.onerror = () => reject(new Error('Gagal membaca foto.'));
         img.src = src;
