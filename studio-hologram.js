@@ -1,6 +1,7 @@
 (() => {
   const STYLE_ID = 'studioHologramStyles';
   const LAYER_ID = 'studioHologramBackdrop';
+  const VIDEO_SRC = '/USaMa.mp4';
   const SVG = `
     <svg class="studio-hologram-figure" viewBox="0 0 400 800" role="presentation" aria-hidden="true">
       <defs>
@@ -76,6 +77,10 @@
     style.textContent = `
       #${LAYER_ID}{position:absolute;inset:0;z-index:2;display:grid;place-items:center;overflow:hidden;pointer-events:none;mix-blend-mode:screen;mask-image:linear-gradient(180deg,transparent 0%,#000 5%,#000 94%,transparent 100%);-webkit-mask-image:linear-gradient(180deg,transparent 0%,#000 5%,#000 94%,transparent 100%)}
       #${LAYER_ID} .studio-hologram-figure{display:block;width:min(78%,540px);height:89%;overflow:visible;filter:drop-shadow(0 0 12px rgba(34,211,238,.4));animation:studio-holo-float 4s ease-in-out infinite}
+      #${LAYER_ID} .studio-hologram-video{position:absolute;left:50%;top:50%;width:min(78%,540px);height:89%;transform:translate(-50%,-50%);object-fit:contain;opacity:0;mix-blend-mode:screen;pointer-events:none}
+      #${LAYER_ID}.is-live .studio-hologram-video{opacity:1}
+      #${LAYER_ID}.is-live .studio-hologram-figure{opacity:.22}
+      #${LAYER_ID} .studio-hologram-base-canvas{position:absolute;left:50%;bottom:7%;width:min(78%,430px);height:88px;transform:translateX(-50%);pointer-events:none}
       #${LAYER_ID} .studio-holo-idle{transform-box:fill-box;transform-origin:center;animation:studio-holo-breathe 3.8s ease-in-out infinite}
       #${LAYER_ID} .studio-holo-mouth{transform-box:fill-box;transform-origin:center;animation:studio-holo-mouth-idle 2.8s ease-in-out infinite}
       #${LAYER_ID}.is-speaking .studio-holo-mouth{animation:studio-holo-mouth-talk .18s ease-in-out infinite alternate}
@@ -106,6 +111,98 @@
     } else if (layer.parentElement !== frame) {
       frame.insertBefore(layer, frame.firstChild);
     }
+    if (!layer.querySelector('.studio-hologram-video')) {
+      const video = document.createElement('video');
+      video.className = 'studio-hologram-video';
+      video.src = VIDEO_SRC;
+      video.autoplay = true;
+      video.loop = true;
+      video.muted = true;
+      video.playsInline = true;
+      video.preload = 'auto';
+      video.setAttribute('playsinline', '');
+      video.setAttribute('webkit-playsinline', '');
+      layer.insertBefore(video, layer.firstChild);
+    }
+    if (!layer.querySelector('.studio-hologram-base-canvas')) {
+      const canvas = document.createElement('canvas');
+      canvas.className = 'studio-hologram-base-canvas';
+      canvas.setAttribute('aria-hidden', 'true');
+      layer.appendChild(canvas);
+    }
+  }
+
+  function setLive(isLive) {
+    init();
+    const layer = document.getElementById(LAYER_ID);
+    const video = layer && layer.querySelector('.studio-hologram-video');
+    if (!layer || !video) return;
+    layer.classList.toggle('is-live', Boolean(isLive));
+    if (isLive) {
+      video.play().catch((error) => console.error('Gagal memutar hologram studio:', error));
+    } else {
+      video.pause();
+    }
+  }
+
+  function drawAudioVisualizer(frequencies, level) {
+    const canvas = document.querySelector(`#${LAYER_ID} .studio-hologram-base-canvas`);
+    if (!canvas) return;
+    const bounds = canvas.getBoundingClientRect();
+    if (!bounds.width || !bounds.height) return;
+    const ratio = window.devicePixelRatio || 1;
+    const width = Math.max(1, Math.round(bounds.width * ratio));
+    const height = Math.max(1, Math.round(bounds.height * ratio));
+    if (canvas.width !== width || canvas.height !== height) {
+      canvas.width = width;
+      canvas.height = height;
+    }
+    const context = canvas.getContext('2d');
+    if (!context) return;
+    context.clearRect(0, 0, width, height);
+    context.save();
+    context.scale(ratio, ratio);
+    const w = bounds.width;
+    const h = bounds.height;
+    const centerX = w / 2;
+    const centerY = h * 0.55;
+    const radiusX = w * 0.38;
+    const radiusY = h * 0.24;
+    const bins = frequencies || [];
+    const fallback = Math.max(0, Math.min(1, Number(level) || 0));
+
+    context.shadowBlur = 12;
+    context.shadowColor = '#22d3ee';
+    context.strokeStyle = 'rgba(34,211,238,.72)';
+    context.lineWidth = 2;
+    context.beginPath();
+    context.ellipse(centerX, centerY, radiusX, radiusY, 0, 0, Math.PI * 2);
+    context.stroke();
+    context.shadowBlur = 0;
+    context.strokeStyle = 'rgba(103,232,249,.3)';
+    context.lineWidth = 1;
+    context.beginPath();
+    context.ellipse(centerX, centerY + 5, radiusX * 0.73, radiusY * 0.7, 0, 0, Math.PI * 2);
+    context.stroke();
+
+    const count = 64;
+    for (let i = 0; i < count; i++) {
+      const angle = (i / count) * Math.PI * 2;
+      const sample = bins.length ? bins[Math.floor(i * bins.length / count)] / 255 : 0;
+      const energy = Math.max(sample, fallback * (0.25 + 0.75 * Math.abs(Math.sin(angle * 2))));
+      const barHeight = 3 + energy * 25;
+      const x = centerX + Math.cos(angle) * radiusX;
+      const y = centerY + Math.sin(angle) * radiusY;
+      const outerX = centerX + Math.cos(angle) * (radiusX + barHeight);
+      const outerY = centerY + Math.sin(angle) * (radiusY + barHeight * 0.36);
+      context.strokeStyle = `rgba(103,232,249,${0.38 + energy * 0.62})`;
+      context.lineWidth = 1.5;
+      context.beginPath();
+      context.moveTo(x, y);
+      context.lineTo(outerX, outerY);
+      context.stroke();
+    }
+    context.restore();
   }
 
   function setSpeaking(isSpeaking) {
@@ -133,5 +230,5 @@
     init();
   }
 
-  window.StudioHologram = { init, setSpeaking, react };
+  window.StudioHologram = { init, setSpeaking, setLive, drawAudioVisualizer, react };
 })();
