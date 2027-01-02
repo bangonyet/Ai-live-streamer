@@ -968,7 +968,7 @@ window.TikTokLiveBridge = (() => {
 
 
 window.StudioVideoLoop = (() => {
-  let vidEl = null, windowEl = null, playlist = [], curIdx = -1, isMir = false, curScale = 1;
+  let vidEl = null, windowEl = null, playlist = [], curIdx = -1, isMir = false, curScale = 1, visualizerMode = false;
 
   function applyTransform() {
     if (!vidEl) return;
@@ -1070,6 +1070,7 @@ window.StudioVideoLoop = (() => {
     if (!Number.isInteger(idx) || idx < 0 || idx >= playlist.length) return;
     const v = ensureVideo();
     if (!v) return;
+    visualizerMode = false;
     curIdx = idx;
     v.loop = (playlist.length === 1);
     v.src = playlist[curIdx].url;
@@ -1078,8 +1079,38 @@ window.StudioVideoLoop = (() => {
     if (window.AvatarStudio) window.AvatarStudio.connectMediaElement(v);
     const img = document.getElementById('studioAvatarImg');
     if (img) img.style.display = 'none';
+    const avatar = document.getElementById('studioHostAvatar');
+    if (avatar) avatar.style.display = 'none';
+    updateVisualModeButton();
     applyTransform();
     renderPlaylistUI();
+  }
+
+  function updateVisualModeButton() {
+    const button = document.getElementById('btnToggleVideoVisual');
+    if (!button) return;
+    button.textContent = visualizerMode
+      ? '▶️ Kembali ke video'
+      : '🎛️ Tampilkan avatar + visualizer';
+    button.setAttribute('aria-pressed', String(visualizerMode));
+    button.disabled = playlist.length === 0;
+  }
+
+  function toggleVisualMode() {
+    if (!playlist.length || !vidEl) return false;
+    visualizerMode = !visualizerMode;
+    const avatar = document.getElementById('studioHostAvatar');
+    if (visualizerMode) {
+      vidEl.pause();
+      vidEl.style.display = 'none';
+      if (avatar) avatar.style.display = 'flex';
+    } else {
+      vidEl.style.display = 'block';
+      if (avatar) avatar.style.display = 'none';
+      vidEl.play().catch((error) => console.error('Gagal melanjutkan video studio:', error));
+    }
+    updateVisualModeButton();
+    return visualizerMode;
   }
 
   function renderPlaylistUI() {
@@ -1137,6 +1168,7 @@ window.StudioVideoLoop = (() => {
     });
     if (wasEmpty) playAt(0);
     else renderPlaylistUI();
+    updateVisualModeButton();
     const box = document.getElementById('avatarStudioNotice');
     if (box) {
       box.style.display = 'block';
@@ -1182,10 +1214,14 @@ window.StudioVideoLoop = (() => {
     playlist.forEach((p) => URL.revokeObjectURL(p.url));
     playlist = [];
     curIdx = -1;
+    visualizerMode = false;
     if (vidEl) { vidEl.pause(); vidEl.removeAttribute('src'); vidEl.style.display = 'none'; }
     const img = document.getElementById('studioAvatarImg');
     if (img) img.style.display = 'block';
+    const avatar = document.getElementById('studioHostAvatar');
+    if (avatar) avatar.style.display = 'flex';
     renderPlaylistUI();
+    updateVisualModeButton();
   }
 
   function getCount() {
@@ -1198,7 +1234,8 @@ window.StudioVideoLoop = (() => {
     applyTransform();
   }
 
-  return { loadVideo, playAt, moveAt, removeAt, clearVideo, getCount, syncState };
+  updateVisualModeButton();
+  return { loadVideo, playAt, moveAt, removeAt, clearVideo, getCount, syncState, toggleVisualMode };
 })();
 
 

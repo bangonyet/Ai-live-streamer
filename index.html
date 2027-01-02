@@ -47,9 +47,10 @@
   .studio-video-window video{display:block;width:100%;height:100%;object-fit:cover;pointer-events:auto}
   .studio-video-grip{position:absolute;right:0;bottom:0;width:25px;height:25px;border:0;border-radius:10px 0 0 0;background:rgba(14,165,233,.88);color:white;font-size:15px;line-height:1;touch-action:none}
   .studio-live-clock{font:700 11px/1.2 ui-monospace,SFMono-Regular,Menlo,monospace;color:#e2e8f0;letter-spacing:.4px}
-  .studio-comment-ticker{position:absolute;top:56px;left:12px;right:72px;z-index:7;min-height:22px;padding:4px 8px;border:1px solid rgba(148,163,184,.35);border-radius:8px;background:rgba(2,6,23,.72);font-size:10px;color:#e2e8f0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;pointer-events:none}
+  .studio-comment-ticker{position:absolute;bottom:62px;left:12px;right:auto;width:min(66%,280px);z-index:10;min-height:22px;padding:4px 8px;border:1px solid rgba(148,163,184,.35);border-radius:8px;background:rgba(2,6,23,.78);font-size:10px;color:#e2e8f0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;pointer-events:none}
   #studioAudioCanvas{position:absolute;left:9%;bottom:86px;width:62%;height:42px;z-index:8;pointer-events:none}
-  .host-avatar{position:absolute;right:8px;bottom:64px;z-index:9;width:96px;height:118px;display:flex;align-items:center;justify-content:center;pointer-events:none;filter:drop-shadow(0 0 9px rgba(34,211,238,.55))}
+  .host-avatar{position:absolute;right:8px;bottom:64px;z-index:9;width:96px;height:118px;display:flex;align-items:center;justify-content:center;pointer-events:auto;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none;filter:drop-shadow(0 0 9px rgba(34,211,238,.55))}
+  .host-avatar:active{cursor:grabbing}
   .host-avatar::before{content:"";position:absolute;left:8%;right:8%;bottom:3%;height:25%;border-radius:50%;background:radial-gradient(ellipse,rgba(34,211,238,.34),transparent 72%);animation:holo-breathe 3s ease-in-out infinite}
   .host-avatar::after{content:"";position:absolute;inset:0;z-index:2;background:repeating-linear-gradient(0deg,transparent 0 3px,rgba(103,232,249,.14) 4px,transparent 5px);mix-blend-mode:screen;opacity:.62;pointer-events:none}
   .host-avatar-image{position:relative;z-index:1;width:100%;height:100%;object-fit:contain;mix-blend-mode:screen;transform-origin:center bottom;animation:holo-float 3.2s ease-in-out infinite,holo-image-breathe 3s ease-in-out infinite}
@@ -160,7 +161,7 @@ body.authenticated.nav-hidden #bottomNav{display:none !important}
       </div>
       <div id="studioCommentTicker" class="studio-comment-ticker" aria-live="polite">💬 Komentar live akan tampil di sini</div>
       <canvas id="studioAudioCanvas" aria-label="Visualizer audio host dan pemutar"></canvas>
-      <div id="studioHostAvatar" class="host-avatar" aria-label="Avatar hologram">
+      <div id="studioHostAvatar" class="host-avatar" aria-label="Avatar hologram, dapat digeser" title="Seret untuk memindahkan hologram" tabindex="0">
         <img class="host-avatar-image" src="/image_c137522e.jpg" alt="" aria-hidden="true">
         <span id="studioHostAvatarBubble" class="host-avatar-bubble" aria-live="polite"></span>
       </div>
@@ -328,6 +329,7 @@ body.authenticated.nav-hidden #bottomNav{display:none !important}
         <label class="btn" style="margin:0;padding:8px 4px;font-size:11px;border-color:#c084fc;text-align:center;cursor:pointer">📥 Hasil AI<input type="file" accept="image/*" onchange="uploadCustomStudioAvatar(this)" style="display:none"></label>
         <button type="button" class="btn" style="margin:0;padding:8px 4px;font-size:11px;border-color:#94a3b8" onclick="useOrigAvatarPhoto()">📷 Foto Asli</button>
       </div>
+      <div style="font-size:9.5px;color:#94a3b8;margin-top:4px">Agar benar-benar tanpa latar, unggah PNG/WebP transparan. JPG tetap memiliki latar.</div>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px">
         <button type="button" class="host-gender-button active" onclick="setStudioHostGender('male',this)">👨 Host Cowok</button>
         <button type="button" class="host-gender-button" onclick="setStudioHostGender('female',this)">👩 Host Cewek</button>
@@ -452,6 +454,8 @@ body.authenticated.nav-hidden #bottomNav{display:none !important}
       <input type="file" id="prepVideoLoopIn" accept="video/mp4,video/webm,.mp4,.webm" multiple onchange="onVideoLoopUploaded(this)" style="display:none">
     </label>
     <div id="videoLoopUploadStatus" style="font-size:10px;color:#94a3b8;margin-top:6px"></div>
+    <button type="button" id="btnToggleVideoVisual" onclick="if(window.StudioVideoLoop)StudioVideoLoop.toggleVisualMode()" style="width:100%;margin-top:7px;padding:7px;border:1px solid #38bdf8;border-radius:7px;background:rgba(56,189,248,.14);color:#bae6fd;font-size:10px;font-weight:bold">🎛️ Tampilkan avatar + visualizer</button>
+    <div style="font-size:9.5px;color:#94a3b8;margin-top:4px">Jeda video dan tampilkan visualizer; ketuk lagi untuk melanjutkan video.</div>
     <div id="videoLoopCountLbl" style="font-size:10px;color:#94a3b8;margin-top:6px">⚫ Belum ada video terupload</div>
     <div id="videoLoopList" style="display:flex;flex-direction:column;gap:4px;max-height:170px;overflow-y:auto"></div>
   </div>
@@ -2407,6 +2411,7 @@ window.onLiveEventReceived = function(event) {
     const text = type === 'gift'
       ? '🎁 ' + user + ' mengirim ' + (event.repeatCount || 1) + 'x ' + (event.giftName || 'gift')
       : type === 'join' ? '👋 ' + user + ' bergabung' : '❤️ ' + user + ' mengetuk layar';
+    window.pushStudioComment(user, text);
     showLiveEventToast(text);
     if (window.AvatarStudio) {
       window.AvatarStudio.reactToAudience(text);
