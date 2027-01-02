@@ -463,6 +463,18 @@ window.searchOrPlayMusic = async function () {
 window.hostKaraokeMode = false;
 window.KaraokeQueue = (() => {
   let list = [], curIdx = -1;
+  const QUEUE_STORAGE_KEY = 'AI_LIVE_SONG_QUEUE_V1';
+
+  function persistQueue() {
+    try {
+      localStorage.setItem(QUEUE_STORAGE_KEY, JSON.stringify({
+        items: list,
+        currentIndex: curIdx
+      }));
+    } catch (error) {
+      console.error('Gagal menyimpan antrean lagu:', error);
+    }
+  }
 
   function updateToggleBtn(btn) {
     const b = btn || document.getElementById('btnHostKaraokeMode');
@@ -483,7 +495,7 @@ window.KaraokeQueue = (() => {
 
   function extractSongName(rawMsg) {
     return String(rawMsg || '')
-      .replace(/^(req|request|lagu|nyanyi|putar|minta|tolong|kak|min)\b[\s.:,-]*/gi, '')
+      .replace(/^!?(request|req|lagu|nyanyi|putar|minta|tolong|kak|min)\b[\s.:,-]*/i, '')
       .replace(/\b(dong|ya|min|kak|pls|please|karaoke)\b/gi, '')
       .replace(/\s+/g, ' ')
       .trim();
@@ -507,6 +519,7 @@ window.KaraokeQueue = (() => {
       item.title = e.status === 404 ? '❌ Tidak ditemukan: ' + item.query : '❌ Gagal mencari: ' + item.query;
     }
     render();
+    persistQueue();
   }
 
   async function addFromComment(user, rawMsg) {
@@ -516,6 +529,7 @@ window.KaraokeQueue = (() => {
     if (qBox) qBox.style.display = 'block';
     const item = { user, query: song, title: '', candidates: [], candIdx: 0 };
     list.push(item);
+    persistQueue();
     await fetchTrackForItem(item);
     if (curIdx === -1 && item.candidates.length) playAt(list.indexOf(item));
   }
@@ -536,6 +550,7 @@ window.KaraokeQueue = (() => {
     if (box) box.style.display = 'block';
     list.push(makeTrackItem(track));
     render();
+    persistQueue();
     if (curIdx === -1) playNext();
   }
 
@@ -551,6 +566,7 @@ window.KaraokeQueue = (() => {
       list.unshift(item);
       playAt(0);
     }
+    persistQueue();
   }
 
   function playAt(idx) {
@@ -560,6 +576,7 @@ window.KaraokeQueue = (() => {
     curIdx = idx;
     it.title = cand.title;
     render();
+    persistQueue();
     if (window.KaraokeLrc) {
       window.KaraokeLrc.resetAll();
       const scr = document.getElementById('karaokeLyricScroll');
@@ -586,6 +603,7 @@ window.KaraokeQueue = (() => {
     if (curIdx >= 0) {
       list.splice(curIdx, 1);
       curIdx = -1;
+      persistQueue();
     }
     for (let i = 0; i < list.length; i++) {
       if (list[i] && list[i].candidates && list[i].candidates.length) {
@@ -594,6 +612,7 @@ window.KaraokeQueue = (() => {
       }
     }
     render();
+    persistQueue();
     if (stopIfMissing && typeof window.stopYoutubeMusic === 'function') window.stopYoutubeMusic();
     return false;
   }
@@ -613,6 +632,7 @@ window.KaraokeQueue = (() => {
       curIdx--;
     }
     render();
+    persistQueue();
   }
 
   function renderQueueList(box) {
@@ -636,9 +656,23 @@ window.KaraokeQueue = (() => {
       .forEach((id) => renderQueueList(document.getElementById(id)));
   }
 
+  try {
+    const saved = JSON.parse(localStorage.getItem(QUEUE_STORAGE_KEY) || '{}');
+    if (Array.isArray(saved.items)) {
+      list = saved.items.filter((item) => item && typeof item.query === 'string');
+      curIdx = Number.isInteger(saved.currentIndex)
+        && saved.currentIndex >= 0 && saved.currentIndex < list.length
+        ? saved.currentIndex : -1;
+      render();
+    }
+  } catch (error) {
+    console.error('Antrean lagu tersimpan tidak valid:', error);
+  }
+
   return {
     toggleKaraokeMode, addFromComment, enqueueTrack, playTrack,
-    playAt, playNext, next, handleTrackError, removeAt, render
+    playAt, playNext, next, handleTrackError, removeAt, render,
+    getSnapshot: () => list.map((item) => ({ user: item.user, query: item.query, title: item.title }))
   };
 })();
 
@@ -815,7 +849,7 @@ window.TikTokLiveBridge = (() => {
     const niche = window.data?.niche || 'EDUKASI';
 
     // 1. NICHE HIBURAN: Antrean Request Lagu
-    if (niche === 'HIBURAN' && /req|request|lagu|nyanyi|putar/i.test(m)) {
+    if (niche === 'HIBURAN' && /^!?(?:request|req|lagu|nyanyi|putar)\b[\s.:,-]*\S+/i.test(m)) {
       if (window.KaraokeQueue) window.KaraokeQueue.addFromComment(u, m);
       enqueueSpeech('Siap kak ' + u + ', lagu request-nya sudah masuk antrean ya!', '🎶 ' + u + ': ' + m, true);
       return;

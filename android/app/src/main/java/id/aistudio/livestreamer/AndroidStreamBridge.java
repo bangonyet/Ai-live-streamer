@@ -26,6 +26,13 @@ public final class AndroidStreamBridge {
     }
 
     @JavascriptInterface
+    public void resumeLastLiveSession() {
+        Context context = activity.getApplicationContext();
+        context.startService(new Intent(context, StreamService.class)
+                .setAction(StreamService.ACTION_RESUME_STUDIO));
+    }
+
+    @JavascriptInterface
     public void setStandbyVideo(String videoUri) {
         if (videoUri == null || videoUri.trim().isEmpty()) return;
         activity.getSharedPreferences(StreamService.PREFERENCES, Context.MODE_PRIVATE)

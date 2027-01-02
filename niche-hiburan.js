@@ -2,7 +2,6 @@
   'use strict';
 
   const NicheHiburan = {
-    queue: [],
     isPlayingMusic: false,
 
     activate() {
@@ -58,8 +57,9 @@
       if (!scrollEl) return;
       if (raw) {
         scrollEl.innerText = '♪ ' + raw.replace(/\n+/g, '   •   ') + ' ♪';
-      } else if (this.queue.length > 0) {
-        scrollEl.innerText = '♪ Sedang Memutar: ' + this.queue.title + ' (' + this.queue.user + ') ♪';
+      } else if (global.KaraokeQueue?.getSnapshot?.().length) {
+        const current = global.KaraokeQueue.getSnapshot()[0];
+        scrollEl.innerText = '♪ Antrean: ' + current.title + ' (' + current.user + ') ♪';
       } else {
         scrollEl.innerText = '♪ Musik Karaoke Sedang Diputar... Selamat Bernyanyi! ♪';
       }
@@ -67,20 +67,21 @@
 
     handleRequest(user, msg) {
       const cleanName = (user || '@penonton').replace('@', '');
-      const reqMatch = String(msg || '').match(/(?:req|request|nyanyi|lagu)\s+(.+)/i);
-      if (!reqMatch || !reqMatch) return false;
+      const reqMatch = String(msg || '').match(/^!?(?:request|req|nyanyi|lagu|putar)\b[\s.:,-]*(.+)$/i);
+      if (!reqMatch) return false;
 
-      const songTitle = reqMatch.trim();
-      this.queue.push({ user: user || '@penonton', title: songTitle });
+      const songTitle = reqMatch[1].trim();
+      if (!global.KaraokeQueue
+          || typeof global.KaraokeQueue.addFromComment !== 'function'
+          || typeof global.KaraokeQueue.getSnapshot !== 'function') return false;
+      global.KaraokeQueue.addFromComment(user || '@penonton', msg)
+        .catch((error) => console.error('Request lagu gagal diproses:', error));
       this.renderQueue();
-      const reply = 'Siap kak ' + cleanName + '! Request lagu ' + songTitle + ' sudah masuk antrean nomor ' + this.queue.length + ' ya, ditunggu sebentar!';
+      const position = global.KaraokeQueue.getSnapshot().length;
+      const reply = 'Siap kak ' + cleanName + '! Request lagu ' + songTitle + ' sudah masuk antrean nomor ' + position + ' ya, ditunggu sebentar!';
       const sub = document.getElementById('studioSubCaption');
       if (sub) sub.innerText = reply;
       if (typeof global.speakTextSafe === 'function') global.speakTextSafe(reply);
-
-      if (this.queue.length === 1) {
-        this.playNext();
-      }
       return true;
     },
 
@@ -89,29 +90,20 @@
       const txt = document.getElementById('karaokeQueueTxt');
       if (!box || !txt) return;
       box.style.display = 'block';
-      txt.innerText = this.queue.length
-        ? this.queue.map((item, i) => (i + 1) + '. ' + item.title + ' (' + item.user + ')').join(' | ')
+      const queue = global.KaraokeQueue?.getSnapshot?.() || [];
+      txt.innerText = queue.length
+        ? queue.map((item, i) => (i + 1) + '. ' + item.title + ' (' + item.user + ')').join(' | ')
         : 'Belum ada antrean';
     },
 
     playNext() {
-      if (!this.queue.length) {
+      if (!global.KaraokeQueue) {
         this.setMusicPlaying(false);
         return;
       }
-      const current = this.queue.shift();
+      global.KaraokeQueue.next();
       this.renderQueue();
-      this.setMusicPlaying(true);
-
-      const scrollEl = document.getElementById('karaokeLyricScroll');
-      if (scrollEl) {
-        scrollEl.innerText = '♪ Sedang Diputar: ' + current.title + ' (Request dari ' + current.user + ') • Selamat Bernyanyi! ♪';
-      }
-      const stat = document.getElementById('ytMusicStatus');
-      if (stat) {
-        stat.style.color = '#e879f9';
-        stat.innerText = '🎤 Antrean Aktif: ' + current.title + ' (' + current.user + ')';
-      }
+      this.setMusicPlaying(Boolean(global.KaraokeQueue.getSnapshot().length));
     }
   };
 

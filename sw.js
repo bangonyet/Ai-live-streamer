@@ -1,10 +1,13 @@
-const CACHE_NAME = 'ai-live-pwa-v7';
+const CACHE_NAME = 'ai-live-pwa-v8';
 const APP_SHELL = [
   '/',
   '/manifest.json',
   '/logo.jpg',
   '/avatar-studio.js',
   '/studio-extras.js',
+  '/studio-decor.js',
+  '/niche-edukasi.js',
+  '/niche-hiburan.js',
   '/niche-jualan.js'
 ];
 

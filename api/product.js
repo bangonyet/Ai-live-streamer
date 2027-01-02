@@ -60,17 +60,77 @@ function cleanProductSpecs(rawDesc, title) {
   if (!txt || /tiktok|tokopedia|security|verify|captcha/i.test(txt)) return '';
   return txt.length > 220 ? txt.slice(0, 217).trim() + '...' : txt;
 }
-async function fetchMetaWithBot(url) {
-  const res = await fetch(url, {
-    redirect: 'follow',
-    headers: {
-      'User-Agent': 'WhatsApp/2.23.20.0',
-      'Accept': 'text/html,application/xhtml+xml',
-      'Accept-Language': 'id-ID,id;q=0.9,en-US;q=0.8'
+
+function isAllowedProductUrl(url) {
+  const host = url.hostname.toLowerCase();
+  return url.protocol === 'https:' && !url.port && !url.username && !url.password && (
+    host === 'tokopedia.link'
+    || host === 'tokopedia.com'
+    || host.endsWith('.tokopedia.com')
+    || host === 'tiktok.com'
+    || host.endsWith('.tiktok.com')
+  );
+}
+
+async function readBodyText(response, maxBytes) {
+  const contentLength = Number(response.headers.get('content-length') || 0);
+  if (contentLength > maxBytes) throw new Error('Product page is too large');
+  if (!response.body) return '';
+  const reader = response.body.getReader();
+  const chunks = [];
+  let total = 0;
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    total += value.byteLength;
+    if (total > maxBytes) {
+      await reader.cancel();
+      throw new Error('Product page is too large');
     }
+    chunks.push(value);
+  }
+  const bytes = new Uint8Array(total);
+  let offset = 0;
+  chunks.forEach((chunk) => {
+    bytes.set(chunk, offset);
+    offset += chunk.byteLength;
   });
-  const finalUrl = res.url || url;
-  const html = res.ok ? await res.text() : '';
+  return new TextDecoder().decode(bytes);
+}
+
+async function fetchMetaWithBot(inputUrl) {
+  let target = new URL(inputUrl);
+  let res;
+  let html = '';
+  for (let redirects = 0; ; redirects++) {
+    if (!isAllowedProductUrl(target)) throw new Error('Product URL host is not allowed');
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 8000);
+    try {
+      res = await fetch(target, {
+        redirect: 'manual',
+        signal: controller.signal,
+        headers: {
+          'User-Agent': 'WhatsApp/2.23.20.0',
+          'Accept': 'text/html,application/xhtml+xml',
+          'Accept-Language': 'id-ID,id;q=0.9,en-US;q=0.8'
+        }
+      });
+      if (res.status >= 300 && res.status < 400) {
+        const location = res.headers.get('location');
+        if (!location || redirects >= 4) throw new Error('Too many product URL redirects');
+        target = new URL(location, target);
+        if (res.body) await res.body.cancel();
+        continue;
+      }
+      if (res.ok) html = await readBodyText(res, 2 * 1024 * 1024);
+    } finally {
+      clearTimeout(timeout);
+    }
+    break;
+  }
+
+  const finalUrl = target.toString();
   const tTag = html.match(/<title[^>]*>([^<]+)<\/title>/i);
   const rawTitle = extractMeta(html, 'og:title') || (tTag ? tTag[1] : '');
   const rawImg = extractMeta(html, 'og:image') || extractMeta(html, 'twitter:image') || '';
@@ -83,13 +143,22 @@ export default async function handler(req, res) {
   res.setHeader('Access-Control-Allow-Methods', 'GET,OPTIONS');
   if (req.method === 'OPTIONS') return res.status(200).end();
 
-  const rawUrl = String(req.query.url || '').trim();
-  if (!rawUrl || !rawUrl.startsWith('http')) {
+  if (req.method !== 'GET') {
+    res.setHeader('Allow', 'GET, OPTIONS');
+    return res.status(405).json({ error: 'Metode tidak diizinkan' });
+  }
+  const rawUrl = typeof req.query?.url === 'string' ? req.query.url.trim() : '';
+  let productUrl;
+  try { productUrl = new URL(rawUrl); }
+  catch (error) {
     return res.status(400).json({ error: 'URL produk tidak valid' });
+  }
+  if (!isAllowedProductUrl(productUrl)) {
+    return res.status(400).json({ error: 'Gunakan tautan produk TikTok atau Tokopedia yang aman' });
   }
 
   try {
-    const { finalUrl, rawTitle, rawImg, rawDesc } = await fetchMetaWithBot(rawUrl);
+    const { finalUrl, rawTitle, rawImg, rawDesc } = await fetchMetaWithBot(productUrl.toString());
     let title = cleanProductTitle(rawTitle);
     let image = decodeEntities(rawImg);
     let specs = cleanProductSpecs(rawDesc, title);

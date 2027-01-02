@@ -41,6 +41,8 @@ public class MainActivity extends BridgeActivity {
                     if (refreshingScreenCapture) {
                         refreshingScreenCapture = false;
                         if (result.getResultCode() != RESULT_OK || result.getData() == null) {
+                            startService(new Intent(this, StreamService.class)
+                                    .setAction(StreamService.ACTION_RECAPTURE));
                             dispatchJsEvent("{\"type\":\"stream_status\",\"status\":\"screen_capture_permission_denied\"}");
                             return;
                         }
@@ -164,8 +166,21 @@ public class MainActivity extends BridgeActivity {
     public void onResume() {
         super.onResume();
         if (currentActivity != this) currentActivity = this;
+        dispatchJsEvent("{\"type\":\"app_state\",\"state\":\"active\"}");
         startService(new Intent(this, StreamService.class).setAction(StreamService.ACTION_RESUME));
         showTimeoutDialogIfNeeded();
+    }
+
+    @Override
+    protected void onPause() {
+        super.onPause();
+        dispatchJsEvent("{\"type\":\"app_state\",\"state\":\"backgrounding\"}");
+    }
+
+    @Override
+    protected void onDestroy() {
+        if (currentActivity == this) currentActivity = null;
+        super.onDestroy();
     }
 
     private void showTimeoutDialogIfNeeded() {

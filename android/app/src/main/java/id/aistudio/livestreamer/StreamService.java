@@ -42,6 +42,7 @@ public class StreamService extends Service {
     public static final String ACTION_STOP = "id.aistudio.livestreamer.stream.STOP";
     public static final String ACTION_BACKGROUND = "id.aistudio.livestreamer.stream.BACKGROUND";
     public static final String ACTION_RESUME = "id.aistudio.livestreamer.stream.RESUME";
+    public static final String ACTION_RESUME_STUDIO = "id.aistudio.livestreamer.stream.RESUME_STUDIO";
     public static final String ACTION_RECAPTURE = "id.aistudio.livestreamer.stream.RECAPTURE";
     public static final String EXTRA_TARGETS = "targets";
     public static final String EXTRA_RESULT_CODE = "projectionResultCode";
@@ -50,6 +51,8 @@ public class StreamService extends Service {
     public static final String KEY_TARGETS = "targets";
     public static final String KEY_STANDBY_URI = "standbyUri";
     public static final String KEY_TIMEOUT_DISCONNECTED = "isDisconnectedByTimeout";
+    public static final String KEY_ACTIVE = "isActive";
+    public static final String KEY_BACKGROUNDED = "isBackgrounded";
 
     private static final String CHANNEL_ID = "live_stream";
     private static final String TAG = "StreamService";
@@ -89,14 +92,42 @@ public class StreamService extends Service {
         } else if (ACTION_RECAPTURE.equals(action)) {
             recreateDisplaySource(intent);
         } else if (ACTION_RESUME.equals(action)) {
-            if (multiDisplay != null && backgroundTimerRunning) requestScreenCaptureRefresh();
-            else if (multiDisplay == null && !waitingForProjectionConsent) stopSelf();
+            if (isSessionActive() && isSessionBackgrounded()) {
+                notifyStreamStatus("resume_available");
+            } else if (!isSessionActive()) {
+                notifyStreamStatus("session_inactive");
+                if (multiDisplay == null && standbyStream == null && !waitingForProjectionConsent) {
+                    stopSelf();
+                }
+            } else if (multiDisplay == null && standbyStream == null && !waitingForProjectionConsent) {
+                stopSelf();
+            }
+        } else if (ACTION_RESUME_STUDIO.equals(action)) {
+            if (isSessionActive() && (backgroundTimerRunning || isSessionBackgrounded())) {
+                if (multiDisplay == null && standbyStream == null && !restoreTargetState()) {
+                    notifyStreamStatus("resume_unavailable");
+                    return START_NOT_STICKY;
+                }
+                if (!backgroundTimerRunning) {
+                    backgroundTimerRunning = true;
+                    startAsForeground();
+                    handler.removeCallbacks(timeoutRunnable);
+                    handler.postDelayed(timeoutRunnable, BACKGROUND_TIMEOUT_MS);
+                }
+                requestScreenCaptureRefresh();
+            } else {
+                notifyStreamStatus("resume_unavailable");
+            }
         }
         return START_NOT_STICKY;
     }
 
     private void startMultistream(Intent intent) {
         stopStandbyStream();
+        stopStreams(multiDisplay);
+        if (multiDisplay != null) multiDisplay.stopStream();
+        stopMicrophoneMixer();
+        multiDisplay = null;
         backgroundTimerRunning = false;
         handler.removeCallbacks(timeoutRunnable);
         startAsForeground();
@@ -115,6 +146,8 @@ public class StreamService extends Service {
             getSharedPreferences(PREFERENCES, MODE_PRIVATE).edit()
                     .putString(KEY_TARGETS, targets.toString())
                     .putBoolean(KEY_TIMEOUT_DISCONNECTED, false)
+                    .putBoolean(KEY_BACKGROUNDED, false)
+                    .putBoolean(KEY_ACTIVE, true)
                     .apply();
 
             targetCount = targets.length();
@@ -254,6 +287,8 @@ public class StreamService extends Service {
 
     private void startBackgroundTimeout() {
         if (multiDisplay == null || backgroundTimerRunning) return;
+        getSharedPreferences(PREFERENCES, MODE_PRIVATE).edit()
+                .putBoolean(KEY_BACKGROUNDED, true).apply();
         switchToStandbySource();
         backgroundTimerRunning = true;
         handler.removeCallbacks(timeoutRunnable);
@@ -262,7 +297,10 @@ public class StreamService extends Service {
     }
 
     private void switchToStandbySource() {
-        stopStreams(multiDisplay);
+        MultiDisplay activeDisplay = multiDisplay;
+        stopStreams(activeDisplay);
+        if (activeDisplay != null) activeDisplay.stopStream();
+        multiDisplay = null;
         String standbyUri = getSharedPreferences(PREFERENCES, MODE_PRIVATE)
                 .getString(KEY_STANDBY_URI, "");
         if (standbyUri == null || standbyUri.trim().isEmpty()) {
@@ -314,6 +352,7 @@ public class StreamService extends Service {
         if (!backgroundTimerRunning || !waitingForProjectionConsent) return;
         Intent resultData = getProjectionData(intent);
         if (resultData == null) {
+            waitingForProjectionConsent = false;
             notifyStreamStatus("studio_restore_failed");
             return;
         }
@@ -340,22 +379,26 @@ public class StreamService extends Service {
             if (!videoReady || !audioReady) {
                 replacement.stopStream();
                 stopMicrophoneMixer();
+                waitingForProjectionConsent = false;
                 notifyStreamStatus("studio_restore_failed");
                 return;
             }
 
+            stopStandbyStream();
             for (int i = 0; i < targetCount; i++) {
                 replacement.startStream(MultiType.RTMP, i, targetUrls[i]);
             }
             multiDisplay = replacement;
             waitingForProjectionConsent = false;
-            stopStandbyStream();
             backgroundTimerRunning = false;
+            getSharedPreferences(PREFERENCES, MODE_PRIVATE).edit()
+                    .putBoolean(KEY_BACKGROUNDED, false).apply();
             handler.removeCallbacks(timeoutRunnable);
             notifyStreamStatus("studio_restored");
         } catch (IllegalStateException | IllegalArgumentException | SecurityException error) {
             stopMicrophoneMixer();
             if (replacement != null) replacement.stopStream();
+            waitingForProjectionConsent = false;
             notifyStreamStatus("studio_restore_failed");
         }
     }
@@ -536,6 +579,34 @@ public class StreamService extends Service {
         stopStream(true);
     }
 
+    private boolean isSessionActive() {
+        return getSharedPreferences(PREFERENCES, MODE_PRIVATE).getBoolean(KEY_ACTIVE, false);
+    }
+
+    private boolean isSessionBackgrounded() {
+        return getSharedPreferences(PREFERENCES, MODE_PRIVATE)
+                .getBoolean(KEY_BACKGROUNDED, false);
+    }
+
+    private boolean restoreTargetState() {
+        try {
+            JSONArray targets = AndroidStreamBridge.parseTargets(
+                    getSharedPreferences(PREFERENCES, MODE_PRIVATE).getString(KEY_TARGETS, "[]"));
+            if (targets.length() == 0) return false;
+            targetCount = targets.length();
+            targetUrls = new String[targetCount];
+            connectCheckers = new ConnectChecker[targetCount];
+            for (int i = 0; i < targetCount; i++) {
+                targetUrls[i] = targets.getString(i);
+                connectCheckers[i] = createConnectChecker(i);
+            }
+            return true;
+        } catch (JSONException error) {
+            Log.e(TAG, "Saved stream targets could not be restored", error);
+            return false;
+        }
+    }
+
     private void postTimeoutNotification() {
         Notification notification = buildNotification(
                 "Siaran terputus: aplikasi ditinggal lebih dari 3 menit");
@@ -560,8 +631,12 @@ public class StreamService extends Service {
         waitingForProjectionConsent = false;
         stopStandbyStream();
         stopStreams(multiDisplay);
+        if (multiDisplay != null) multiDisplay.stopStream();
         stopMicrophoneMixer();
         multiDisplay = null;
+        getSharedPreferences(PREFERENCES, MODE_PRIVATE).edit()
+                .putBoolean(KEY_ACTIVE, false)
+                .putBoolean(KEY_BACKGROUNDED, false).apply();
         notifyStreamStatus(fromTimeout ? "disconnected_by_timeout" : "stopped");
         stopForeground(STOP_FOREGROUND_REMOVE);
         stopSelf();
@@ -572,6 +647,7 @@ public class StreamService extends Service {
         handler.removeCallbacks(timeoutRunnable);
         stopStandbyStream();
         stopStreams(multiDisplay);
+        if (multiDisplay != null) multiDisplay.stopStream();
         stopMicrophoneMixer();
         multiDisplay = null;
         super.onDestroy();

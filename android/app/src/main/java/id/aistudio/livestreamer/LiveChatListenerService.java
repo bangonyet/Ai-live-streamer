@@ -179,7 +179,7 @@ public class LiveChatListenerService extends Service {
                 String html = response.body().string();
                 youtubeApiKey = match(html, "\"INNERTUBE_API_KEY\"\\s*:\\s*\"([^\"]+)\"");
                 youtubeClientVersion = match(html, "\"INNERTUBE_CONTEXT_CLIENT_VERSION\"\\s*:\\s*\"([^\"]+)\"");
-                String initialData = match(html, "ytInitialData\\s*=\\s*(\\{.*?\\})\\s*;");
+                String initialData = extractAssignedJson(html, "ytInitialData");
                 if (youtubeApiKey.isEmpty() || initialData.isEmpty()) {
                     emitStatus("youtube", "live_chat_unavailable");
                     return;
@@ -237,13 +237,30 @@ public class LiveChatListenerService extends Service {
 
     private void parseYoutubeAction(JSONObject action) throws JSONException {
         JSONObject item = action.optJSONObject("addChatItemAction");
-        if (item == null) return;
-        JSONObject chat = item.optJSONObject("item");
-        if (chat == null) return;
-        JSONObject renderer = chat.optJSONObject("liveChatTextMessageRenderer");
+        JSONObject chat = item == null ? null : item.optJSONObject("item");
+        if (chat == null) {
+            JSONObject ticker = action.optJSONObject("addLiveChatTickerItemAction");
+            chat = ticker == null ? null : ticker.optJSONObject("item");
+        }
+        if (chat == null) {
+            JSONObject replay = action.optJSONObject("replayChatItemAction");
+            JSONArray nestedActions = replay == null ? null : replay.optJSONArray("actions");
+            if (nestedActions != null) {
+                for (int i = 0; i < nestedActions.length(); i++) {
+                    JSONObject nested = nestedActions.optJSONObject(i);
+                    if (nested != null) parseYoutubeAction(nested);
+                }
+            }
+            return;
+        }
+
+        JSONObject renderer = findRenderer(chat, "liveChatTextMessageRenderer");
         String eventType = "chat";
         if (renderer == null) {
-            renderer = chat.optJSONObject("liveChatPaidMessageRenderer");
+            renderer = findRenderer(chat, "liveChatPaidMessageRenderer");
+            if (renderer == null) renderer = findRenderer(chat, "liveChatPaidStickerRenderer");
+            if (renderer == null) renderer = findRenderer(chat, "liveChatTickerPaidMessageItemRenderer");
+            if (renderer == null) renderer = findRenderer(chat, "liveChatTickerPaidStickerItemRenderer");
             eventType = "gift";
         }
         if (renderer == null) return;
@@ -258,10 +275,33 @@ public class LiveChatListenerService extends Service {
             event.put("comment", message == null ? "" : readText(message));
         } else {
             JSONObject amount = renderer.optJSONObject("purchaseAmountText");
-            event.put("giftName", amount == null ? "Super Chat" : readText(amount));
+            if (amount == null) amount = renderer.optJSONObject("headerSubtext");
+            String giftName = amount == null ? "Super Chat" : readText(amount);
+            event.put("giftName", giftName.isEmpty() ? "Super Chat" : giftName);
             event.put("repeatCount", 1);
+            if (message != null) event.put("comment", readText(message));
         }
         emitEvent(event);
+    }
+
+    private JSONObject findRenderer(Object value, String rendererName) {
+        if (value instanceof JSONObject) {
+            JSONObject object = (JSONObject) value;
+            JSONObject renderer = object.optJSONObject(rendererName);
+            if (renderer != null) return renderer;
+            Iterator<String> keys = object.keys();
+            while (keys.hasNext()) {
+                JSONObject found = findRenderer(object.opt(keys.next()), rendererName);
+                if (found != null) return found;
+            }
+        } else if (value instanceof JSONArray) {
+            JSONArray array = (JSONArray) value;
+            for (int i = 0; i < array.length(); i++) {
+                JSONObject found = findRenderer(array.opt(i), rendererName);
+                if (found != null) return found;
+            }
+        }
+        return null;
     }
 
     private JSONArray findActions(JSONObject value) {
@@ -304,6 +344,10 @@ public class LiveChatListenerService extends Service {
             if (command != null && !command.optString("continuation").isEmpty()) {
                 return command.optString("continuation");
             }
+            command = object.optJSONObject("liveChatReplayContinuationData");
+            if (command != null && !command.optString("continuation").isEmpty()) {
+                return command.optString("continuation");
+            }
             Iterator<String> keys = object.keys();
             while (keys.hasNext()) {
                 String child = keys.next();
@@ -335,6 +379,30 @@ public class LiveChatListenerService extends Service {
     private String match(String input, String expression) {
         Matcher matcher = Pattern.compile(expression, Pattern.DOTALL).matcher(input);
         return matcher.find() ? matcher.group(1) : "";
+    }
+
+    private String extractAssignedJson(String input, String variableName) {
+        Matcher matcher = Pattern.compile("\\b" + Pattern.quote(variableName)
+                + "\\s*=\\s*").matcher(input);
+        if (!matcher.find()) return "";
+        int start = input.indexOf('{', matcher.end());
+        if (start < 0) return "";
+        int depth = 0;
+        boolean inString = false;
+        boolean escaped = false;
+        for (int i = start; i < input.length(); i++) {
+            char current = input.charAt(i);
+            if (inString) {
+                if (escaped) escaped = false;
+                else if (current == '\\') escaped = true;
+                else if (current == '"') inString = false;
+                continue;
+            }
+            if (current == '"') inString = true;
+            else if (current == '{') depth++;
+            else if (current == '}' && --depth == 0) return input.substring(start, i + 1);
+        }
+        return "";
     }
 
     private String normalizeYoutubeId(String input) {
