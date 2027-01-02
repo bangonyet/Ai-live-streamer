@@ -21,7 +21,8 @@ const staticFiles = [
   'Studio-hiburan musik.jpeg',
   'studio-jualan.jpeg',
   'logo.jpg',
-  'image_c137522e.jpg'
+  'studio-hologram.js',
+  'USaMa.mp4'
 ];
 
 fs.mkdirSync(webDir, { recursive: true });
