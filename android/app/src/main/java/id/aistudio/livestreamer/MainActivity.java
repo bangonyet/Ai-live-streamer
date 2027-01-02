@@ -172,13 +172,13 @@ public class MainActivity extends BridgeActivity {
     }
 
     @Override
-    protected void onPause() {
+    public void onPause() {
         super.onPause();
         dispatchJsEvent("{\"type\":\"app_state\",\"state\":\"backgrounding\"}");
     }
 
     @Override
-    protected void onDestroy() {
+    public void onDestroy() {
         if (currentActivity == this) currentActivity = null;
         super.onDestroy();
     }
