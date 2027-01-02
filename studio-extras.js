@@ -819,6 +819,7 @@ window.TikTokLiveBridge = (() => {
     const item = q.shift();
     const sub = document.getElementById('studioSubCaption');
     if (sub) sub.innerText = item.subText;
+    if (window.AvatarStudio) window.AvatarStudio.reactToAudience(item.subText);
     if (typeof window.speakTextSafe === 'function') {
       window.speakTextSafe(item.text, () => {
         busy = false;
