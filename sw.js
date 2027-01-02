@@ -3,7 +3,6 @@ const APP_SHELL = [
   '/',
   '/manifest.json',
   '/logo.jpg',
-  '/image_c137522e.jpg',
   '/USaMa.mp4',
   '/avatar-studio.js',
   '/studio-hologram.js',
