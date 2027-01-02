@@ -13,17 +13,28 @@ const AvatarStudio = (() => {
     hostGender: 'male', micStream: null, micSource: null,
     audioContext: null, analyser: null, micAnalyser: null,
     micWave: null, nativeAudioLevel: 0, nativeMicLevel: 0, visualizerFrame: 0,
-    reactionTimer: 0, avatarPosition: null
+    reactionTimer: 0, avatarPosition: null, toolbarTimer: 0, speechPulseTimer: 0,
+    speechAudioLevel: 0
   };
 
   const getKey = (n) => 'studio_' + (n || state.niche || 'EDUKASI');
+  const AVATAR_BASE_WIDTH = 96;
+  const AVATAR_BASE_HEIGHT = 118;
+  const MIN_AVATAR_SCALE = 0.5;
+  const MAX_AVATAR_SCALE = 2;
 
   function applyAvatarPosition() {
     const frame = state.frameEl || document.getElementById('studioFrame');
     const avatar = document.getElementById('studioHostAvatar');
     if (!frame || !avatar || !state.avatarPosition) return;
+    const scale = Math.max(MIN_AVATAR_SCALE, Math.min(MAX_AVATAR_SCALE, state.avatarPosition.scale || 1));
+    state.avatarPosition.scale = scale;
+    avatar.style.width = Math.round(AVATAR_BASE_WIDTH * scale) + 'px';
+    avatar.style.height = Math.round(AVATAR_BASE_HEIGHT * scale) + 'px';
     const maxX = Math.max(0, frame.clientWidth - avatar.offsetWidth);
     const maxY = Math.max(0, frame.clientHeight - avatar.offsetHeight);
+    state.avatarPosition.x = Math.max(0, Math.min(1, state.avatarPosition.x));
+    state.avatarPosition.y = Math.max(0, Math.min(1, state.avatarPosition.y));
     avatar.style.left = Math.round(maxX * state.avatarPosition.x) + 'px';
     avatar.style.top = Math.round(maxY * state.avatarPosition.y) + 'px';
     avatar.style.right = 'auto';
@@ -46,47 +57,197 @@ const AvatarStudio = (() => {
       if (saved && Number.isFinite(saved.x) && Number.isFinite(saved.y)) {
         state.avatarPosition = {
           x: Math.max(0, Math.min(1, saved.x)),
-          y: Math.max(0, Math.min(1, saved.y))
+          y: Math.max(0, Math.min(1, saved.y)),
+          scale: Number.isFinite(saved.scale)
+            ? Math.max(MIN_AVATAR_SCALE, Math.min(MAX_AVATAR_SCALE, saved.scale)) : 1
         };
-        applyAvatarPosition();
       }
     } catch (error) {
       console.error('Posisi hologram tersimpan tidak valid:', error);
     }
+    if (!state.avatarPosition) state.avatarPosition = { x: 1, y: 1, scale: 1 };
+    applyAvatarPosition();
 
+    const controls = avatar.querySelector('.host-avatar-controls');
+    let activePointers = new Map();
     let drag = null;
+    let pinch = null;
+    const persistPosition = () => {
+      state.avatarPosition.x = Math.max(0, Math.min(1, state.avatarPosition.x));
+      state.avatarPosition.y = Math.max(0, Math.min(1, state.avatarPosition.y));
+      saveAvatarPosition();
+    };
+    const positionFromPointer = (event) => {
+      const frameRect = frame.getBoundingClientRect();
+      const scaleX = frame.clientWidth ? frameRect.width / frame.clientWidth : 1;
+      const scaleY = frame.clientHeight ? frameRect.height / frame.clientHeight : 1;
+      const maxX = Math.max(0, frame.clientWidth - avatar.offsetWidth);
+      const maxY = Math.max(0, frame.clientHeight - avatar.offsetHeight);
+      const left = Math.max(0, Math.min(maxX, (event.clientX - frameRect.left) / scaleX - drag.offsetX));
+      const top = Math.max(0, Math.min(maxY, (event.clientY - frameRect.top) / scaleY - drag.offsetY));
+      state.avatarPosition.x = maxX ? left / maxX : 0;
+      state.avatarPosition.y = maxY ? top / maxY : 0;
+      applyAvatarPosition();
+      return avatarRect;
+    };
+    const showToolbar = () => {
+      avatar.classList.add('controls-visible');
+      clearTimeout(state.toolbarTimer);
+      state.toolbarTimer = setTimeout(() => avatar.classList.remove('controls-visible'), 3000);
+    };
+    const pointDistance = (points) => {
+      const [a, b] = Array.from(points.values());
+      return a && b ? Math.hypot(a.x - b.x, a.y - b.y) : 0;
+    };
+    const setScale = (scale) => {
+      const currentX = state.avatarPosition.x;
+      const currentY = state.avatarPosition.y;
+      state.avatarPosition = {
+        x: currentX, y: currentY,
+        scale: Math.max(MIN_AVATAR_SCALE, Math.min(MAX_AVATAR_SCALE, scale))
+      };
+      applyAvatarPosition();
+    };
+
     avatar.addEventListener('pointerdown', (event) => {
+      if (controls && controls.contains(event.target)) return;
       if (event.button !== undefined && event.button !== 0) return;
       const frameRect = frame.getBoundingClientRect();
       const avatarRect = avatar.getBoundingClientRect();
-      drag = {
-        pointerId: event.pointerId,
-        offsetX: event.clientX - avatarRect.left,
-        offsetY: event.clientY - avatarRect.top,
-        frameRect
-      };
+      showToolbar();
+      activePointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+      if (activePointers.size === 1) {
+        const scaleX = frame.clientWidth ? frameRect.width / frame.clientWidth : 1;
+        const scaleY = frame.clientHeight ? frameRect.height / frame.clientHeight : 1;
+        drag = {
+          pointerId: event.pointerId,
+          offsetX: (event.clientX - avatarRect.left) / scaleX,
+          offsetY: (event.clientY - avatarRect.top) / scaleY
+        };
+      } else if (activePointers.size === 2) {
+        drag = null;
+        pinch = { distance: pointDistance(activePointers), scale: state.avatarPosition.scale };
+      }
       avatar.setPointerCapture(event.pointerId);
       event.preventDefault();
     });
     avatar.addEventListener('pointermove', (event) => {
+      if (!activePointers.has(event.pointerId)) return;
+      activePointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+      if (activePointers.size >= 2 && pinch) {
+        const distance = pointDistance(activePointers);
+        if (pinch.distance) setScale(pinch.scale * (distance / pinch.distance));
+        event.preventDefault();
+        return;
+      }
       if (!drag || event.pointerId !== drag.pointerId) return;
-      const maxX = Math.max(0, drag.frameRect.width - avatar.offsetWidth);
-      const maxY = Math.max(0, drag.frameRect.height - avatar.offsetHeight);
-      const left = Math.max(0, Math.min(maxX, event.clientX - drag.frameRect.left - drag.offsetX));
-      const top = Math.max(0, Math.min(maxY, event.clientY - drag.frameRect.top - drag.offsetY));
-      state.avatarPosition = {
-        x: maxX ? left / maxX : 0,
-        y: maxY ? top / maxY : 0
-      };
-      applyAvatarPosition();
+      positionFromPointer(event);
+      event.preventDefault();
     });
     const finishDrag = (event) => {
-      if (!drag || event.pointerId !== drag.pointerId) return;
-      drag = null;
-      saveAvatarPosition();
+      if (!activePointers.has(event.pointerId)) return;
+      activePointers.delete(event.pointerId);
+      if (activePointers.size < 2) pinch = null;
+      if (!activePointers.size) {
+        drag = null;
+        persistPosition();
+      } else if (activePointers.size === 1) {
+        const [pointerId, point] = activePointers.entries().next().value;
+        const frameRect = frame.getBoundingClientRect();
+        const scaleX = frame.clientWidth ? frameRect.width / frame.clientWidth : 1;
+        const scaleY = frame.clientHeight ? frameRect.height / frame.clientHeight : 1;
+        drag = {
+          pointerId,
+          offsetX: (point.x - avatar.getBoundingClientRect().left) / scaleX,
+          offsetY: (point.y - avatar.getBoundingClientRect().top) / scaleY
+        };
+      }
     };
     avatar.addEventListener('pointerup', finishDrag);
     avatar.addEventListener('pointercancel', finishDrag);
+    avatar.addEventListener('lostpointercapture', finishDrag);
+    if (!window.PointerEvent) {
+      let touchStartDistance = 0;
+      let touchStartScale = 1;
+      let touchDrag = null;
+      avatar.addEventListener('touchstart', (event) => {
+        if (controls && controls.contains(event.target)) return;
+        showToolbar();
+        if (event.touches.length === 2) {
+          touchDrag = null;
+          touchStartDistance = Math.hypot(
+            event.touches[0].clientX - event.touches[1].clientX,
+            event.touches[0].clientY - event.touches[1].clientY
+          );
+          touchStartScale = state.avatarPosition.scale;
+        } else if (event.touches.length === 1) {
+          const touch = event.touches[0];
+          const rect = avatar.getBoundingClientRect();
+          const frameRect = frame.getBoundingClientRect();
+          touchDrag = {
+            offsetX: touch.clientX - rect.left,
+            offsetY: touch.clientY - rect.top,
+            frameRect
+          };
+        }
+      }, { passive: true });
+      avatar.addEventListener('touchmove', (event) => {
+        if (event.touches.length === 2 && touchStartDistance) {
+          const distance = Math.hypot(
+            event.touches[0].clientX - event.touches[1].clientX,
+            event.touches[0].clientY - event.touches[1].clientY
+          );
+          setScale(touchStartScale * (distance / touchStartDistance));
+          event.preventDefault();
+        } else if (event.touches.length === 1 && touchDrag) {
+          const touch = event.touches[0];
+          const frameScaleX = frame.clientWidth ? touchDrag.frameRect.width / frame.clientWidth : 1;
+          const frameScaleY = frame.clientHeight ? touchDrag.frameRect.height / frame.clientHeight : 1;
+          const maxX = Math.max(0, frame.clientWidth - avatar.offsetWidth);
+          const maxY = Math.max(0, frame.clientHeight - avatar.offsetHeight);
+          const left = Math.max(0, Math.min(maxX,
+            (touch.clientX - touchDrag.frameRect.left) / frameScaleX - touchDrag.offsetX / frameScaleX));
+          const top = Math.max(0, Math.min(maxY,
+            (touch.clientY - touchDrag.frameRect.top) / frameScaleY - touchDrag.offsetY / frameScaleY));
+          state.avatarPosition.x = maxX ? left / maxX : 0;
+          state.avatarPosition.y = maxY ? top / maxY : 0;
+          applyAvatarPosition();
+          event.preventDefault();
+        }
+      }, { passive: false });
+      avatar.addEventListener('touchend', (event) => {
+        if (event.touches.length < 2) touchStartDistance = 0;
+        if (event.touches.length === 1) {
+          const touch = event.touches[0];
+          const rect = avatar.getBoundingClientRect();
+          const frameRect = frame.getBoundingClientRect();
+          touchDrag = {
+            offsetX: touch.clientX - rect.left,
+            offsetY: touch.clientY - rect.top,
+            frameRect
+          };
+        } else if (!event.touches.length) {
+          touchDrag = null;
+        }
+        if (!event.touches.length) persistPosition();
+      });
+    }
+    if (controls) {
+      controls.addEventListener('pointerdown', (event) => event.stopPropagation());
+      controls.addEventListener('click', (event) => {
+        const sizeButton = event.target.closest('[data-avatar-size]');
+        if (sizeButton) {
+          setScale(state.avatarPosition.scale + Number(sizeButton.dataset.avatarSize) * 0.1);
+          persistPosition();
+        } else if (event.target.closest('[data-avatar-reset]')) {
+          state.avatarPosition = { x: 1, y: 1, scale: 1 };
+          applyAvatarPosition();
+          persistPosition();
+        }
+        showToolbar();
+        event.stopPropagation();
+      });
+    }
     avatar.addEventListener('keydown', (event) => {
       if (!['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(event.key)) return;
       event.preventDefault();
@@ -99,9 +260,10 @@ const AvatarStudio = (() => {
         (event.key === 'ArrowLeft' ? -step : event.key === 'ArrowRight' ? step : 0)));
       const top = Math.max(0, Math.min(maxY, rect.top - frameRect.top +
         (event.key === 'ArrowUp' ? -step : event.key === 'ArrowDown' ? step : 0)));
-      state.avatarPosition = { x: maxX ? left / maxX : 0, y: maxY ? top / maxY : 0 };
+      state.avatarPosition.x = maxX ? left / maxX : 0;
+      state.avatarPosition.y = maxY ? top / maxY : 0;
       applyAvatarPosition();
-      saveAvatarPosition();
+      persistPosition();
     });
     window.addEventListener('resize', applyAvatarPosition);
   }
@@ -468,7 +630,7 @@ const AvatarStudio = (() => {
       gradient.addColorStop(1, '#c084fc');
       context.fillStyle = gradient;
       bins.forEach((value, index) => {
-        const nativeLevel = state.nativeAudioLevel * 255 * Math.exp(-index / 10);
+        const nativeLevel = Math.max(state.nativeAudioLevel, state.speechAudioLevel) * 255 * Math.exp(-index / 10);
         const barHeight = Math.max(2, Math.max(value, nativeLevel) / 255 * height);
         context.fillRect(index * barWidth, height - barHeight, Math.max(1, barWidth - 2), barHeight);
       });
@@ -481,10 +643,14 @@ const AvatarStudio = (() => {
         }
         state.micSpeaking = Math.sqrt(energy / state.micWave.length) > 0.035;
         const avatar = document.getElementById('studioHostAvatar');
-        if (avatar) avatar.classList.toggle('speaking', state.micSpeaking || state.speaking);
+        const isSpeaking = state.micSpeaking || state.speaking;
+        if (avatar) avatar.classList.toggle('speaking', isSpeaking);
+        if (window.StudioHologram) window.StudioHologram.setSpeaking(isSpeaking);
       } else {
         const avatar = document.getElementById('studioHostAvatar');
-        if (avatar) avatar.classList.toggle('speaking', state.nativeMicLevel > 0.035 || state.speaking);
+        const isSpeaking = state.nativeMicLevel > 0.035 || state.speaking;
+        if (avatar) avatar.classList.toggle('speaking', isSpeaking);
+        if (window.StudioHologram) window.StudioHologram.setSpeaking(isSpeaking);
       }
     };
     draw();
@@ -521,12 +687,50 @@ const AvatarStudio = (() => {
     el.addEventListener('ended', stopSpeaking);
   }
 
-  function startSpeaking() {
+  function startSpeaking(text) {
     state.speaking = true;
+    state.speechAudioLevel = 0.18;
     const frame = ensureFrame();
     if (frame) frame.style.boxShadow = '0 0 18px rgba(52,211,153,0.75)';
     const avatar = document.getElementById('studioHostAvatar');
+    const bubble = document.getElementById('studioHostAvatarBubble');
     if (avatar) avatar.classList.add('speaking');
+    if (window.StudioHologram) window.StudioHologram.setSpeaking(true);
+    if (bubble && typeof text === 'string' && text.trim()) {
+      bubble.textContent = text.trim();
+      avatar.classList.add('reacting');
+      clearTimeout(state.reactionTimer);
+    }
+    try {
+      const context = ensureAudioGraph();
+      if (context.state === 'suspended') {
+        context.resume().catch((error) => console.error('Gagal mengaktifkan audio hologram:', error));
+      }
+      drawVisualizer();
+    } catch (error) {
+      console.error('Gagal menghubungkan audio hologram:', error);
+    }
+  }
+
+  function pulseSpeech(event) {
+    const avatar = document.getElementById('studioHostAvatar');
+    if (!avatar || !state.speaking) return;
+    state.speechAudioLevel = 0.72;
+    clearTimeout(state.speechPulseTimer);
+    state.speechPulseTimer = setTimeout(() => {
+      state.speechAudioLevel = state.speaking ? 0.18 : 0;
+      avatar.classList.remove('speech-pulse');
+    }, 240);
+    avatar.classList.remove('speech-pulse');
+    void avatar.offsetWidth;
+    avatar.classList.add('speech-pulse');
+    if (event && Number.isFinite(event.charIndex) && Number.isFinite(event.charLength)) {
+      const utterance = event.utterance;
+      const spokenText = utterance && typeof utterance.text === 'string'
+        ? utterance.text.slice(event.charIndex, event.charIndex + event.charLength).trim() : '';
+      const bubble = document.getElementById('studioHostAvatarBubble');
+      if (bubble && spokenText) bubble.textContent = spokenText;
+    }
   }
 
   function reactToAudience(message) {
@@ -541,20 +745,28 @@ const AvatarStudio = (() => {
     avatar.classList.remove('reacting');
     void avatar.offsetWidth;
     avatar.classList.add('reacting');
-    startSpeaking();
+    if (window.StudioHologram) window.StudioHologram.react();
     clearTimeout(state.reactionTimer);
     state.reactionTimer = setTimeout(() => {
       avatar.classList.remove('reacting');
-      stopSpeaking();
     }, 1400);
   }
 
   function stopSpeaking() {
     state.speaking = false;
+    state.speechAudioLevel = 0;
     const frame = ensureFrame();
     if (frame) frame.style.boxShadow = 'none';
+    const avatar = document.getElementById('studioHostAvatar');
+    if (avatar) {
+      avatar.classList.remove('speech-pulse');
+      clearTimeout(state.reactionTimer);
+      state.reactionTimer = setTimeout(() => avatar.classList.remove('reacting'), 1400);
+    }
+    if (window.StudioHologram) {
+      window.StudioHologram.setSpeaking(state.micSpeaking || state.nativeMicLevel > 0.035);
+    }
     if (!state.micSpeaking) {
-      const avatar = document.getElementById('studioHostAvatar');
       if (avatar) avatar.classList.remove('speaking');
     }
   }
@@ -562,7 +774,7 @@ const AvatarStudio = (() => {
     getCachedAvatar, clearCachedAvatar, buildStudioPrompt, copyStudioPrompt,
     init, setFaceImage, useOriginalPhoto, uploadCustomStudioPhoto,
     setAspectRatio, setBackground, bindAudioElement, connectMediaElement,
-    startMicMonitoring, stopMicMonitoring, setHostGender, startSpeaking, stopSpeaking, reactToAudience,
+    startMicMonitoring, stopMicMonitoring, setHostGender, startSpeaking, pulseSpeech, stopSpeaking, reactToAudience,
     isMicMonitoring: () => Boolean(state.micStream),
     setNativeAudioLevels: (playback, microphone) => {
       state.nativeAudioLevel = Math.max(0, Math.min(1, Number(playback) || 0));

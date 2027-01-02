@@ -53,20 +53,28 @@
   .host-avatar:active{cursor:grabbing}
   .host-avatar::before{content:"";position:absolute;left:8%;right:8%;bottom:3%;height:25%;border-radius:50%;background:radial-gradient(ellipse,rgba(34,211,238,.34),transparent 72%);animation:holo-breathe 3s ease-in-out infinite}
   .host-avatar::after{content:"";position:absolute;inset:0;z-index:2;background:repeating-linear-gradient(0deg,transparent 0 3px,rgba(103,232,249,.14) 4px,transparent 5px);mix-blend-mode:screen;opacity:.62;pointer-events:none}
-  .host-avatar-image{position:relative;z-index:1;width:100%;height:100%;object-fit:contain;mix-blend-mode:screen;transform-origin:center bottom;animation:holo-float 3.2s ease-in-out infinite,holo-image-breathe 3s ease-in-out infinite}
-  .host-avatar-bubble{display:none;position:absolute;right:0;top:-38px;z-index:4;width:max-content;max-width:170px;padding:6px 9px;border:1px solid rgba(103,232,249,.72);border-radius:10px;background:rgba(2,12,24,.88);box-shadow:0 0 14px rgba(34,211,238,.35);color:#e0faff;font-size:9px;font-weight:700;line-height:1.25;text-align:left;overflow:hidden;text-overflow:ellipsis;-webkit-box-orient:vertical;-webkit-line-clamp:2}
+  .host-avatar-mouth{position:absolute;left:50%;top:37%;z-index:3;width:12%;height:2px;border-radius:50%;background:rgba(103,232,249,.72);box-shadow:0 0 5px #22d3ee;opacity:.4;transform:translateX(-50%);pointer-events:none}
+  .host-avatar-voice-wave{position:absolute;left:22%;right:22%;bottom:12%;z-index:3;height:9%;border:1px solid rgba(103,232,249,.75);border-radius:50%;opacity:0;transform:scaleX(.65);pointer-events:none}
+  .host-avatar.speaking .host-avatar-mouth{height:8px;opacity:.95;animation:holo-jaw .18s ease-in-out infinite alternate}
+  .host-avatar.speaking .host-avatar-voice-wave{opacity:.9;animation:holo-voice-wave .6s ease-out infinite}
+  .host-avatar.speech-pulse .host-avatar-mouth{animation:holo-jaw .12s ease-in-out infinite alternate}
+  .host-avatar-controls{display:none;position:absolute;left:50%;top:-37px;z-index:6;transform:translateX(-50%);align-items:center;gap:3px;padding:3px;border:1px solid rgba(103,232,249,.66);border-radius:9px;background:rgba(2,12,24,.94);box-shadow:0 0 12px rgba(34,211,238,.3);white-space:nowrap}
+  .host-avatar.controls-visible .host-avatar-controls{display:flex}
+  .host-avatar-controls button{min-width:24px;height:24px;padding:0 5px;border:0;border-radius:5px;background:rgba(34,211,238,.18);color:#e0faff;font-size:12px;font-weight:800;line-height:1;touch-action:manipulation}
+  .host-avatar-controls button:last-child{font-size:9px}
+  .host-avatar-bubble{display:none;position:absolute;right:0;top:-40px;z-index:4;width:max-content;max-width:170px;padding:6px 9px;border:1px solid rgba(103,232,249,.72);border-radius:10px;background:rgba(2,12,24,.88);box-shadow:0 0 14px rgba(34,211,238,.35);color:#e0faff;font-size:9px;font-weight:700;line-height:1.25;text-align:left;overflow:hidden;text-overflow:ellipsis;-webkit-box-orient:vertical;-webkit-line-clamp:2}
+  .host-avatar.controls-visible .host-avatar-bubble{top:-68px}
   .host-avatar.reacting .host-avatar-bubble{display:-webkit-box;animation:holo-bubble-in .2s ease-out both}
   .host-avatar.speaking{filter:drop-shadow(0 0 12px rgba(34,211,238,.9))}
-  .host-avatar.reacting .host-avatar-image{animation:host-react .36s ease-in-out 3,holo-float 3.2s ease-in-out infinite}
+  .host-avatar.reacting{filter:drop-shadow(0 0 12px rgba(34,211,238,.85))}
   .host-avatar.reacting::before{background:radial-gradient(ellipse,rgba(34,211,238,.58),transparent 72%)}
-  @keyframes holo-float{0%,100%{translate:0 0}50%{translate:0 -3px}}
   @keyframes holo-breathe{0%,100%{transform:scale(.94);opacity:.7}50%{transform:scale(1.06);opacity:1}}
-  @keyframes holo-image-breathe{0%,100%{transform:scale(1)}50%{transform:scale(1.025)}}
-  @keyframes host-react{0%,100%{transform:scale(1)}50%{transform:scale(1.1) rotate(3deg)}}
   @keyframes holo-bubble-in{from{opacity:0;transform:translateY(4px) scale(.96)}to{opacity:1;transform:translateY(0) scale(1)}}
+  @keyframes holo-jaw{from{transform:translateX(-50%) scaleY(.55)}to{transform:translateX(-50%) scaleY(1.7)}}
+  @keyframes holo-voice-wave{0%{transform:scaleX(.55);opacity:.2}55%{transform:scaleX(1);opacity:.9}100%{transform:scaleX(.72);opacity:.25}}
   .host-gender-button{padding:7px 5px;border:1px solid #475569;border-radius:8px;background:#0f172a;color:#cbd5e1;font-size:10px;font-weight:700}
   .host-gender-button.active{border-color:#2dd4bf;background:rgba(45,212,191,.18);color:#fff}
-  @media(max-width:380px){.studio-video-window{left:13%;width:70%;height:40%}.host-avatar{transform:scale(.88);transform-origin:bottom right}}
+  @media(max-width:380px){.studio-video-window{left:13%;width:70%;height:40%}}
 
   /* Layar Menu LIVE Penuh */
   #viewLivePrep.active{position:fixed;inset:0;z-index:60;background:rgba(6,9,19,.98);backdrop-filter:blur(10px);display:flex;flex-direction:column;overflow:hidden}
@@ -162,8 +170,14 @@ body.authenticated.nav-hidden #bottomNav{display:none !important}
       <div id="studioCommentTicker" class="studio-comment-ticker" aria-live="polite">💬 Komentar live akan tampil di sini</div>
       <canvas id="studioAudioCanvas" aria-label="Visualizer audio host dan pemutar"></canvas>
       <div id="studioHostAvatar" class="host-avatar" aria-label="Avatar hologram, dapat digeser" title="Seret untuk memindahkan hologram" tabindex="0">
-        <img class="host-avatar-image" src="/image_c137522e.jpg" alt="" aria-hidden="true">
+        <span class="host-avatar-mouth" aria-hidden="true"></span>
+        <span class="host-avatar-voice-wave" aria-hidden="true"></span>
         <span id="studioHostAvatarBubble" class="host-avatar-bubble" aria-live="polite"></span>
+        <span class="host-avatar-controls" aria-label="Kontrol ukuran avatar">
+          <button type="button" data-avatar-size="-1" aria-label="Perkecil avatar">−</button>
+          <button type="button" data-avatar-size="1" aria-label="Perbesar avatar">+</button>
+          <button type="button" data-avatar-reset aria-label="Reset posisi avatar">Reset</button>
+        </span>
       </div>
 
       <div style="position:relative;z-index:6;margin-top:auto;display:flex;flex-direction:column;gap:5px;pointer-events:none;">
@@ -1462,11 +1476,18 @@ window.toggleMuteAI = function() {
     if ('speechSynthesis' in window) window.speechSynthesis.cancel();
     const aud = document.getElementById('userCustomAudio');
     if (aud) { aud.pause(); aud.currentTime = 0; }
+    if (window.AvatarStudio) window.AvatarStudio.stopSpeaking();
     window.avConfig.isSpeaking = false;
     setYoutubeVolume(mVol);
-    if (btn) btn.innerHTML = '<span class="ico">🔇</span><span>AI Mute</span>';
+    if (btn) {
+      btn.innerHTML = '<span class="ico">🔇</span><span>AI Mute</span>';
+      btn.title = 'Suara AI mati; mikrofon HP tetap aktif';
+    }
   } else {
-    if (btn) btn.innerHTML = '<span class="ico">🔊</span><span>Mute AI</span>';
+    if (btn) {
+      btn.innerHTML = '<span class="ico">🔊</span><span>Mute AI</span>';
+      btn.title = 'Suara AI aktif';
+    }
   }
 };
 
@@ -1848,6 +1869,7 @@ function showBox(id) {
 </script>
 
 <script src="avatar-studio.js"></script>
+<script src="studio-hologram.js"></script>
 <script src="studio-decor.js"></script>
 <script src="studio-extras.js"></script>
 <script src="niche-jualan.js"></script>
@@ -2511,16 +2533,23 @@ function speakTextSafe(text, onDone) {
       aud.pause(); aud.currentTime = 0; aud.volume = hVol;
       setYoutubeVolume(Math.min(15, mVol));
       window.avConfig.isSpeaking = true;
+      if (window.AvatarStudio) window.AvatarStudio.startSpeaking(text);
       aud.onended = () => {
         window.avConfig.isSpeaking = false; window.avConfig.mouthOpen = 0;
+        if (window.AvatarStudio) window.AvatarStudio.stopSpeaking();
         setYoutubeVolume(mVol); if (onDone) onDone();
       };
-      aud.play().catch(() => { window.avConfig.isSpeaking = false; });
+      aud.play().catch((error) => {
+        window.avConfig.isSpeaking = false;
+        if (window.AvatarStudio) window.AvatarStudio.stopSpeaking();
+        console.error('Gagal memutar suara host:', error);
+      });
       return;
     }
   }
   if (!text) { if (onDone) onDone(); return; }
   if (!('speechSynthesis' in window)) return;
+  if (window.AvatarStudio) window.AvatarStudio.stopSpeaking();
   window.speechSynthesis.cancel();
   setYoutubeVolume(Math.min(15, mVol));
   const utter = new SpeechSynthesisUtterance(text);
@@ -2536,9 +2565,23 @@ function speakTextSafe(text, onDone) {
     if (femV) utter.voice = femV;
     utter.pitch = 1.22; utter.rate = 1.04;
   }
-  utter.onstart = () => { window.avConfig.isSpeaking = true; };
-  utter.onend = () => { window.avConfig.isSpeaking = false; window.avConfig.mouthOpen = 0; setYoutubeVolume(mVol); if (onDone) onDone(); };
-  utter.onerror = () => { window.avConfig.isSpeaking = false; window.avConfig.mouthOpen = 0; setYoutubeVolume(mVol); };
+  utter.onstart = () => {
+    window.avConfig.isSpeaking = true;
+    if (window.AvatarStudio) window.AvatarStudio.startSpeaking(text);
+  };
+  utter.onboundary = (event) => {
+    if (window.AvatarStudio) window.AvatarStudio.pulseSpeech(event);
+  };
+  utter.onend = () => {
+    window.avConfig.isSpeaking = false; window.avConfig.mouthOpen = 0;
+    if (window.AvatarStudio) window.AvatarStudio.stopSpeaking();
+    setYoutubeVolume(mVol); if (onDone) onDone();
+  };
+  utter.onerror = () => {
+    window.avConfig.isSpeaking = false; window.avConfig.mouthOpen = 0;
+    if (window.AvatarStudio) window.AvatarStudio.stopSpeaking();
+    setYoutubeVolume(mVol);
+  };
   window.speechSynthesis.speak(utter);
 }
 
@@ -2546,6 +2589,7 @@ function stopAllSpeech() {
   isAutoLooping = false;
   clearTimeout(autoLoopTimer);
   if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+  if (window.AvatarStudio) window.AvatarStudio.stopSpeaking();
   const aud = document.getElementById('userCustomAudio');
   if (aud) { aud.pause(); aud.currentTime = 0; }
   window.avConfig.isSpeaking = false; window.avConfig.mouthOpen = 0;
