@@ -839,7 +839,9 @@ window.TikTokLiveBridge = (() => {
       'MasyaAllah, terima kasih banyak ' + u + ' untuk ' + giftLabel + '!',
       'Semoga rezekinya dilancarkan dan berkah selalu ya!'
     ].join(' ');
-    enqueueSpeech(msg, '🎁 ' + u + ' mengirim ' + giftLabel, true);
+    const reaction = '🎁 ' + u + ' mengirim ' + giftLabel;
+    if (window.AvatarStudio) window.AvatarStudio.reactToAudience(reaction);
+    enqueueSpeech(msg, reaction, true);
   }
 
   function handleChat(data) {
@@ -847,9 +849,13 @@ window.TikTokLiveBridge = (() => {
     const m = String(data.comment || '').trim();
     if (!m) return;
     const niche = window.data?.niche || 'EDUKASI';
+    const isSongRequest = /^!?(?:request|req|lagu|nyanyi|putar)\b[\s.:,-]*\S+/i.test(m);
+    if (window.AvatarStudio) {
+      window.AvatarStudio.reactToAudience((isSongRequest ? '🎶 ' : '💬 ') + u + ': ' + m);
+    }
 
     // 1. NICHE HIBURAN: Antrean Request Lagu
-    if (niche === 'HIBURAN' && /^!?(?:request|req|lagu|nyanyi|putar)\b[\s.:,-]*\S+/i.test(m)) {
+    if (niche === 'HIBURAN' && isSongRequest) {
       if (window.KaraokeQueue) window.KaraokeQueue.addFromComment(u, m);
       enqueueSpeech('Siap kak ' + u + ', lagu request-nya sudah masuk antrean ya!', '🎶 ' + u + ': ' + m, true);
       return;
@@ -888,12 +894,14 @@ window.TikTokLiveBridge = (() => {
 
   function handleLike(data) {
     const now = Date.now();
+    const u = String(data.user || 'kak').trim();
+    const reaction = '❤️ ' + u + ' tap-tap layar';
+    if (window.AvatarStudio) window.AvatarStudio.reactToAudience(reaction);
     if (now - lastLowPriorityEvent.like < 15000) return;
     lastLowPriorityEvent.like = now;
-    const u = String(data.user || 'kak').trim();
     enqueueSpeech(
       'Terima kasih banyak ' + u + ' sudah bantu tap-tap layarnya!',
-      '❤️ ' + u + ' tap-tap layar',
+      reaction,
       false
     );
   }

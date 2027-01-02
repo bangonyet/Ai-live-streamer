@@ -431,9 +431,15 @@ const AvatarStudio = (() => {
     if (avatar) avatar.classList.add('speaking');
   }
 
-  function reactToAudience() {
+  function reactToAudience(message) {
     const avatar = document.getElementById('studioHostAvatar');
     if (!avatar) return;
+    const bubble = document.getElementById('studioHostAvatarBubble');
+    if (bubble && typeof message === 'string' && message.trim()) {
+      bubble.textContent = message.trim();
+    } else if (bubble && !bubble.textContent) {
+      bubble.textContent = 'Terima kasih!';
+    }
     avatar.classList.remove('reacting');
     void avatar.offsetWidth;
     avatar.classList.add('reacting');

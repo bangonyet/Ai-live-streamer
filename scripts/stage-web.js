@@ -20,7 +20,8 @@ const staticFiles = [
   'Studio-education.jpg',
   'Studio-hiburan musik.jpeg',
   'studio-jualan.jpeg',
-  'logo.jpg'
+  'logo.jpg',
+  'image_c137522e.jpg'
 ];
 
 fs.mkdirSync(webDir, { recursive: true });
