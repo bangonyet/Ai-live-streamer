@@ -32,6 +32,17 @@
     setEduMusicVolume(p) { this.baseVol = 0.15 * (p / 100); if (this.gain) this.gain.gain.value = this.baseVol; },
     duckEduMusic(spk) { if (this.gain) this.gain.gain.value = spk ? this.baseVol * 0.2 : this.baseVol; },
     stopEduInstrument() { if (this.timer) { clearInterval(this.timer); this.timer = null; } },
+    handleSongRequest(user, message) {
+      const text = String(message || '').trim();
+      if (!/^!?(?:request|req|lagu|nyanyi|putar)\b[\s.:,-]*\S+/i.test(text)) return false;
+      if (!global.KaraokeQueue || typeof global.KaraokeQueue.addFromComment !== 'function') {
+        console.error('Antrean lagu tidak tersedia untuk permintaan penonton.');
+        return false;
+      }
+      global.KaraokeQueue.addFromComment(user || 'Penonton', text);
+      if (global.AvatarStudio) global.AvatarStudio.reactToAudience();
+      return true;
+    },
     renderOverlay() {}
   };
   global.StudioDecor = StudioDecor;

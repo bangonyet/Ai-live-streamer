@@ -11,7 +11,8 @@ const AvatarStudio = (() => {
     style: 'Mentor Edukasi', speaking: false, micSpeaking: false,
     hostGender: 'male', micStream: null, micSource: null,
     audioContext: null, analyser: null, micAnalyser: null,
-    micWave: null, nativeAudioLevel: 0, nativeMicLevel: 0, visualizerFrame: 0
+    micWave: null, nativeAudioLevel: 0, nativeMicLevel: 0, visualizerFrame: 0,
+    reactionTimer: 0
   };
 
   const getKey = (n) => 'studio_' + (n || state.niche || 'EDUKASI');
@@ -430,6 +431,20 @@ const AvatarStudio = (() => {
     if (avatar) avatar.classList.add('speaking');
   }
 
+  function reactToAudience() {
+    const avatar = document.getElementById('studioHostAvatar');
+    if (!avatar) return;
+    avatar.classList.remove('reacting');
+    void avatar.offsetWidth;
+    avatar.classList.add('reacting');
+    startSpeaking();
+    clearTimeout(state.reactionTimer);
+    state.reactionTimer = setTimeout(() => {
+      avatar.classList.remove('reacting');
+      stopSpeaking();
+    }, 1400);
+  }
+
   function stopSpeaking() {
     state.speaking = false;
     const frame = ensureFrame();
@@ -443,7 +458,7 @@ const AvatarStudio = (() => {
     getCachedAvatar, clearCachedAvatar, buildStudioPrompt, copyStudioPrompt,
     init, setFaceImage, useOriginalPhoto, uploadCustomStudioPhoto,
     setAspectRatio, setBackground, bindAudioElement, connectMediaElement,
-    startMicMonitoring, stopMicMonitoring, setHostGender, startSpeaking, stopSpeaking,
+    startMicMonitoring, stopMicMonitoring, setHostGender, startSpeaking, stopSpeaking, reactToAudience,
     isMicMonitoring: () => Boolean(state.micStream),
     setNativeAudioLevels: (playback, microphone) => {
       state.nativeAudioLevel = Math.max(0, Math.min(1, Number(playback) || 0));

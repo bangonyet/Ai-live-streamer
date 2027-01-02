@@ -50,8 +50,10 @@
   .studio-comment-ticker{position:absolute;top:56px;left:12px;right:72px;z-index:7;min-height:22px;padding:4px 8px;border:1px solid rgba(148,163,184,.35);border-radius:8px;background:rgba(2,6,23,.72);font-size:10px;color:#e2e8f0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;pointer-events:none}
   #studioAudioCanvas{position:absolute;left:9%;bottom:86px;width:62%;height:42px;z-index:8;pointer-events:none}
   .host-avatar{position:absolute;right:12px;bottom:74px;z-index:9;width:66px;height:104px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;pointer-events:none;filter:drop-shadow(0 4px 8px rgba(0,0,0,.6))}
+  .host-avatar::before{content:"";position:absolute;inset:8px -5px -5px;border:1px solid rgba(103,232,249,.42);border-radius:48% 48% 38% 38%;background:linear-gradient(180deg,rgba(34,211,238,.15),rgba(8,145,178,.04));box-shadow:0 0 16px rgba(34,211,238,.42),inset 0 0 14px rgba(34,211,238,.16);animation:holo-float 3.2s ease-in-out infinite}
+  .host-avatar::after{content:"";position:absolute;inset:8px -5px -5px;z-index:3;border-radius:48% 48% 38% 38%;background:repeating-linear-gradient(0deg,transparent 0 4px,rgba(103,232,249,.12) 5px,transparent 6px);mix-blend-mode:screen;opacity:.72}
   .host-avatar-body{width:62px;height:44px;border-radius:24px 24px 8px 8px;background:linear-gradient(145deg,#38bdf8,#1e3a8a);transform-origin:bottom center;animation:host-breathe 3s ease-in-out infinite}
-  .host-avatar-head{position:relative;width:45px;height:49px;margin-bottom:-2px;border-radius:48% 48% 43% 43%;background:linear-gradient(145deg,#fbd2b0,#d99272);z-index:1}
+  .host-avatar-head{position:relative;width:45px;height:49px;margin-bottom:-2px;border:1px solid rgba(165,243,252,.65);border-radius:48% 48% 43% 43%;background:linear-gradient(145deg,rgba(251,210,176,.96),rgba(217,146,114,.9));box-shadow:0 0 12px rgba(34,211,238,.42);z-index:1;animation:holo-float 3.2s ease-in-out infinite}
   .host-avatar-hair{position:absolute;left:-2px;right:-2px;top:-4px;height:20px;border-radius:60% 60% 25% 25%;background:#27202a}
   .host-avatar-face{position:absolute;top:21px;left:9px;right:9px;display:flex;justify-content:space-between;align-items:center}
   .host-avatar-eye{width:4px;height:4px;border-radius:50%;background:#1e293b;animation:host-blink 5s infinite}
@@ -61,9 +63,16 @@
   .host-avatar.female .host-avatar-body{background:linear-gradient(145deg,#e879f9,#7e22ce)}
   .host-speaking-wave{position:absolute;right:2px;top:14px;width:10px;height:22px;border-right:2px solid #34d399;border-radius:50%;opacity:0}
   .host-avatar.speaking .host-speaking-wave{opacity:1;animation:host-wave .6s ease-in-out infinite alternate}
+  .host-avatar.speaking{filter:drop-shadow(0 0 10px rgba(34,211,238,.9))}
+  .host-avatar.speaking .host-avatar-head{animation:holo-talk .32s ease-in-out infinite alternate}
+  .host-avatar.reacting .host-avatar-body{animation:host-react .36s ease-in-out 3}
+  .host-avatar.reacting::before{box-shadow:0 0 24px rgba(34,211,238,.85),inset 0 0 18px rgba(34,211,238,.32)}
   @keyframes host-blink{0%,45%,48%,100%{transform:scaleY(1)}46%,47%{transform:scaleY(.12)}}
   @keyframes host-breathe{0%,100%{transform:scaleY(1)}50%{transform:scaleY(1.035)}}
   @keyframes host-wave{from{transform:scaleY(.55)}to{transform:scaleY(1.2)}}
+  @keyframes holo-float{0%,100%{translate:0 0}50%{translate:0 -3px}}
+  @keyframes holo-talk{from{rotate:-2deg}to{rotate:2deg}}
+  @keyframes host-react{0%,100%{transform:scale(1)}50%{transform:scale(1.1) rotate(3deg)}}
   .host-gender-button{padding:7px 5px;border:1px solid #475569;border-radius:8px;background:#0f172a;color:#cbd5e1;font-size:10px;font-weight:700}
   .host-gender-button.active{border-color:#2dd4bf;background:rgba(45,212,191,.18);color:#fff}
   @media(max-width:380px){.studio-video-window{left:13%;width:70%;height:40%}.host-avatar{transform:scale(.88);transform-origin:bottom right}}
@@ -565,6 +574,11 @@ body.authenticated.nav-hidden #bottomNav{display:none !important}
 </div>
 
 <div id="liveEventToast" style="display:none;position:fixed;top:calc(16px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:10008;max-width:85vw;padding:9px 14px;border:1px solid #2dd4bf;border-radius:14px;background:rgba(10,15,30,.94);color:#fff;font-size:12px;font-weight:bold;text-align:center;box-shadow:0 6px 24px rgba(0,0,0,.5);pointer-events:none"></div>
+<div id="resumeLiveSessionPrompt" role="dialog" aria-live="polite" style="display:none;position:fixed;left:12px;right:12px;top:calc(58px + env(safe-area-inset-top));z-index:10010;max-width:500px;margin:auto;padding:12px;border:1px solid #22d3ee;border-radius:14px;background:rgba(8,15,30,.96);box-shadow:0 8px 28px rgba(0,0,0,.55);text-align:center">
+  <div style="font-size:12px;font-weight:800;color:#a5f3fc;margin-bottom:8px">Sesi live terakhir siap dilanjutkan</div>
+  <button type="button" onclick="resumeLastLiveSession()" style="padding:8px 12px;border:0;border-radius:9px;background:#0891b2;color:#fff;font-size:12px;font-weight:800">▶ Lanjutkan Sesi Live Terakhir</button>
+  <button type="button" onclick="dismissResumeLiveSession()" style="margin-left:6px;padding:8px 10px;border:1px solid #475569;border-radius:9px;background:#1e293b;color:#cbd5e1;font-size:11px">Nanti</button>
+</div>
 
 <div id="cleanModeToast">Mode Bersih Aktif • Ketuk 👁️ untuk tampilkan kontrol</div>
 
@@ -1367,6 +1381,7 @@ window.startLiveBroadcast = function() {
   isBroadcasting = true;
   isCleanMode = false;
   window.isAiMuted = false;
+  persistLiveSession(true);
   const liveBadge = document.getElementById('studioStatusBadge');
   if (liveBadge) {
     liveBadge.textContent = '● LIVE';
@@ -1485,6 +1500,8 @@ window.toggleCleanMode = function() {
 
 window.stopLiveBroadcast = function() {
   isBroadcasting = false;
+  persistLiveSession(false);
+  dismissResumeLiveSession();
   const liveBadge = document.getElementById('studioStatusBadge');
   if (liveBadge) {
     liveBadge.textContent = '● PREVIEW';
@@ -1837,6 +1854,7 @@ function showBox(id) {
 </script>
 
 <script src="avatar-studio.js"></script>
+<script src="studio-decor.js"></script>
 <script src="studio-extras.js"></script>
 <script src="niche-jualan.js"></script>
 
@@ -1976,6 +1994,7 @@ window.pickAvatarStyle = function(el, styleName) {
   if (window.AvatarStudio) window.AvatarStudio.setHostStyle(styleName);
   const cap = document.getElementById('studioCaption');
   if (cap) cap.innerText = 'Mode: ' + styleName;
+  if (isBroadcasting) persistLiveSession(true);
 };
 
 window.selectNiche = function(el, niche) {
@@ -2019,6 +2038,7 @@ window.selectNiche = function(el, niche) {
   if (boxHib) boxHib.style.display = (niche === 'HIBURAN') ? 'block' : 'none';
 
   renderStyleCardsForNiche(niche);
+  if (isBroadcasting) persistLiveSession(true);
   if (typeof syncLiveMateri === 'function') syncLiveMateri();
   validateGoLiveReady();
 };
@@ -2076,6 +2096,7 @@ window.handleIncomingComment = function() {
 };
 
 const NATIVE_LIVE_SETTINGS_KEY = 'AI_LIVE_ANDROID_SETTINGS_V1';
+const LIVE_SESSION_KEY = 'AI_LIVE_SESSION_V1';
 function getNativeLiveTargets() {
   const values = [1, 2, 3, 4].map((index) =>
     String(document.getElementById('rtmpTarget' + index)?.value || '').trim()
@@ -2097,7 +2118,49 @@ function loadNativeLiveSettings() {
   if (youtube) youtube.value = String(settings.youtubeLiveId || '');
   const standby = localStorage.getItem('AI_LIVE_STANDBY_URI_V1');
   if (standby) setStandbyVideoStatus('Video cadangan tersimpan di perangkat');
+  try {
+    const session = JSON.parse(localStorage.getItem(LIVE_SESSION_KEY) || '{}');
+    if (session.niche && window.data) {
+      window.selectNiche(null, session.niche);
+      if (session.studioPreset) {
+        window.data.style = session.studioPreset;
+        window.AvatarStudio?.setHostStyle(session.studioPreset);
+      }
+    }
+  } catch (error) {
+    console.error('Sesi live tersimpan tidak valid:', error);
+  }
 }
+
+function persistLiveSession(active) {
+  let standbyUri = '';
+  try { standbyUri = localStorage.getItem('AI_LIVE_STANDBY_URI_V1') || ''; }
+  catch (error) { console.error('Gagal membaca URI video cadangan:', error); }
+  const session = {
+    active: Boolean(active),
+    targets: [1, 2, 3, 4].map((index) =>
+      String(document.getElementById('rtmpTarget' + index)?.value || '').trim()
+    ).filter(Boolean),
+    niche: window.data?.niche || 'EDUKASI',
+    studioPreset: window.data?.style || 'Mentor Edukasi',
+    songQueue: window.KaraokeQueue?.getSnapshot?.() || [],
+    standbyUri,
+    updatedAt: Date.now()
+  };
+  try {
+    localStorage.setItem(LIVE_SESSION_KEY, JSON.stringify(session));
+  } catch (error) {
+    console.error('Gagal menyimpan sesi live:', error);
+    setNativeStreamStatus('Sesi live tidak dapat disimpan: ' + error.message);
+  }
+}
+
+document.addEventListener('visibilitychange', () => {
+  if (isBroadcasting && document.visibilityState !== 'visible') persistLiveSession(true);
+});
+window.addEventListener('pagehide', () => {
+  if (isBroadcasting) persistLiveSession(true);
+});
 
 window.saveNativeLiveSettings = function() {
   const targets = [1, 2, 3, 4].map((index) =>
@@ -2149,6 +2212,70 @@ window.stopNativeMultistream = function() {
   window.AndroidStreamBridge.stopMultistream();
 };
 
+window.resumeLastLiveSession = function() {
+  const session = (() => {
+    try { return JSON.parse(localStorage.getItem(LIVE_SESSION_KEY) || '{}'); }
+    catch (error) {
+      console.error('Data sesi live tidak valid:', error);
+      return {};
+    }
+  })();
+  if (!session.active) {
+    setNativeStreamStatus('Sesi live sebelumnya tidak ditemukan');
+    dismissResumeLiveSession();
+    return;
+  }
+  if (!window.AndroidStreamBridge || typeof window.AndroidStreamBridge.resumeLastLiveSession !== 'function') {
+    setNativeStreamStatus('Pemulihan sumber live hanya tersedia di aplikasi Android');
+    return;
+  }
+  const button = document.querySelector('#resumeLiveSessionPrompt button');
+  if (button) button.disabled = true;
+  window.AndroidStreamBridge.resumeLastLiveSession();
+};
+
+window.dismissResumeLiveSession = function() {
+  const prompt = document.getElementById('resumeLiveSessionPrompt');
+  if (prompt) prompt.style.display = 'none';
+};
+
+function restoreLiveBroadcastUi() {
+  const frame = document.getElementById('studioFrame');
+  if (!frame) return;
+  isBroadcasting = true;
+  isCleanMode = false;
+  window.isAiMuted = false;
+  const badge = document.getElementById('studioStatusBadge');
+  if (badge) {
+    badge.textContent = '● LIVE';
+    badge.style.background = '#ef4444';
+    badge.style.color = '#fff';
+  }
+  document.body.appendChild(frame);
+  frame.style.cssText = 'position:fixed;inset:0;width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;border-radius:0;border:none;z-index:10000;background:#060913;display:flex;flex-direction:column;justify-content:space-between;overflow:hidden;touch-action:none;';
+  if (window.data?.studioBg && !window.data.studioBg.startsWith('linear-gradient')) {
+    frame.style.backgroundImage = `url('${window.data.studioBg}')`;
+    frame.style.backgroundSize = 'cover';
+    frame.style.backgroundPosition = 'center';
+  }
+  applyLiveOverlayScale(true);
+  const bar = document.getElementById('liveHostBar');
+  if (bar) {
+    bar.style.display = 'flex';
+    bar.querySelectorAll('.live-ctrl-btn').forEach((button) => { button.style.display = 'flex'; });
+  }
+  const eye = document.getElementById('btnCleanModeEye');
+  if (eye) eye.style.opacity = '1';
+  const mute = document.getElementById('btnLiveMute');
+  if (mute) mute.innerHTML = '<span class="ico">🔊</span><span>Mute AI</span>';
+  if (window.StudioFrameGesture) {
+    window.StudioFrameGesture.reset();
+    window.StudioFrameGesture.setEnabled(true);
+  }
+  dismissResumeLiveSession();
+  if (!isAutoLooping) startBroadcastLoop();
+}
+
 window.connectNativeChat = function() {
   if (!window.AndroidStreamBridge) {
     const status = document.getElementById('nativeChatStatus');
@@ -2176,7 +2303,9 @@ window.disconnectNativeChat = function() {
 
 window.onNativeStreamEvent = function(event) {
   if (!event || !event.type) return;
-  if (event.type === 'audio_level') {
+  if (event.type === 'app_state') {
+    if (event.state === 'backgrounding' && isBroadcasting) persistLiveSession(true);
+  } else if (event.type === 'audio_level') {
     if (window.AvatarStudio) {
       window.AvatarStudio.setNativeAudioLevels(event.playback, event.microphone);
     }
@@ -2188,6 +2317,7 @@ window.onNativeStreamEvent = function(event) {
     const messages = {
       connecting: 'Menghubungkan ke tujuan streaming...',
       studio_restored: 'Sumber layar studio aktif kembali',
+      resume_available: 'Sesi live terakhir siap dilanjutkan',
       screen_capture_permission_required: 'Izinkan capture layar agar sumber studio dapat dilanjutkan',
       screen_capture_permission_denied: 'Izin capture layar ditolak; video standby tetap aktif',
       studio_restore_failed: 'Gagal memulihkan sumber layar studio',
@@ -2206,6 +2336,22 @@ window.onNativeStreamEvent = function(event) {
       invalid_targets: 'Format konfigurasi tujuan tidak valid'
     };
     setNativeStreamStatus(messages[event.status] || event.status || 'Status siaran berubah');
+    if (event.status === 'resume_available') {
+      const prompt = document.getElementById('resumeLiveSessionPrompt');
+      if (prompt) prompt.style.display = 'block';
+      const button = document.querySelector('#resumeLiveSessionPrompt button');
+      if (button) button.disabled = false;
+    } else if (event.status === 'studio_restored') {
+      restoreLiveBroadcastUi();
+    } else if (event.status === 'stopped' || event.status === 'disconnected_by_timeout') {
+      persistLiveSession(false);
+      dismissResumeLiveSession();
+    } else if (event.status === 'resume_unavailable') {
+      dismissResumeLiveSession();
+    } else if (event.status === 'session_inactive') {
+      persistLiveSession(false);
+      dismissResumeLiveSession();
+    }
   } else if (event.type === 'stream_target') {
     setNativeStreamStatus('Tujuan ' + (Number(event.index) + 1) + ': ' + event.status);
   } else if (event.type === 'chat_status') {
@@ -2233,17 +2379,21 @@ window.onLiveEventReceived = function(event) {
     const message = String(event.comment || event.message || '').trim();
     if (!message) return;
     window.pushStudioComment(user, message);
-    const songRequest = message.match(/^(?:!lagu|req|putar)\s+(.+)/i);
+    const songRequest = message.match(/^!?(?:request|req|lagu|nyanyi|putar)\b[\s.:,-]*(.+)/i);
     if (songRequest) {
-      const input = document.getElementById('ytMusicUrl');
-      if (input) input.value = songRequest[1].trim();
-      if (typeof window.searchOrPlayMusic === 'function') {
-        window.searchOrPlayMusic().then(() => {
-          const firstPlayButton = document.querySelector('#inlineMusicResults button');
-          if (firstPlayButton) firstPlayButton.click();
-        }).catch((error) => console.error('Permintaan lagu gagal:', error));
+      const requestText = message.trim();
+      if (window.StudioDecor?.handleSongRequest) {
+        window.StudioDecor.handleSongRequest(user, requestText);
+      } else if (window.KaraokeQueue) {
+        window.KaraokeQueue.addFromComment(user, requestText)
+          .then(() => persistLiveSession(isBroadcasting))
+          .catch((error) => console.error('Permintaan lagu gagal:', error));
       }
-      showLiveEventToast('🎵 ' + user + ' meminta: ' + songRequest[1]);
+      persistLiveSession(isBroadcasting);
+      if (!window.StudioDecor?.handleSongRequest && window.AvatarStudio) {
+        window.AvatarStudio.reactToAudience();
+      }
+      showLiveEventToast('🎵 ' + user + ' meminta: ' + songRequest[1].trim());
       return;
     }
     if (/^(?:!spill|spill|etalase)\b/i.test(message) && window.NicheJualan) {
@@ -2266,8 +2416,7 @@ window.onLiveEventReceived = function(event) {
       : type === 'join' ? '👋 ' + user + ' bergabung' : '❤️ ' + user + ' mengetuk layar';
     showLiveEventToast(text);
     if (window.AvatarStudio) {
-      window.AvatarStudio.startSpeaking();
-      setTimeout(() => window.AvatarStudio && window.AvatarStudio.stopSpeaking(), 900);
+      window.AvatarStudio.reactToAudience();
     }
   }
 };
@@ -2335,7 +2484,7 @@ window.NicheHiburan = {
     document.getElementById('materiBoxTitle').innerText = '🎭 Topik Obrolan & Sapaan';
   },
   handleComment(user, msg) {
-    if (/req|request|lagu|nyanyi|putar/i.test(msg)) {
+    if (/^!?(?:request|req|lagu|nyanyi|putar)\b[\s.:,-]*\S+/i.test(String(msg || '').trim())) {
       if (window.KaraokeQueue) window.KaraokeQueue.addFromComment(user, msg);
       const ansReq = 'Siap kak ' + user + ', lagu request-nya sudah masuk antrean ya!';
       document.getElementById('studioSubCaption').innerText = ansReq;
